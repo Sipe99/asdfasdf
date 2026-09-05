@@ -500,6 +500,8 @@
   /* Mini-Wochenkalender (Dashboard) */
   .mini-cal-dow-row{ display:grid; grid-template-columns:32px repeat(7,1fr) 46px; gap:3px; margin-bottom:8px; }
   .mini-cal-week{ display:grid; grid-template-columns:32px repeat(7,1fr) 46px; gap:3px; align-items:center; padding:6px 0; margin-bottom:8px; border-radius:10px; }
+  .mini-cal-dow-row.with-rest{ grid-template-columns:28px repeat(7,1fr) 40px 44px; }
+  .mini-cal-week.with-rest{ grid-template-columns:28px repeat(7,1fr) 40px 44px; }
   .mini-cal-week:last-child{ margin-bottom:0; }
   .mini-cal-week.current-week{ background: color-mix(in srgb, var(--baustellenorange) 7%, transparent); }
   .kw-badge{ font-family:'IBM Plex Mono', monospace; font-size:10px; color:var(--text-soft); font-weight:700; padding-left:2px; }
@@ -521,9 +523,56 @@
     box-shadow:inset 0 1px 1px rgba(255,255,255,.35);
     pointer-events:none;
   }
+  .mini-day.sick-veil, .cal-cell.sick-veil{ position:relative; overflow:hidden; }
+  .mini-day.sick-veil::before, .cal-cell.sick-veil::before{
+    content:''; position:absolute; inset:0; border-radius:inherit;
+    background:linear-gradient(135deg, rgba(184,74,62,.34), rgba(184,74,62,.14));
+    border:1px solid rgba(184,74,62,.45);
+    box-shadow:inset 0 1px 1px rgba(255,255,255,.25);
+    pointer-events:none;
+  }
   .mini-day .mdot{ position:absolute; bottom:2px; width:5px; height:5px; border-radius:50%; }
-  .mini-week-total{ font-family:'IBM Plex Mono', monospace; font-weight:700; font-size:12px; text-align:right; color:var(--text-soft); padding-right:2px; }
-  .mini-week-total.current{ color:var(--baustellenorange); }
+  .mini-week-total{ font-family:'IBM Plex Mono', monospace; font-weight:800; font-size:14px; text-align:right; color:var(--cat-urlaub); padding-right:2px; }
+  .mini-week-total.current{ color:var(--cat-urlaub); }
+  .mini-week-total.zero{ color:var(--text-soft); font-weight:600; font-size:12px; }
+  .mini-week-rest{ font-family:'IBM Plex Mono', monospace; font-weight:300; font-size:11px; text-align:right; padding-right:2px; }
+  .mini-week-rest.done{ color:var(--cat-urlaub); font-weight:600; }
+  .mini-week-rest.todo{ color:var(--cat-krank); }
+  /* Mini-Monatsübersicht unter dem Kalender */
+  .month-mini-summary{ margin-top:14px; padding-top:14px; border-top:1px dashed var(--line); }
+  .mms-row{ display:flex; justify-content:space-between; align-items:baseline; padding:5px 2px; }
+  .mms-label{ font-size:12.5px; color:var(--text-soft); font-weight:600; }
+  .mms-val{ font-family:'IBM Plex Mono', monospace; font-size:15px; font-weight:700; }
+  .mms-total{ margin-top:4px; padding-top:9px; border-top:1px solid var(--glass-border); }
+  .mms-total .mms-label{ color:var(--text); font-weight:700; }
+  .mms-total .mms-val{ font-size:19px; font-weight:800; }
+  .mms-hint{ font-size:11.5px; color:var(--text-soft); margin-top:8px; padding:9px 11px; border-radius:11px; background:var(--glass-bg); border:1px solid var(--glass-border); line-height:1.5; }
+  .mms-hint b{ color:var(--text); }
+  /* Urlaubs-Anzeige */
+  .month-vacation-line{ display:flex; justify-content:space-between; align-items:center; margin-top:12px; padding-top:12px; border-top:1px dashed var(--line); }
+  .mvl-label{ font-size:13px; font-weight:700; color:var(--text); }
+  .mvl-val{ font-size:12.5px; font-weight:700; color:var(--cat-urlaub); text-align:right; }
+  .mwt-vac{ display:block; font-size:9px; font-weight:600; color:var(--text-soft); opacity:.7; margin-top:1px; }
+  /* Eintrag-Bearbeiten-Fenster (neu gestaltet) */
+  .entry-head{
+    background:linear-gradient(135deg, color-mix(in srgb, var(--baustellenorange) 16%, var(--glass-bg)), var(--glass-bg));
+    border:1px solid var(--glass-border); border-radius:18px; padding:14px 16px; margin-bottom:14px;
+    -webkit-backdrop-filter:blur(16px) saturate(180%); backdrop-filter:blur(16px) saturate(180%);
+  }
+  .entry-head-row{ display:flex; align-items:flex-end; justify-content:space-between; gap:14px; }
+  .entry-head-date{ flex:1; min-width:0; }
+  .entry-date-input{
+    width:100%; padding:10px 12px; border-radius:12px; border:1px solid var(--glass-border);
+    background:var(--bg); color:var(--text); font-family:'IBM Plex Mono'; font-weight:700; font-size:15px;
+  }
+  .entry-head-hours{ text-align:right; flex-shrink:0; display:flex; align-items:baseline; gap:4px; }
+  .entry-head-hours-num{ font-family:'Bebas Neue'; font-size:44px; line-height:.9; color:var(--baustellenorange); }
+  .entry-head-hours-lbl{ font-size:13px; font-weight:700; color:var(--text-soft); }
+  .entry-section{
+    background:var(--glass-bg); border:1px solid var(--glass-border); border-radius:18px;
+    padding:15px 16px; margin-bottom:14px;
+    -webkit-backdrop-filter:blur(14px) saturate(170%); backdrop-filter:blur(14px) saturate(170%);
+  }
 
   /* Woche / Liste */
   .week-row-wrap{ border-bottom:1px solid var(--glass-border); }
@@ -1325,6 +1374,25 @@
   .cbk-main{ flex:1; min-width:0; }
   .cbk-name{ font-size:14px; font-weight:700; color:var(--text); word-break:break-all; }
   .cbk-meta{ font-size:11.5px; color:var(--text-soft); margin-top:3px; font-family:'IBM Plex Mono'; }
+  /* Lohnzettel-Block */
+  .payslip-file{ display:flex; align-items:center; gap:10px; padding:12px; border-radius:14px; border:1px solid var(--glass-border); background:var(--glass-bg); }
+  .payslip-file-main{ flex:1; display:flex; align-items:center; gap:11px; cursor:pointer; min-width:0; }
+  .payslip-file-icon{ font-size:26px; flex-shrink:0; }
+  .payslip-file-name{ font-size:14px; font-weight:700; color:var(--text); }
+  .payslip-file-sub{ font-size:11px; color:var(--text-soft); margin-top:2px; }
+  .payslip-file-del{ width:30px; height:30px; flex-shrink:0; border-radius:50%; border:1px solid var(--glass-border); background:var(--glass-bg); color:var(--cat-krank); font-size:13px; cursor:pointer; }
+  /* Monats-Unterlagen-Box */
+  .month-docs-label{ font-size:11px; font-weight:700; color:var(--text-soft); text-transform:uppercase; letter-spacing:.03em; margin-bottom:8px; }
+  .month-docs-divider{ height:1px; background:var(--glass-border); margin:16px 0; }
+  /* Cloud-Demo auf der Startseite */
+  .demo-month{ border:1px solid var(--glass-border); border-radius:16px; padding:14px; background:color-mix(in srgb, var(--baustellenorange) 5%, var(--glass-bg)); }
+  .demo-month-title{ font-family:'Bebas Neue'; font-size:22px; color:var(--baustellenorange); margin-bottom:12px; }
+  .demo-file{ display:flex; align-items:center; gap:11px; padding:11px; border-radius:12px; border:1px solid var(--glass-border); background:var(--glass-bg); cursor:pointer; margin-bottom:8px; transition:transform .15s ease; }
+  .demo-file:active{ transform:scale(.98); }
+  .demo-file-icon{ font-size:24px; flex-shrink:0; }
+  .demo-file-name{ font-size:13.5px; font-weight:700; color:var(--text); }
+  .demo-file-sub{ font-size:11px; color:var(--text-soft); margin-top:2px; }
+  .demo-note{ font-size:12px; color:var(--text); line-height:1.5; margin-top:10px; padding:10px 12px; border-radius:12px; background:var(--glass-bg); border:1px solid var(--glass-border); }
   /* Upload-Fortschrittsbalken */
   .deploy-bar{ height:9px; border-radius:6px; background:var(--bg-2); overflow:hidden; border:1px solid var(--glass-border); }
   .deploy-bar-fill{
@@ -1403,11 +1471,11 @@
   <header class="appbar">
     <div class="brand">
       <span class="eyebrow">Stundennachweis</span>
-      <h1 id="header-title">Start</h1>
+      <h1 id="header-title">Monat</h1>
     </div>
     <div style="display:flex; align-items:center; gap:8px;">
       <div id="header-sync-status" style="text-align:right; line-height:1.2; cursor:pointer;">
-        <div id="header-sync-source" style="font-size:10.5px; font-weight:700; color:var(--text);">Nicht verbunden</div>
+        <div id="header-sync-source" style="font-size:10.5px; font-weight:700; color:var(--text);">Nicht verbunden •</div>
         <div id="header-sync-time" style="font-size:9px; color:var(--text-soft);">Noch nie synchronisiert</div>
       </div>
       <button id="header-logout-btn" title="Abmelden" class="header-logout-pill" style="display:none;">
@@ -1416,7 +1484,7 @@
       </button>
       <button class="icon-btn" id="sync-btn" title="Synchronisieren" style="position:relative;">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2.1l4 4-4 4"></path><path d="M3 12.1a9 9 0 0 1 15-6.7l3-.3"></path><path d="M7 21.9l-4-4 4-4"></path><path d="M21 11.9a9 9 0 0 1-15 6.7l-3 .3"></path></svg>
-        <span id="sync-dot" class="sync-dot"></span>
+        <span id="sync-dot" class="sync-dot dirty"></span>
       </button>
       <button class="icon-btn liquid-fx" id="hamburger-btn" title="Menü">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
@@ -1424,658 +1492,276 @@
     </div>
   </header>
 
-  <main id="view-container" style="">
-      <div class="card hero">
-        <div class="perforation"></div>
-        <div class="card-body">
-          <div class="hero-label">Heute · Freitag, 21. August</div>
-          <div class="hero-number">0<span class="unit">Std.</span></div>
-          <div class="hero-grid">
-            <div class="stat-mini"><div class="n">0</div><div class="l">Std. diese Woche</div></div>
-            <div class="stat-mini"><div class="n">0</div><div class="l">Std. diesen Monat</div></div>
-          </div>
-          <div class="last-activity">
-            Noch keine Einträge vorhanden.
-          </div>
-        </div>
+  <main id="view-container" style="" class="">
+      <div class="cal-nav">
+        <button class="icon-btn" id="monat-prev"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px; flex-shrink:0;"><path d="M15 18l-6-6 6-6"></path></svg></button>
+        <div class="month-label">August 2026</div>
+        <button class="icon-btn" id="monat-next"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px; flex-shrink:0;"><path d="M9 18l6-6-6-6"></path></svg></button>
       </div>
-
-      
-      <div style="text-align:center; padding:11px 16px; margin-bottom:16px; background:var(--glass-bg); border:1px dashed var(--glass-border); border-radius:14px; -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);">
-        <div style="font-size:12px; font-weight:700; color:var(--text-soft);">Stundennachweis – Demo-Ansicht</div>
-        <div style="font-size:10.5px; color:var(--text-soft); margin-top:2px;">Das ist die lokale Vorschau, keine veröffentlichte Version</div>
-      </div>
-      
-
-      <button class="ai-fill-btn" id="dash-ai-fill-btn" type="button">
-        <span class="ai-fill-icon">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3z"></path><path d="M19 11a7 7 0 0 1-14 0M12 18v3"></path></svg>
-        </span>
-        <span data-ai-label="">Per Sprache ausfüllen (KI)</span>
-      </button>
-
-      <div class="section-title">Kalender</div>
-      
-      <div class="dash-cal-viewport" id="dash-cal-viewport">
-        <div class="dash-cal-track" id="dash-cal-track" style="transition: none; transform: translateX(-560px);">
-          <div class="dash-cal-slide" style="transform: scale(0.86); opacity: 0.65;"><div class="card dash-cal-card">
-      <div class="card-body">
-        <div class="row-between" style="margin-bottom:10px;">
-          <button class="icon-btn dash-cal-prev"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px; flex-shrink:0;"><path d="M15 18l-6-6 6-6"></path></svg></button>
-          <div style="font-family:'Bebas Neue'; font-size:17px;">Juli 2026</div>
-          <button class="icon-btn dash-cal-next"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px; flex-shrink:0;"><path d="M9 18l6-6-6-6"></path></svg></button>
+      <div class="card"><div class="card-body">
+        <div class="hero-number">10<span class="unit">Std. gearbeitet</span></div>
+        <div class="hero-grid">
+          <div class="stat-mini"><div class="n">1</div><div class="l">Arbeitstage</div></div>
+          <div class="stat-mini"><div class="n" style="color:var(--cat-krank)">-75,8</div><div class="l">Minusstunden</div></div>
+          <div class="stat-mini" style="margin-top:10px;"><div class="n">10</div><div class="l">Ø Std./Arbeitstag</div></div>
+          <div class="stat-mini" style="margin-top:10px;"><div class="n">163,8</div><div class="l">Sollstunden Monat (Baugewerbe)</div></div>
         </div>
         
-      <div class="mini-cal-dow-row">
+        <div class="month-vacation-line">
+          <span class="mvl-label">🏖️ Urlaub</span>
+          <span class="mvl-val">5 Tage · <span style="color:var(--text-soft);">39 Std. (aufs Soll angerechnet)</span></span>
+        </div>
+        
+        <div class="month-vacation-line">
+          <span class="mvl-label" style="color:var(--cat-krank);">🤒 Krankenstand</span>
+          <span class="mvl-val" style="color:var(--cat-krank);">5 Tage · <span style="color:var(--text-soft);">39 Std. (aufs Soll angerechnet)</span></span>
+        </div>
+      </div></div>
+
+      <div class="section-title">Verdienst</div>
+      <div class="card"><div class="card-body">
+        <div class="hero-number" style="font-size:32px;">1759,12<span class="unit">€</span></div>
+        <div style="font-size:11.5px; color:var(--text-soft); margin-top:2px;">88 Std. × 19,99 €/Std. (Facharbeiter)</div>
+      </div></div>
+
+      <div class="section-title">Kalender – jede Woche im Überblick</div>
+      <div class="card"><div class="card-body">
+        
+      <div class="mini-cal-dow-row with-rest">
         <div></div>
         <div style="text-align:center;font-size:9px;color:var(--text-soft);font-weight:700;">Mo</div><div style="text-align:center;font-size:9px;color:var(--text-soft);font-weight:700;">Di</div><div style="text-align:center;font-size:9px;color:var(--text-soft);font-weight:700;">Mi</div><div style="text-align:center;font-size:9px;color:var(--text-soft);font-weight:700;">Do</div><div style="text-align:center;font-size:9px;color:var(--text-soft);font-weight:700;">Fr</div><div style="text-align:center;font-size:9px;color:var(--text-soft);font-weight:700;">Sa</div><div style="text-align:center;font-size:9px;color:var(--text-soft);font-weight:700;">So</div>
         <div style="text-align:right;font-size:9px;color:var(--text-soft);font-weight:700;">Std.</div>
+        <div style="text-align:right;font-size:9px;color:var(--text-soft);font-weight:700;">bis 39</div>
       </div>
       
-        <div class="mini-cal-week ">
-          <div class="kw-badge">KW 27</div>
-          <div class="mini-day other-month  " data-open-day="2026-06-29" title="29.06.2026">
-              29
-              
-            </div><div class="mini-day other-month  " data-open-day="2026-06-30" title="30.06.2026">
-              30
-              
-            </div><div class="mini-day   " data-open-day="2026-07-01" title="01.07.2026">
-              1
-              
-            </div><div class="mini-day   " data-open-day="2026-07-02" title="02.07.2026">
-              2
-              
-            </div><div class="mini-day   " data-open-day="2026-07-03" title="03.07.2026">
-              3
-              
-            </div><div class="mini-day   " data-open-day="2026-07-04" title="04.07.2026">
-              4
-              
-            </div><div class="mini-day   " data-open-day="2026-07-05" title="05.07.2026">
-              5
-              
-            </div>
-          <div class="mini-week-total ">–</div>
-        </div>
-      
-        <div class="mini-cal-week ">
-          <div class="kw-badge">KW 28</div>
-          <div class="mini-day   " data-open-day="2026-07-06" title="06.07.2026">
-              6
-              
-            </div><div class="mini-day   " data-open-day="2026-07-07" title="07.07.2026">
-              7
-              
-            </div><div class="mini-day   " data-open-day="2026-07-08" title="08.07.2026">
-              8
-              
-            </div><div class="mini-day   " data-open-day="2026-07-09" title="09.07.2026">
-              9
-              
-            </div><div class="mini-day   " data-open-day="2026-07-10" title="10.07.2026">
-              10
-              
-            </div><div class="mini-day   " data-open-day="2026-07-11" title="11.07.2026">
-              11
-              
-            </div><div class="mini-day   " data-open-day="2026-07-12" title="12.07.2026">
-              12
-              
-            </div>
-          <div class="mini-week-total ">–</div>
-        </div>
-      
-        <div class="mini-cal-week ">
-          <div class="kw-badge">KW 29</div>
-          <div class="mini-day   " data-open-day="2026-07-13" title="13.07.2026">
-              13
-              
-            </div><div class="mini-day   " data-open-day="2026-07-14" title="14.07.2026">
-              14
-              
-            </div><div class="mini-day   " data-open-day="2026-07-15" title="15.07.2026">
-              15
-              
-            </div><div class="mini-day   " data-open-day="2026-07-16" title="16.07.2026">
-              16
-              
-            </div><div class="mini-day   " data-open-day="2026-07-17" title="17.07.2026">
-              17
-              
-            </div><div class="mini-day   " data-open-day="2026-07-18" title="18.07.2026">
-              18
-              
-            </div><div class="mini-day   " data-open-day="2026-07-19" title="19.07.2026">
-              19
-              
-            </div>
-          <div class="mini-week-total ">–</div>
-        </div>
-      
-        <div class="mini-cal-week ">
-          <div class="kw-badge">KW 30</div>
-          <div class="mini-day   " data-open-day="2026-07-20" title="20.07.2026">
-              20
-              
-            </div><div class="mini-day   " data-open-day="2026-07-21" title="21.07.2026">
-              21
-              
-            </div><div class="mini-day   " data-open-day="2026-07-22" title="22.07.2026">
-              22
-              
-            </div><div class="mini-day   " data-open-day="2026-07-23" title="23.07.2026">
-              23
-              
-            </div><div class="mini-day   " data-open-day="2026-07-24" title="24.07.2026">
-              24
-              
-            </div><div class="mini-day   " data-open-day="2026-07-25" title="25.07.2026">
-              25
-              
-            </div><div class="mini-day   " data-open-day="2026-07-26" title="26.07.2026">
-              26
-              
-            </div>
-          <div class="mini-week-total ">–</div>
-        </div>
-      
-        <div class="mini-cal-week ">
+        <div class="mini-cal-week with-rest ">
           <div class="kw-badge">KW 31</div>
-          <div class="mini-day   " data-open-day="2026-07-27" title="27.07.2026">
+          <div class="mini-day other-month   " data-open-day="2026-07-27" title="27.07.2026">
               27
-              
-            </div><div class="mini-day   " data-open-day="2026-07-28" title="28.07.2026">
+              <span class="mdot" style="background:#3E5C76"></span>
+            </div><div class="mini-day other-month   " data-open-day="2026-07-28" title="28.07.2026">
               28
-              
-            </div><div class="mini-day   " data-open-day="2026-07-29" title="29.07.2026">
+              <span class="mdot" style="background:#3E5C76"></span>
+            </div><div class="mini-day other-month   " data-open-day="2026-07-29" title="29.07.2026">
               29
-              
-            </div><div class="mini-day   " data-open-day="2026-07-30" title="30.07.2026">
+              <span class="mdot" style="background:#6C6478"></span>
+            </div><div class="mini-day other-month   " data-open-day="2026-07-30" title="30.07.2026">
               30
-              
-            </div><div class="mini-day   " data-open-day="2026-07-31" title="31.07.2026">
+              <span class="mdot" style="background:#3E5C76"></span>
+            </div><div class="mini-day other-month   " data-open-day="2026-07-31" title="31.07.2026">
               31
-              
-            </div><div class="mini-day other-month  " data-open-day="2026-08-01" title="01.08.2026">
+              <span class="mdot" style="background:#A65D3F"></span>
+            </div><div class="mini-day    " data-open-day="2026-08-01" title="01.08.2026">
               1
               
-            </div><div class="mini-day other-month  " data-open-day="2026-08-02" title="02.08.2026">
+            </div><div class="mini-day    " data-open-day="2026-08-02" title="02.08.2026">
               2
               
             </div>
-          <div class="mini-week-total ">–</div>
+          <div class="mini-week-total zero ">–</div>
+          <div class="mini-week-rest todo" style="opacity:.4;">–</div>
         </div>
-      
-        <div class="mini-cal-week ">
+        <div class="mini-cal-week with-rest ">
           <div class="kw-badge">KW 32</div>
-          <div class="mini-day other-month  " data-open-day="2026-08-03" title="03.08.2026">
+          <div class="mini-day    " data-open-day="2026-08-03" title="03.08.2026">
               3
               
-            </div><div class="mini-day other-month  " data-open-day="2026-08-04" title="04.08.2026">
+            </div><div class="mini-day    " data-open-day="2026-08-04" title="04.08.2026">
               4
               
-            </div><div class="mini-day other-month  " data-open-day="2026-08-05" title="05.08.2026">
+            </div><div class="mini-day    " data-open-day="2026-08-05" title="05.08.2026">
               5
               
-            </div><div class="mini-day other-month  " data-open-day="2026-08-06" title="06.08.2026">
+            </div><div class="mini-day    " data-open-day="2026-08-06" title="06.08.2026">
               6
               
-            </div><div class="mini-day other-month  " data-open-day="2026-08-07" title="07.08.2026">
+            </div><div class="mini-day    " data-open-day="2026-08-07" title="07.08.2026">
               7
               
-            </div><div class="mini-day other-month  " data-open-day="2026-08-08" title="08.08.2026">
+            </div><div class="mini-day    " data-open-day="2026-08-08" title="08.08.2026">
               8
               
-            </div><div class="mini-day other-month  " data-open-day="2026-08-09" title="09.08.2026">
+            </div><div class="mini-day    " data-open-day="2026-08-09" title="09.08.2026">
               9
               
             </div>
-          <div class="mini-week-total ">–</div>
+          <div class="mini-week-total zero ">–</div>
+          <div class="mini-week-rest todo">39</div>
         </div>
-      
-    
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; padding-top:10px; border-top:1px dashed var(--line);">
-          <span style="font-size:12px; color:var(--text-soft); font-weight:600;">Gesamtstunden Juli 2026</span>
-          <span style="font-family:'Bebas Neue'; font-size:21px; color:var(--baustellenorange);">0 Std.</span>
-        </div>
-      </div>
-    </div><div class="slide-veil" style="opacity: 0.85;"></div></div>
-          <div class="dash-cal-slide" style="transform: scale(1); opacity: 1;"><div class="card dash-cal-card">
-      <div class="card-body">
-        <div class="row-between" style="margin-bottom:10px;">
-          <button class="icon-btn dash-cal-prev"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px; flex-shrink:0;"><path d="M15 18l-6-6 6-6"></path></svg></button>
-          <div style="font-family:'Bebas Neue'; font-size:17px;">August 2026</div>
-          <button class="icon-btn dash-cal-next"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px; flex-shrink:0;"><path d="M9 18l6-6-6-6"></path></svg></button>
-        </div>
-        
-      <div class="mini-cal-dow-row">
-        <div></div>
-        <div style="text-align:center;font-size:9px;color:var(--text-soft);font-weight:700;">Mo</div><div style="text-align:center;font-size:9px;color:var(--text-soft);font-weight:700;">Di</div><div style="text-align:center;font-size:9px;color:var(--text-soft);font-weight:700;">Mi</div><div style="text-align:center;font-size:9px;color:var(--text-soft);font-weight:700;">Do</div><div style="text-align:center;font-size:9px;color:var(--text-soft);font-weight:700;">Fr</div><div style="text-align:center;font-size:9px;color:var(--text-soft);font-weight:700;">Sa</div><div style="text-align:center;font-size:9px;color:var(--text-soft);font-weight:700;">So</div>
-        <div style="text-align:right;font-size:9px;color:var(--text-soft);font-weight:700;">Std.</div>
-      </div>
-      
-        <div class="mini-cal-week ">
-          <div class="kw-badge">KW 31</div>
-          <div class="mini-day other-month  " data-open-day="2026-07-27" title="27.07.2026">
-              27
-              
-            </div><div class="mini-day other-month  " data-open-day="2026-07-28" title="28.07.2026">
-              28
-              
-            </div><div class="mini-day other-month  " data-open-day="2026-07-29" title="29.07.2026">
-              29
-              
-            </div><div class="mini-day other-month  " data-open-day="2026-07-30" title="30.07.2026">
-              30
-              
-            </div><div class="mini-day other-month  " data-open-day="2026-07-31" title="31.07.2026">
-              31
-              
-            </div><div class="mini-day   " data-open-day="2026-08-01" title="01.08.2026">
-              1
-              
-            </div><div class="mini-day   " data-open-day="2026-08-02" title="02.08.2026">
-              2
-              
-            </div>
-          <div class="mini-week-total ">–</div>
-        </div>
-      
-        <div class="mini-cal-week ">
-          <div class="kw-badge">KW 32</div>
-          <div class="mini-day   " data-open-day="2026-08-03" title="03.08.2026">
-              3
-              
-            </div><div class="mini-day   " data-open-day="2026-08-04" title="04.08.2026">
-              4
-              
-            </div><div class="mini-day   " data-open-day="2026-08-05" title="05.08.2026">
-              5
-              
-            </div><div class="mini-day   " data-open-day="2026-08-06" title="06.08.2026">
-              6
-              
-            </div><div class="mini-day   " data-open-day="2026-08-07" title="07.08.2026">
-              7
-              
-            </div><div class="mini-day   " data-open-day="2026-08-08" title="08.08.2026">
-              8
-              
-            </div><div class="mini-day   " data-open-day="2026-08-09" title="09.08.2026">
-              9
-              
-            </div>
-          <div class="mini-week-total ">–</div>
-        </div>
-      
-        <div class="mini-cal-week ">
+        <div class="mini-cal-week with-rest ">
           <div class="kw-badge">KW 33</div>
-          <div class="mini-day   " data-open-day="2026-08-10" title="10.08.2026">
+          <div class="mini-day   vacation-veil " data-open-day="2026-08-10" title="10.08.2026">
               10
-              
-            </div><div class="mini-day   " data-open-day="2026-08-11" title="11.08.2026">
+              <span class="mdot" style="background:#4C7A5D"></span>
+            </div><div class="mini-day   vacation-veil " data-open-day="2026-08-11" title="11.08.2026">
               11
-              
-            </div><div class="mini-day   " data-open-day="2026-08-12" title="12.08.2026">
+              <span class="mdot" style="background:#4C7A5D"></span>
+            </div><div class="mini-day   vacation-veil " data-open-day="2026-08-12" title="12.08.2026">
               12
-              
-            </div><div class="mini-day   " data-open-day="2026-08-13" title="13.08.2026">
+              <span class="mdot" style="background:#4C7A5D"></span>
+            </div><div class="mini-day   vacation-veil " data-open-day="2026-08-13" title="13.08.2026">
               13
-              
-            </div><div class="mini-day   " data-open-day="2026-08-14" title="14.08.2026">
+              <span class="mdot" style="background:#4C7A5D"></span>
+            </div><div class="mini-day   vacation-veil " data-open-day="2026-08-14" title="14.08.2026">
               14
-              
-            </div><div class="mini-day   " data-open-day="2026-08-15" title="15.08.2026">
+              <span class="mdot" style="background:#4C7A5D"></span>
+            </div><div class="mini-day    " data-open-day="2026-08-15" title="15.08.2026">
               15
               
-            </div><div class="mini-day   " data-open-day="2026-08-16" title="16.08.2026">
+            </div><div class="mini-day    " data-open-day="2026-08-16" title="16.08.2026">
               16
               
             </div>
-          <div class="mini-week-total ">–</div>
+          <div class="mini-week-total zero "><span class="mwt-vac">+39🏖️</span></div>
+          <div class="mini-week-rest done">✓</div>
         </div>
-      
-        <div class="mini-cal-week current-week">
+        <div class="mini-cal-week with-rest ">
           <div class="kw-badge">KW 34</div>
-          <div class="mini-day   " data-open-day="2026-08-17" title="17.08.2026">
+          <div class="mini-day    sick-veil" data-open-day="2026-08-17" title="17.08.2026">
               17
-              
-            </div><div class="mini-day   " data-open-day="2026-08-18" title="18.08.2026">
+              <span class="mdot" style="background:#B84A3E"></span>
+            </div><div class="mini-day    sick-veil" data-open-day="2026-08-18" title="18.08.2026">
               18
-              
-            </div><div class="mini-day   " data-open-day="2026-08-19" title="19.08.2026">
+              <span class="mdot" style="background:#B84A3E"></span>
+            </div><div class="mini-day    sick-veil" data-open-day="2026-08-19" title="19.08.2026">
               19
-              
-            </div><div class="mini-day   " data-open-day="2026-08-20" title="20.08.2026">
+              <span class="mdot" style="background:#B84A3E"></span>
+            </div><div class="mini-day    sick-veil" data-open-day="2026-08-20" title="20.08.2026">
               20
-              
-            </div><div class="mini-day  today " data-open-day="2026-08-21" title="21.08.2026">
+              <span class="mdot" style="background:#B84A3E"></span>
+            </div><div class="mini-day    sick-veil" data-open-day="2026-08-21" title="21.08.2026">
               21
-              
-            </div><div class="mini-day   " data-open-day="2026-08-22" title="22.08.2026">
+              <span class="mdot" style="background:#B84A3E"></span>
+            </div><div class="mini-day    " data-open-day="2026-08-22" title="22.08.2026">
               22
               
-            </div><div class="mini-day   " data-open-day="2026-08-23" title="23.08.2026">
+            </div><div class="mini-day    " data-open-day="2026-08-23" title="23.08.2026">
               23
               
             </div>
-          <div class="mini-week-total current">–</div>
+          <div class="mini-week-total zero "><span class="mwt-vac" style="color:var(--cat-krank);">+39🤒</span></div>
+          <div class="mini-week-rest done">✓</div>
         </div>
-      
-        <div class="mini-cal-week ">
+        <div class="mini-cal-week with-rest ">
           <div class="kw-badge">KW 35</div>
-          <div class="mini-day   " data-open-day="2026-08-24" title="24.08.2026">
+          <div class="mini-day    " data-open-day="2026-08-24" title="24.08.2026">
               24
-              
-            </div><div class="mini-day   " data-open-day="2026-08-25" title="25.08.2026">
+              <span class="mdot" style="background:var(--text-soft)"></span>
+            </div><div class="mini-day    " data-open-day="2026-08-25" title="25.08.2026">
               25
               
-            </div><div class="mini-day   " data-open-day="2026-08-26" title="26.08.2026">
+            </div><div class="mini-day    " data-open-day="2026-08-26" title="26.08.2026">
               26
               
-            </div><div class="mini-day   " data-open-day="2026-08-27" title="27.08.2026">
+            </div><div class="mini-day    " data-open-day="2026-08-27" title="27.08.2026">
               27
               
-            </div><div class="mini-day   " data-open-day="2026-08-28" title="28.08.2026">
+            </div><div class="mini-day    " data-open-day="2026-08-28" title="28.08.2026">
               28
               
-            </div><div class="mini-day   " data-open-day="2026-08-29" title="29.08.2026">
+            </div><div class="mini-day    " data-open-day="2026-08-29" title="29.08.2026">
               29
               
-            </div><div class="mini-day   " data-open-day="2026-08-30" title="30.08.2026">
+            </div><div class="mini-day    " data-open-day="2026-08-30" title="30.08.2026">
               30
               
             </div>
-          <div class="mini-week-total ">–</div>
+          <div class="mini-week-total  ">10</div>
+          <div class="mini-week-rest todo">29</div>
         </div>
-      
-        <div class="mini-cal-week ">
+        <div class="mini-cal-week with-rest current-week">
           <div class="kw-badge">KW 36</div>
-          <div class="mini-day   " data-open-day="2026-08-31" title="31.08.2026">
+          <div class="mini-day    " data-open-day="2026-08-31" title="31.08.2026">
               31
               
-            </div><div class="mini-day other-month  " data-open-day="2026-09-01" title="01.09.2026">
+            </div><div class="mini-day other-month   " data-open-day="2026-09-01" title="01.09.2026">
               1
               
-            </div><div class="mini-day other-month  " data-open-day="2026-09-02" title="02.09.2026">
+            </div><div class="mini-day other-month   " data-open-day="2026-09-02" title="02.09.2026">
               2
               
-            </div><div class="mini-day other-month  " data-open-day="2026-09-03" title="03.09.2026">
+            </div><div class="mini-day other-month   " data-open-day="2026-09-03" title="03.09.2026">
               3
               
-            </div><div class="mini-day other-month  " data-open-day="2026-09-04" title="04.09.2026">
+            </div><div class="mini-day other-month   " data-open-day="2026-09-04" title="04.09.2026">
               4
               
-            </div><div class="mini-day other-month  " data-open-day="2026-09-05" title="05.09.2026">
+            </div><div class="mini-day other-month today  " data-open-day="2026-09-05" title="05.09.2026">
               5
               
-            </div><div class="mini-day other-month  " data-open-day="2026-09-06" title="06.09.2026">
+            </div><div class="mini-day other-month   " data-open-day="2026-09-06" title="06.09.2026">
               6
               
             </div>
-          <div class="mini-week-total ">–</div>
+          <div class="mini-week-total zero current">–</div>
+          <div class="mini-week-rest todo" style="opacity:.4;">–</div>
         </div>
-      
     
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; padding-top:10px; border-top:1px dashed var(--line);">
-          <span style="font-size:12px; color:var(--text-soft); font-weight:600;">Gesamtstunden August 2026</span>
-          <span style="font-family:'Bebas Neue'; font-size:21px; color:var(--baustellenorange);">0 Std.</span>
-        </div>
-      </div>
-    </div><div class="slide-veil" style="opacity: 0;"></div></div>
-          <div class="dash-cal-slide" style="transform: scale(0.86); opacity: 0.65;"><div class="card dash-cal-card">
-      <div class="card-body">
-        <div class="row-between" style="margin-bottom:10px;">
-          <button class="icon-btn dash-cal-prev"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px; flex-shrink:0;"><path d="M15 18l-6-6 6-6"></path></svg></button>
-          <div style="font-family:'Bebas Neue'; font-size:17px;">September 2026</div>
-          <button class="icon-btn dash-cal-next"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px; flex-shrink:0;"><path d="M9 18l6-6-6-6"></path></svg></button>
-        </div>
-        
-      <div class="mini-cal-dow-row">
-        <div></div>
-        <div style="text-align:center;font-size:9px;color:var(--text-soft);font-weight:700;">Mo</div><div style="text-align:center;font-size:9px;color:var(--text-soft);font-weight:700;">Di</div><div style="text-align:center;font-size:9px;color:var(--text-soft);font-weight:700;">Mi</div><div style="text-align:center;font-size:9px;color:var(--text-soft);font-weight:700;">Do</div><div style="text-align:center;font-size:9px;color:var(--text-soft);font-weight:700;">Fr</div><div style="text-align:center;font-size:9px;color:var(--text-soft);font-weight:700;">Sa</div><div style="text-align:center;font-size:9px;color:var(--text-soft);font-weight:700;">So</div>
-        <div style="text-align:right;font-size:9px;color:var(--text-soft);font-weight:700;">Std.</div>
-      </div>
-      
-        <div class="mini-cal-week ">
-          <div class="kw-badge">KW 36</div>
-          <div class="mini-day other-month  " data-open-day="2026-08-31" title="31.08.2026">
-              31
-              
-            </div><div class="mini-day   " data-open-day="2026-09-01" title="01.09.2026">
-              1
-              
-            </div><div class="mini-day   " data-open-day="2026-09-02" title="02.09.2026">
-              2
-              
-            </div><div class="mini-day   " data-open-day="2026-09-03" title="03.09.2026">
-              3
-              
-            </div><div class="mini-day   " data-open-day="2026-09-04" title="04.09.2026">
-              4
-              
-            </div><div class="mini-day   " data-open-day="2026-09-05" title="05.09.2026">
-              5
-              
-            </div><div class="mini-day   " data-open-day="2026-09-06" title="06.09.2026">
-              6
-              
-            </div>
-          <div class="mini-week-total ">–</div>
-        </div>
-      
-        <div class="mini-cal-week ">
-          <div class="kw-badge">KW 37</div>
-          <div class="mini-day   " data-open-day="2026-09-07" title="07.09.2026">
-              7
-              
-            </div><div class="mini-day   " data-open-day="2026-09-08" title="08.09.2026">
-              8
-              
-            </div><div class="mini-day   " data-open-day="2026-09-09" title="09.09.2026">
-              9
-              
-            </div><div class="mini-day   " data-open-day="2026-09-10" title="10.09.2026">
-              10
-              
-            </div><div class="mini-day   " data-open-day="2026-09-11" title="11.09.2026">
-              11
-              
-            </div><div class="mini-day   " data-open-day="2026-09-12" title="12.09.2026">
-              12
-              
-            </div><div class="mini-day   " data-open-day="2026-09-13" title="13.09.2026">
-              13
-              
-            </div>
-          <div class="mini-week-total ">–</div>
-        </div>
-      
-        <div class="mini-cal-week ">
-          <div class="kw-badge">KW 38</div>
-          <div class="mini-day   " data-open-day="2026-09-14" title="14.09.2026">
-              14
-              
-            </div><div class="mini-day   " data-open-day="2026-09-15" title="15.09.2026">
-              15
-              
-            </div><div class="mini-day   " data-open-day="2026-09-16" title="16.09.2026">
-              16
-              
-            </div><div class="mini-day   " data-open-day="2026-09-17" title="17.09.2026">
-              17
-              
-            </div><div class="mini-day   " data-open-day="2026-09-18" title="18.09.2026">
-              18
-              
-            </div><div class="mini-day   " data-open-day="2026-09-19" title="19.09.2026">
-              19
-              
-            </div><div class="mini-day   " data-open-day="2026-09-20" title="20.09.2026">
-              20
-              
-            </div>
-          <div class="mini-week-total ">–</div>
-        </div>
-      
-        <div class="mini-cal-week ">
-          <div class="kw-badge">KW 39</div>
-          <div class="mini-day   " data-open-day="2026-09-21" title="21.09.2026">
-              21
-              
-            </div><div class="mini-day   " data-open-day="2026-09-22" title="22.09.2026">
-              22
-              
-            </div><div class="mini-day   " data-open-day="2026-09-23" title="23.09.2026">
-              23
-              
-            </div><div class="mini-day   " data-open-day="2026-09-24" title="24.09.2026">
-              24
-              
-            </div><div class="mini-day   " data-open-day="2026-09-25" title="25.09.2026">
-              25
-              
-            </div><div class="mini-day   " data-open-day="2026-09-26" title="26.09.2026">
-              26
-              
-            </div><div class="mini-day   " data-open-day="2026-09-27" title="27.09.2026">
-              27
-              
-            </div>
-          <div class="mini-week-total ">–</div>
-        </div>
-      
-        <div class="mini-cal-week ">
-          <div class="kw-badge">KW 40</div>
-          <div class="mini-day   " data-open-day="2026-09-28" title="28.09.2026">
-              28
-              
-            </div><div class="mini-day   " data-open-day="2026-09-29" title="29.09.2026">
-              29
-              
-            </div><div class="mini-day   " data-open-day="2026-09-30" title="30.09.2026">
-              30
-              
-            </div><div class="mini-day other-month  " data-open-day="2026-10-01" title="01.10.2026">
-              1
-              
-            </div><div class="mini-day other-month  " data-open-day="2026-10-02" title="02.10.2026">
-              2
-              
-            </div><div class="mini-day other-month  " data-open-day="2026-10-03" title="03.10.2026">
-              3
-              
-            </div><div class="mini-day other-month  " data-open-day="2026-10-04" title="04.10.2026">
-              4
-              
-            </div>
-          <div class="mini-week-total ">–</div>
-        </div>
-      
-        <div class="mini-cal-week ">
-          <div class="kw-badge">KW 41</div>
-          <div class="mini-day other-month  " data-open-day="2026-10-05" title="05.10.2026">
-              5
-              
-            </div><div class="mini-day other-month  " data-open-day="2026-10-06" title="06.10.2026">
-              6
-              
-            </div><div class="mini-day other-month  " data-open-day="2026-10-07" title="07.10.2026">
-              7
-              
-            </div><div class="mini-day other-month  " data-open-day="2026-10-08" title="08.10.2026">
-              8
-              
-            </div><div class="mini-day other-month  " data-open-day="2026-10-09" title="09.10.2026">
-              9
-              
-            </div><div class="mini-day other-month  " data-open-day="2026-10-10" title="10.10.2026">
-              10
-              
-            </div><div class="mini-day other-month  " data-open-day="2026-10-11" title="11.10.2026">
-              11
-              
-            </div>
-          <div class="mini-week-total ">–</div>
-        </div>
-      
-    
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; padding-top:10px; border-top:1px dashed var(--line);">
-          <span style="font-size:12px; color:var(--text-soft); font-weight:600;">Gesamtstunden September 2026</span>
-          <span style="font-family:'Bebas Neue'; font-size:21px; color:var(--baustellenorange);">0 Std.</span>
-        </div>
-      </div>
-    </div><div class="slide-veil" style="opacity: 0.85;"></div></div>
-        </div>
-      </div>
-    
-
-      <div class="section-title">Fahrtstrecke</div>
-      
-      <div class="card">
-        <div class="card-body">
-          <div style="font-size:12.5px; color:var(--text-soft); margin-bottom:4px;">Heutige Route</div>
-          <div style="font-size:14px; font-weight:600; color:var(--text); margin-bottom:10px; line-height:1.5;">Noch keine Stationen</div>
+        <div class="month-mini-summary">
+          <div class="mms-row">
+            <span class="mms-label">Gearbeitet</span>
+            <span class="mms-val" style="color:var(--cat-urlaub);">10 Std.</span>
+          </div>
           
-          <button class="secondary-btn" id="open-route-planner-btn" style="margin-top:0;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px; flex-shrink:0;"><path d="M12 21s7-7.5 7-12a7 7 0 0 0-14 0c0 4.5 7 12 7 12z"></path><circle cx="12" cy="9" r="2.5"></circle></svg> Routenplaner öffnen</button>
-        </div>
-      </div>
-    
-
-      <div class="section-title">Meine Baustellen</div>
-      <div class="card"><div class="card-body">
-        <div style="display:flex; gap:8px; margin-bottom:12px;">
-          <input type="text" id="dash-site-new-input" placeholder="Neue Baustelle / Adresse…" style="flex:1; padding:10px 12px; border-radius:12px; border:1px solid var(--glass-border); background:var(--glass-bg); color:var(--text); font-size:16px;">
-          <button class="icon-btn" id="dash-site-new-add" style="width:42px; height:42px; flex-shrink:0;">+</button>
-        </div>
-        <div id="dash-sites-grid" class="city-box-grid">
-      <div class="city-box city-box-deletable">
-        <div class="city-box-name">Stockerau</div>
-        <div class="city-box-plz">2000</div>
-        <button class="city-box-delete" data-dashdelsite="stockerau" title="Löschen">✕</button>
-      </div>
-    
-      <div class="city-box city-box-deletable">
-        <div class="city-box-name">Haag</div>
-        <div class="city-box-plz">3350</div>
-        <button class="city-box-delete" data-dashdelsite="haag" title="Löschen">✕</button>
-      </div>
-    
-      <div class="city-box city-box-deletable">
-        <div class="city-box-name">Klagenfurt</div>
-        <div class="city-box-plz">9020</div>
-        <button class="city-box-delete" data-dashdelsite="klagenfurt" title="Löschen">✕</button>
-      </div>
-    
-      <div class="city-box city-box-deletable">
-        <div class="city-box-name">Villach</div>
-        <div class="city-box-plz">9500</div>
-        <button class="city-box-delete" data-dashdelsite="villach" title="Löschen">✕</button>
-      </div>
-    </div>
-        <div style="font-size:10.5px; color:var(--text-soft); margin-top:10px; line-height:1.5;">
-          Wird automatisch bei neuen Einträgen als Baustelle vorgeschlagen. Postleitzahl wird nach Möglichkeit automatisch erkannt.
+          <div class="mms-row">
+            <span class="mms-label">Urlaub (5 Tage)</span>
+            <span class="mms-val" style="color:var(--text-soft); font-weight:300;">+ 39 Std.</span>
+          </div>
+          
+          <div class="mms-row">
+            <span class="mms-label">Krankenstand (5 Tage)</span>
+            <span class="mms-val" style="color:var(--text-soft); font-weight:300;">+ 39 Std.</span>
+          </div>
+          <div class="mms-row">
+            <span class="mms-label">Soll (Baugewerbe)</span>
+            <span class="mms-val" style="color:var(--text-soft); font-weight:300;">163,8 Std.</span>
+          </div>
+          <div class="mms-row mms-total">
+            <span class="mms-label">Minusstunden</span>
+            <span class="mms-val" style="color:var(--cat-krank);">-75,8 Std.</span>
+          </div>
+          <div class="mms-hint" style="font-size:10.5px;">Urlaub und Krankenstand zählen nicht als geleistete Arbeit, decken aber dein Soll – deshalb hier extra ausgewiesen.</div>
+          <div class="mms-hint">Dir fehlen noch <b>75,8 Std.</b> auf dein Monatssoll.</div>
         </div>
       </div></div>
 
-      <div class="section-title">Meine Liste</div>
+      <div class="section-title">Stunden pro Woche · Soll 39 Std./Woche</div>
       <div class="card"><div class="card-body">
-        <div style="display:flex; gap:8px; margin-bottom:12px;">
-          <input type="text" id="dash-list-new-input" placeholder="Neuer Punkt, z.B. Abendspaziergang…" style="flex:1; padding:10px 12px; border-radius:12px; border:1px solid var(--glass-border); background:var(--glass-bg); color:var(--text); font-size:16px;">
-          <button class="icon-btn" id="dash-list-new-add" style="width:42px; height:42px; flex-shrink:0;">+</button>
-        </div>
-        <div id="dash-list-grid" class="check-list"><div style="color:var(--text-soft); font-size:12.5px; padding:8px 0;">Noch keine Punkte – oben hinzufügen.</div></div>
-        <div style="font-size:10.5px; color:var(--text-soft); margin-top:10px; line-height:1.5;">
-          Freie Liste für alles Mögliche – z.B. Fitness-Vorhaben, Besorgungen, Erinnerungen. Antippen des ✕ entfernt den Punkt.
+        <div class="chart-bars">
+          <div class="chart-target-line" style="bottom:100%;"><span class="chart-target-label">39</span></div>
+          <div class="chart-col">
+              <div class="chart-fill " style="height:100%"></div>
+              <div class="chart-label">10.08</div>
+            </div><div class="chart-col">
+              <div class="chart-fill " style="height:100%"></div>
+              <div class="chart-label">17.08</div>
+            </div><div class="chart-col">
+              <div class="chart-fill " style="height:25.64102564102564%"></div>
+              <div class="chart-label">24.08</div>
+            </div>
         </div>
       </div></div>
 
-      <div class="section-title">Letzte Einträge</div>
-      <div class="empty-state">
-      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18"></path></svg>
-      <div>Noch keine Einträge vorhanden.</div>
+      <button class="secondary-btn liquid-fx" id="export-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px; flex-shrink:0;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6"></path><path d="M12 11v6"></path><path d="M9.5 14.5L12 17l2.5-2.5"></path></svg> Monat als PDF exportieren</button>
+
+      <div class="section-title" style="margin-top:16px;">Unterlagen August 2026</div>
+      <div class="card month-docs"><div class="card-body">
+        <div class="month-docs-label">Von der App exportiert</div>
+        <div id="pdf-archive-strip" class="pdf-strip"><div class="pdf-strip-hint">Mit Dropbox verbinden (Aktualisieren-Button oben), um exportierte Monate hier zu sehen.</div></div>
+
+        <div class="month-docs-divider"></div>
+
+        <div class="month-docs-label">Dein Lohnzettel</div>
+        <div id="payslip-block">
+      <div id="payslip-file-area"><div class="pdf-strip-hint">Mit Dropbox verbinden, um einen Lohnzettel hochzuladen.</div></div>
+      <label class="field-label" style="margin-top:12px;">Notiz zu diesem Monat</label>
+      <textarea id="payslip-note" placeholder="z. B. Urlaubstag verloren wegen fehlender Stunden, Sonderzahlung, Krankenstand…" style="width:100%; min-height:80px; padding:10px 12px; border-radius:12px; border:1px solid var(--glass-border); background:var(--glass-bg); color:var(--text); font-size:15px; resize:vertical; font-family:inherit;"></textarea>
+      <input type="file" id="payslip-file-input" accept="application/pdf,image/*" style="display:none;">
     </div>
+      </div></div>
+
+      <button class="secondary-btn" id="export-photos-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px; flex-shrink:0;"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg> Foto-Dokumentation als PDF</button>
+      <button class="secondary-btn" id="delete-all-btn" style="color:var(--cat-krank); border-color:var(--cat-krank);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px; flex-shrink:0;"><path d="M3 6h18"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg> Alle Einträge löschen</button>
     </main>
 
   <div class="menu-overlay" id="menu-overlay">
@@ -2103,7 +1789,7 @@
           <span class="menu-cat-title">Arbeit &amp; Kollektivvertrag</span>
           <svg class="menu-cat-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg>
         </button>
-        <div class="menu-cat-items"><div class="menu-cat-inner"><button class="menu-item " data-action="tradeManager"><span class="menu-item-label">Gewerbe / Kollektivvertrag wählen</span><svg class="menu-item-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></button><button class="menu-item " data-action="openKvLinksPanel"><span class="menu-item-label">Aktuelle Kollektivverträge (WKO)</span><svg class="menu-item-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></button><div class="menu-item" style="cursor:default;"><span class="menu-item-label">Normalarbeitszeit</span><span class="menu-item-value" data-compute="kvNormal">39 Std./Woche</span></div><div class="menu-item" style="cursor:default;"><span class="menu-item-label">Sollstunden pro Monat</span><span class="menu-item-value" data-compute="sollMonat">172,7 Std.</span></div><button class="menu-item " data-action="wageManager"><span class="menu-item-label">Stundenlohn</span><svg class="menu-item-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></button><button class="menu-item " data-action="dietManager"><span class="menu-item-label">Taggeld / Diäten</span><svg class="menu-item-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></button><div class="menu-item menu-input-row" style="cursor:default;"><span class="menu-item-label">Kilometergeld <span style="color:var(--text-soft); font-weight:400;">(€/km)</span></span><input type="number" data-input-key="kmRate" value="" step="0.01"></div><div class="menu-item" style="cursor:default; flex-wrap:wrap;"><span class="menu-item-label">Arbeitszeitmodell</span><div class="menu-choice-row" data-choice-key="workModel"><button class="menu-choice-pill selected" data-choice-value="Vollzeit">Vollzeit</button><button class="menu-choice-pill " data-choice-value="Teilzeit">Teilzeit</button></div></div><div class="menu-item menu-input-row" style="cursor:default;"><span class="menu-item-label">Urlaubstage <span style="color:var(--text-soft); font-weight:400;">(Tage/Jahr)</span></span><input type="number" data-input-key="kvVacationDays" value=""></div><div class="menu-item menu-input-row" style="cursor:default;"><span class="menu-item-label">Urlaubsstunden pro Tag <span style="color:var(--text-soft); font-weight:400;">(Std./Tag)</span></span><input type="number" data-input-key="vacationHoursPerDay" value="8"></div><div class="menu-item menu-input-row" style="cursor:default;"><span class="menu-item-label">Urlaubsentgelt (% vom Lohn) <span style="color:var(--text-soft); font-weight:400;">(%)</span></span><input type="number" data-input-key="vacationPayPercent" value="100"></div><div class="menu-item menu-input-row" style="cursor:default;"><span class="menu-item-label">Feiertagsregelung</span><input type="text" data-input-key="kvHolidayRule" value=""></div><div class="menu-item menu-input-row" style="cursor:default;"><span class="menu-item-label">Überstundenregelung</span><input type="text" data-input-key="kvOvertimeRule" value=""></div><div class="menu-item menu-input-row" style="cursor:default;"><span class="menu-item-label">Überstundenzuschlag <span style="color:var(--text-soft); font-weight:400;">(%)</span></span><input type="number" data-input-key="surchargeOvertime" value=""></div><div class="menu-item menu-input-row" style="cursor:default;"><span class="menu-item-label">Nachtzuschlag <span style="color:var(--text-soft); font-weight:400;">(%)</span></span><input type="number" data-input-key="surchargeNight" value=""></div><div class="menu-item menu-input-row" style="cursor:default;"><span class="menu-item-label">Sonntagszuschlag <span style="color:var(--text-soft); font-weight:400;">(%)</span></span><input type="number" data-input-key="surchargeSunday" value=""></div><div class="menu-item menu-input-row" style="cursor:default;"><span class="menu-item-label">Feiertagszuschlag <span style="color:var(--text-soft); font-weight:400;">(%)</span></span><input type="number" data-input-key="surchargeHoliday" value=""></div></div></div>
+        <div class="menu-cat-items"><div class="menu-cat-inner"><button class="menu-item " data-action="tradeManager"><span class="menu-item-label">Gewerbe / Kollektivvertrag wählen</span><svg class="menu-item-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></button><button class="menu-item " data-action="openKvLinksPanel"><span class="menu-item-label">Aktuelle Kollektivverträge (WKO)</span><svg class="menu-item-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></button><button class="menu-item " data-action="defaultHours"><span class="menu-item-label">Normalarbeitszeit</span><span class="menu-item-value" data-compute="kvNormal">39 Std./Woche</span><svg class="menu-item-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></button><div class="menu-item menu-input-row" style="cursor:default;"><span class="menu-item-label">Gemeldete Arbeitstage/Woche <span style="color:var(--text-soft); font-weight:400;">(Tage)</span></span><input type="number" data-input-key="reportedDaysPerWeek" value="5"></div><div class="menu-item" style="cursor:default;"><span class="menu-item-label">Sollstunden pro Monat</span><span class="menu-item-value" data-compute="sollMonat">171,6 Std.</span></div><button class="menu-item " data-action="wageManager"><span class="menu-item-label">Stundenlohn</span><svg class="menu-item-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></button><button class="menu-item " data-action="dietManager"><span class="menu-item-label">Taggeld / Diäten</span><svg class="menu-item-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></button><div class="menu-item menu-input-row" style="cursor:default;"><span class="menu-item-label">Kilometergeld <span style="color:var(--text-soft); font-weight:400;">(€/km)</span></span><input type="number" data-input-key="kmRate" value="" step="0.01"></div><div class="menu-item" style="cursor:default; flex-wrap:wrap;"><span class="menu-item-label">Arbeitszeitmodell</span><div class="menu-choice-row" data-choice-key="workModel"><button class="menu-choice-pill selected" data-choice-value="Vollzeit">Vollzeit</button><button class="menu-choice-pill " data-choice-value="Teilzeit">Teilzeit</button></div></div><div class="menu-item menu-input-row" style="cursor:default;"><span class="menu-item-label">Urlaubstage <span style="color:var(--text-soft); font-weight:400;">(Tage/Jahr)</span></span><input type="number" data-input-key="kvVacationDays" value=""></div><div class="menu-item menu-input-row" style="cursor:default;"><span class="menu-item-label">Urlaubsstunden pro Tag <span style="color:var(--text-soft); font-weight:400;">(Std./Tag)</span></span><input type="number" data-input-key="vacationHoursPerDay" value="8"></div><div class="menu-item menu-input-row" style="cursor:default;"><span class="menu-item-label">Urlaubsentgelt (% vom Lohn) <span style="color:var(--text-soft); font-weight:400;">(%)</span></span><input type="number" data-input-key="vacationPayPercent" value="100"></div><div class="menu-item menu-input-row" style="cursor:default;"><span class="menu-item-label">Feiertagsregelung</span><input type="text" data-input-key="kvHolidayRule" value=""></div><div class="menu-item menu-input-row" style="cursor:default;"><span class="menu-item-label">Überstundenregelung</span><input type="text" data-input-key="kvOvertimeRule" value=""></div><div class="menu-item menu-input-row" style="cursor:default;"><span class="menu-item-label">Überstundenzuschlag <span style="color:var(--text-soft); font-weight:400;">(%)</span></span><input type="number" data-input-key="surchargeOvertime" value=""></div><div class="menu-item menu-input-row" style="cursor:default;"><span class="menu-item-label">Nachtzuschlag <span style="color:var(--text-soft); font-weight:400;">(%)</span></span><input type="number" data-input-key="surchargeNight" value=""></div><div class="menu-item menu-input-row" style="cursor:default;"><span class="menu-item-label">Sonntagszuschlag <span style="color:var(--text-soft); font-weight:400;">(%)</span></span><input type="number" data-input-key="surchargeSunday" value=""></div><div class="menu-item menu-input-row" style="cursor:default;"><span class="menu-item-label">Feiertagszuschlag <span style="color:var(--text-soft); font-weight:400;">(%)</span></span><input type="number" data-input-key="surchargeHoliday" value=""></div></div></div>
       </div>
     
       <div class="menu-cat " data-cat="statistiken">
@@ -2112,7 +1798,7 @@
           <span class="menu-cat-title">Statistiken</span>
           <svg class="menu-cat-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg>
         </button>
-        <div class="menu-cat-items"><div class="menu-cat-inner"><div class="menu-item" style="cursor:default;"><span class="menu-item-label">Monatsstunden</span><span class="menu-item-value" data-compute="statMonth">0 Std.</span></div><div class="menu-item" style="cursor:default;"><span class="menu-item-label">Jahresstunden</span><span class="menu-item-value" data-compute="statYear">0 Std.</span></div><div class="menu-item" style="cursor:default;"><span class="menu-item-label">Überstunden (Monat)</span><span class="menu-item-value" data-compute="statOvertime">-172,7 Std.</span></div><div class="menu-item" style="cursor:default;"><span class="menu-item-label">Urlaub (Tage, Jahr)</span><span class="menu-item-value" data-compute="statVacation">0 Tage</span></div><div class="menu-item" style="cursor:default;"><span class="menu-item-label">Krankenstand (Tage, Jahr)</span><span class="menu-item-value" data-compute="statSick">0 Tage</span></div><div class="menu-item" style="cursor:default;"><span class="menu-item-label">Ø Arbeitszeit/Tag</span><span class="menu-item-value" data-compute="statAvg">0,0 Std.</span></div><button class="menu-item " data-action="openYearOverviewPanel"><span class="menu-item-label">Jahresübersicht &amp; Diagramme</span><svg class="menu-item-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></button></div></div>
+        <div class="menu-cat-items"><div class="menu-cat-inner"><div class="menu-item" style="cursor:default;"><span class="menu-item-label">Monatsstunden</span><span class="menu-item-value" data-compute="statMonth">0 Std.</span></div><div class="menu-item" style="cursor:default;"><span class="menu-item-label">Jahresstunden</span><span class="menu-item-value" data-compute="statYear">277,5 Std.</span></div><div class="menu-item" style="cursor:default;"><span class="menu-item-label">Überstunden (Monat)</span><span class="menu-item-value" data-compute="statOvertime">-171,6 Std.</span></div><div class="menu-item" style="cursor:default;"><span class="menu-item-label">Urlaub (Tage, Jahr)</span><span class="menu-item-value" data-compute="statVacation">6 Tage</span></div><div class="menu-item" style="cursor:default;"><span class="menu-item-label">Krankenstand (Tage, Jahr)</span><span class="menu-item-value" data-compute="statSick">5 Tage</span></div><div class="menu-item" style="cursor:default;"><span class="menu-item-label">Ø Arbeitszeit/Tag</span><span class="menu-item-value" data-compute="statAvg">0,0 Std.</span></div><button class="menu-item " data-action="openYearOverviewPanel"><span class="menu-item-label">Jahresübersicht &amp; Diagramme</span><svg class="menu-item-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></button></div></div>
       </div>
     
       <div class="menu-cat " data-cat="darstellung">
@@ -2121,7 +1807,7 @@
           <span class="menu-cat-title">Darstellung</span>
           <svg class="menu-cat-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg>
         </button>
-        <div class="menu-cat-items"><div class="menu-cat-inner"><div class="menu-item" style="cursor:default; flex-wrap:wrap;"><span class="menu-item-label">Ansicht</span><div class="menu-choice-row" data-choice-key="viewMode"><button class="menu-choice-pill selected" data-choice-value="Mobil">Mobil</button><button class="menu-choice-pill " data-choice-value="Desktop">Desktop</button></div></div><div class="menu-item" style="cursor:default; flex-wrap:wrap;"><span class="menu-item-label">Hell / Dunkel / System</span><div class="menu-choice-row" data-choice-key="themeMode"><button class="menu-choice-pill selected" data-choice-value="Hell">Hell</button><button class="menu-choice-pill " data-choice-value="Dunkel">Dunkel</button><button class="menu-choice-pill " data-choice-value="System">System</button></div></div><div class="menu-item" style="cursor:default; flex-wrap:wrap;"><span class="menu-item-label">Schriftgröße</span><div class="menu-choice-row" data-choice-key="fontSize"><button class="menu-choice-pill " data-choice-value="Klein">Klein</button><button class="menu-choice-pill selected" data-choice-value="Standard">Standard</button><button class="menu-choice-pill " data-choice-value="Groß">Groß</button></div></div><div class="menu-item" style="cursor:default; flex-wrap:wrap;"><span class="menu-item-label">Animationen</span><div class="menu-choice-row" data-choice-key="animationStyle"><button class="menu-choice-pill selected" data-choice-value="Einfach">Einfach</button><button class="menu-choice-pill " data-choice-value="Stark">Stark</button></div></div><button class="menu-item " data-action="openGlassBgPanel"><span class="menu-item-label">Hintergrundbild &amp; Glas-Look</span><svg class="menu-item-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></button><button class="menu-item " data-action="pickAccentColor"><span class="menu-item-label">Akzentfarbe</span><svg class="menu-item-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></button><button class="menu-item " data-action="categoryManager"><span class="menu-item-label">Kategorie-Farben ändern</span><svg class="menu-item-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></button><div class="menu-item" style="cursor:default; flex-wrap:wrap;"><span class="menu-item-label">Startbildschirm</span><div class="menu-choice-row" data-choice-key="defaultTab"><button class="menu-choice-pill selected" data-choice-value="Start">Start</button><button class="menu-choice-pill " data-choice-value="Woche">Woche</button><button class="menu-choice-pill " data-choice-value="Monat">Monat</button><button class="menu-choice-pill " data-choice-value="Kalender">Kalender</button><button class="menu-choice-pill " data-choice-value="Suche">Suche</button></div></div><button class="menu-item" data-item="d-kalender"><span class="menu-item-label">Kalenderansicht anzeigen</span><span class="menu-switch on" data-toggle-key="showCalendarView"></span></button><button class="menu-item" data-item="d-woche"><span class="menu-item-label">Wochenansicht anzeigen</span><span class="menu-switch on" data-toggle-key="showWeekView"></span></button><button class="menu-item" data-item="d-monat"><span class="menu-item-label">Monatsansicht anzeigen</span><span class="menu-switch on" data-toggle-key="showMonthView"></span></button><button class="menu-item" data-item="d-kompakt"><span class="menu-item-label">Kompakte Ansicht</span><span class="menu-switch " data-toggle-key="compactView"></span></button><button class="menu-item" data-item="d-grossbtn"><span class="menu-item-label">Große Buttons für Baustelle</span><span class="menu-switch " data-toggle-key="bigSiteButtons"></span></button><button class="menu-item" data-item="d-anim"><span class="menu-item-label">Animationen</span><span class="menu-switch on" data-toggle-key="animationsEnabled"></span></button></div></div>
+        <div class="menu-cat-items"><div class="menu-cat-inner"><div class="menu-item" style="cursor:default; flex-wrap:wrap;"><span class="menu-item-label">Ansicht</span><div class="menu-choice-row" data-choice-key="viewMode"><button class="menu-choice-pill selected" data-choice-value="Mobil">Mobil</button><button class="menu-choice-pill " data-choice-value="Desktop">Desktop</button></div></div><div class="menu-item" style="cursor:default; flex-wrap:wrap;"><span class="menu-item-label">Hell / Dunkel / System</span><div class="menu-choice-row" data-choice-key="themeMode"><button class="menu-choice-pill selected" data-choice-value="Hell">Hell</button><button class="menu-choice-pill " data-choice-value="Dunkel">Dunkel</button><button class="menu-choice-pill " data-choice-value="System">System</button></div></div><div class="menu-item" style="cursor:default; flex-wrap:wrap;"><span class="menu-item-label">Schriftgröße</span><div class="menu-choice-row" data-choice-key="fontSize"><button class="menu-choice-pill " data-choice-value="Klein">Klein</button><button class="menu-choice-pill selected" data-choice-value="Standard">Standard</button><button class="menu-choice-pill " data-choice-value="Groß">Groß</button></div></div><div class="menu-item" style="cursor:default; flex-wrap:wrap;"><span class="menu-item-label">Animationen</span><div class="menu-choice-row" data-choice-key="animationStyle"><button class="menu-choice-pill selected" data-choice-value="Einfach">Einfach</button><button class="menu-choice-pill " data-choice-value="Stark">Stark</button></div></div><button class="menu-item " data-action="openGlassBgPanel"><span class="menu-item-label">Hintergrundbild &amp; Glas-Look</span><svg class="menu-item-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></button><button class="menu-item " data-action="pickAccentColor"><span class="menu-item-label">Akzentfarbe</span><svg class="menu-item-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></button><button class="menu-item " data-action="categoryManager"><span class="menu-item-label">Kategorie-Farben ändern</span><svg class="menu-item-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></button><div class="menu-item" style="cursor:default; flex-wrap:wrap;"><span class="menu-item-label">Startbildschirm</span><div class="menu-choice-row" data-choice-key="defaultTab"><button class="menu-choice-pill selected" data-choice-value="Start">Start</button><button class="menu-choice-pill " data-choice-value="Woche">Woche</button><button class="menu-choice-pill " data-choice-value="Monat">Monat</button><button class="menu-choice-pill " data-choice-value="Kalender">Kalender</button><button class="menu-choice-pill " data-choice-value="Suche">Suche</button></div></div><button class="menu-item" data-item="d-kalender"><span class="menu-item-label">Kalenderansicht anzeigen</span><span class="menu-switch on" data-toggle-key="showCalendarView"></span></button><button class="menu-item" data-item="d-woche"><span class="menu-item-label">Wochenansicht anzeigen</span><span class="menu-switch on" data-toggle-key="showWeekView"></span></button><button class="menu-item" data-item="d-monat"><span class="menu-item-label">Monatsansicht anzeigen</span><span class="menu-switch on" data-toggle-key="showMonthView"></span></button><button class="menu-item" data-item="d-kompakt"><span class="menu-item-label">Kompakte Ansicht</span><span class="menu-switch " data-toggle-key="compactView"></span></button><button class="menu-item" data-item="d-grossbtn"><span class="menu-item-label">Große Buttons für Baustelle</span><span class="menu-switch " data-toggle-key="bigSiteButtons"></span></button><button class="menu-item" data-item="d-anim"><span class="menu-item-label">Animationen</span><span class="menu-switch on" data-toggle-key="animationsEnabled"></span></button><button class="menu-item" data-item="d-demo"><span class="menu-item-label">Demo-Modus (Beispieldaten)</span><span class="menu-switch on" data-toggle-key="demoMode"></span></button></div></div>
       </div>
     
       <div class="menu-cat " data-cat="sprache">
@@ -2166,7 +1852,7 @@
           <span class="menu-cat-title">Daten</span>
           <svg class="menu-cat-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg>
         </button>
-        <div class="menu-cat-items"><div class="menu-cat-inner"><div class="menu-item" style="cursor:default;"><span class="menu-item-label">Status</span><span class="menu-item-value" data-compute="syncStatus">Noch nicht synchronisiert</span></div><button class="menu-item " data-action="syncNowAction"><span class="menu-item-label">Jetzt synchronisieren</span><svg class="menu-item-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></button><button class="menu-item " data-action="openCloudBackups"><span class="menu-item-label">Dropbox-Sicherungen laden</span><svg class="menu-item-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></button><button class="menu-item " data-action="logoutSync"><span class="menu-item-label">Abmelden (Cloud-Login vergessen)</span><svg class="menu-item-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></button><button class="menu-item " data-action="createBackup"><span class="menu-item-label">Daten herunterladen</span><svg class="menu-item-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></button><button class="menu-item " data-action="restoreBackup"><span class="menu-item-label">Daten hochladen</span><svg class="menu-item-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></button><button class="menu-item " data-action="exportPdf"><span class="menu-item-label">Export als PDF</span><svg class="menu-item-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></button><button class="menu-item " data-action="exportPhotoPdf"><span class="menu-item-label">Foto-Dokumentation als PDF</span><svg class="menu-item-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></button><button class="menu-item " data-action="exportExcel"><span class="menu-item-label">Export als Excel</span><svg class="menu-item-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></button><button class="menu-item " data-action="exportCsv"><span class="menu-item-label">Export als CSV</span><svg class="menu-item-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></button><button class="menu-item danger" data-action="deleteAllMenu"><span class="menu-item-label">Alle Daten löschen</span><svg class="menu-item-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></button></div></div>
+        <div class="menu-cat-items"><div class="menu-cat-inner"><div class="menu-item" style="cursor:default;"><span class="menu-item-label">Status</span><span class="menu-item-value" data-compute="syncStatus">Noch nicht synchronisiert · ungespeicherte Änderungen</span></div><button class="menu-item " data-action="syncNowAction"><span class="menu-item-label">Jetzt synchronisieren</span><svg class="menu-item-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></button><button class="menu-item " data-action="openCloudBackups"><span class="menu-item-label">Dropbox-Sicherungen laden</span><svg class="menu-item-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></button><button class="menu-item " data-action="logoutSync"><span class="menu-item-label">Abmelden (Cloud-Login vergessen)</span><svg class="menu-item-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></button><button class="menu-item " data-action="createBackup"><span class="menu-item-label">Daten herunterladen</span><svg class="menu-item-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></button><button class="menu-item " data-action="restoreBackup"><span class="menu-item-label">Daten hochladen</span><svg class="menu-item-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></button><button class="menu-item " data-action="exportPdf"><span class="menu-item-label">Export als PDF</span><svg class="menu-item-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></button><button class="menu-item " data-action="exportPhotoPdf"><span class="menu-item-label">Foto-Dokumentation als PDF</span><svg class="menu-item-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></button><button class="menu-item " data-action="exportExcel"><span class="menu-item-label">Export als Excel</span><svg class="menu-item-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></button><button class="menu-item " data-action="exportCsv"><span class="menu-item-label">Export als CSV</span><svg class="menu-item-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></button><button class="menu-item danger" data-action="deleteAllMenu"><span class="menu-item-label">Alle Daten löschen</span><svg class="menu-item-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></button></div></div>
       </div>
     
       <div class="menu-cat " data-cat="unterstuetzung">
@@ -2296,8 +1982,8 @@
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
   </button>
 
-  <nav class="tabbar" id="tabbar" data-lens-ready="1"><div class="tab-active-pill" style="width: 86.3333px; transform: translateX(7px); opacity: 1;"></div>
-      <button class="tab active" data-tab="dashboard">
+  <nav class="tabbar" id="tabbar" data-lens-ready="1"><div class="tab-active-pill" style="width: 86.3333px; transform: translateX(179.667px); opacity: 1;"></div>
+      <button class="tab " data-tab="dashboard">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"></path><path d="M5 10v9a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-9"></path></svg>
         <span class="tlabel">Start</span>
       </button>
@@ -2307,7 +1993,7 @@
         <span class="tlabel">Woche</span>
       </button>
     
-      <button class="tab " data-tab="monat">
+      <button class="tab active" data-tab="monat">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V13M9 19V6M14 19v-9M19 19V9"></path></svg>
         <span class="tlabel">Monat</span>
       </button>
@@ -2328,13 +2014,197 @@
       </button>
     <div class="tab-lens"></div></nav>
   <div class="sheet-overlay" id="sheet-overlay">
-    <div class="sheet">
+    <div class="sheet zoom-in" style="transform-origin: 92.7834px 385.05px 0px;">
       <div class="sheet-handle"></div>
       <div class="sheet-header">
         <h2 id="sheet-title">Neuer Eintrag</h2>
         <button class="close-x" id="sheet-close">✕</button>
       </div>
-      <div class="sheet-body" id="sheet-body"></div>
+      <div class="sheet-body" id="sheet-body">
+      <div class="entry-head">
+        <div class="entry-head-row">
+          <div class="entry-head-date">
+            <label class="field-label" style="margin-bottom:4px;">Datum</label>
+            <input type="date" id="date-input" value="2026-08-24" class="entry-date-input">
+          </div>
+          <div class="entry-head-hours">
+            <div class="entry-head-hours-num" id="entry-head-hours-num">10</div>
+            <div class="entry-head-hours-lbl">Std.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="entry-section">
+        <div class="row-between" style="margin-bottom:8px;">
+          <label class="field-label" style="margin-bottom:0;">Arbeitsblöcke</label>
+          <div style="display:flex; gap:6px;">
+            <button class="icon-btn" id="hand-snap-toggle" style="width:auto; padding:0 10px; font-size:10.5px; font-weight:700;" title="Schrittweite für den Ziffernblatt-Zeiger">30 Min</button>
+            <button class="icon-btn" id="clock-toggle-btn" style="width:30px; height:30px;" title="Uhr ein-/ausblenden">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>
+            </button>
+            <button class="icon-btn" id="hours-settings-btn" style="width:30px; height:30px;" title="Standard-Arbeitszeiten einstellen">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            </button>
+          </div>
+        </div>
+        <div style="text-align:center; font-size:10.5px; color:var(--text-soft); margin-bottom:2px;">Blöcke direkt am Ziffernblatt-Ausschnitt ziehen zum Einstellen</div>
+        <div class="clock-wrap" id="clock-container">
+      <div style="display:flex; flex-direction:column; align-items:center;">
+        <svg width="100%" height="100%" viewBox="0 0 200 200" style="max-width: 280px; max-height: 280px; width: min(78vw, 280px); height: min(78vw, 280px); touch-action: none;">
+          <circle cx="100" cy="100" r="82" fill="var(--surface)" stroke="var(--line)" stroke-width="2"></circle>
+          <path class="clock-wedge" data-block-idx="0" d="M 100 100 L 59.00 171.01 A 82 82 0 0 1 100.00 18.00 Z" fill="var(--baustellenorange)" fill-opacity="0.9" style="cursor:grab; touch-action:none;"></path><path class="clock-wedge" data-block-idx="1" d="M 100 100 L 133.50 41.98 A 67 67 0 0 1 100.00 167.00 Z" fill="color-mix(in srgb, var(--baustellenorange) 63%, black)" fill-opacity="0.9" style="cursor:grab; touch-action:none;"></path>
+          <line x1="138.0" y1="34.2" x2="134.0" y2="41.1" stroke="var(--text-soft)" stroke-width="1.5"></line><line x1="165.8" y1="62.0" x2="158.9" y2="66.0" stroke="var(--text-soft)" stroke-width="1.5"></line><line x1="176.0" y1="100.0" x2="168.0" y2="100.0" stroke="var(--text-soft)" stroke-width="2.5"></line><line x1="165.8" y1="138.0" x2="158.9" y2="134.0" stroke="var(--text-soft)" stroke-width="1.5"></line><line x1="138.0" y1="165.8" x2="134.0" y2="158.9" stroke="var(--text-soft)" stroke-width="1.5"></line><line x1="100.0" y1="176.0" x2="100.0" y2="168.0" stroke="var(--text-soft)" stroke-width="2.5"></line><line x1="62.0" y1="165.8" x2="66.0" y2="158.9" stroke="var(--text-soft)" stroke-width="1.5"></line><line x1="34.2" y1="138.0" x2="41.1" y2="134.0" stroke="var(--text-soft)" stroke-width="1.5"></line><line x1="24.0" y1="100.0" x2="32.0" y2="100.0" stroke="var(--text-soft)" stroke-width="2.5"></line><line x1="34.2" y1="62.0" x2="41.1" y2="66.0" stroke="var(--text-soft)" stroke-width="1.5"></line><line x1="62.0" y1="34.2" x2="66.0" y2="41.1" stroke="var(--text-soft)" stroke-width="1.5"></line><line x1="100.0" y1="24.0" x2="100.0" y2="32.0" stroke="var(--text-soft)" stroke-width="2.5"></line>
+          <text x="127.5" y="56.4" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text)" font-family="'IBM Plex Mono', monospace">1</text><text x="147.6" y="76.5" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text)" font-family="'IBM Plex Mono', monospace">2</text><text x="155.0" y="104.0" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text)" font-family="'IBM Plex Mono', monospace">3</text><text x="147.6" y="131.5" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text)" font-family="'IBM Plex Mono', monospace">4</text><text x="127.5" y="151.6" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text)" font-family="'IBM Plex Mono', monospace">5</text><text x="100.0" y="159.0" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text)" font-family="'IBM Plex Mono', monospace">6</text><text x="72.5" y="151.6" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text)" font-family="'IBM Plex Mono', monospace">7</text><text x="52.4" y="131.5" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text)" font-family="'IBM Plex Mono', monospace">8</text><text x="45.0" y="104.0" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text)" font-family="'IBM Plex Mono', monospace">9</text><text x="52.4" y="76.5" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text)" font-family="'IBM Plex Mono', monospace">10</text><text x="72.5" y="56.4" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text)" font-family="'IBM Plex Mono', monospace">11</text><text x="100.0" y="49.0" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text)" font-family="'IBM Plex Mono', monospace">12</text>
+          
+          <circle cx="100" cy="100" r="4" fill="var(--text)"></circle>
+          
+          <circle class="drag-affordance-dot" data-block-idx="0" data-which="start" cx="59.00" cy="171.01" r="7" fill="var(--surface)" stroke="var(--baustellenorange)" stroke-width="3" style="cursor:grab; touch-action:none;"></circle>
+          <circle class="drag-affordance-dot" data-block-idx="0" data-which="end" cx="100.00" cy="18.00" r="7" fill="var(--baustellenorange)" stroke="var(--surface)" stroke-width="2.5" style="cursor:grab; touch-action:none;"></circle>
+        
+          <circle class="drag-affordance-dot" data-block-idx="1" data-which="start" cx="133.50" cy="41.98" r="7" fill="var(--surface)" stroke="color-mix(in srgb, var(--baustellenorange) 63%, black)" stroke-width="3" style="cursor:grab; touch-action:none;"></circle>
+          <circle class="drag-affordance-dot" data-block-idx="1" data-which="end" cx="100.00" cy="167.00" r="7" fill="color-mix(in srgb, var(--baustellenorange) 63%, black)" stroke="var(--surface)" stroke-width="2.5" style="cursor:grab; touch-action:none;"></circle>
+        
+        </svg>
+        
+      </div>
+    </div>
+        <div id="blocks-container">
+      <div class="block-row-wrap">
+        <div class="block-row ">
+          <select class="time-select" data-i="0" data-field="start"><option value="00:00">00:00</option><option value="00:30">00:30</option><option value="01:00">01:00</option><option value="01:30">01:30</option><option value="02:00">02:00</option><option value="02:30">02:30</option><option value="03:00">03:00</option><option value="03:30">03:30</option><option value="04:00">04:00</option><option value="04:30">04:30</option><option value="05:00">05:00</option><option value="05:30">05:30</option><option value="06:00">06:00</option><option value="06:30">06:30</option><option value="07:00" selected="">07:00</option><option value="07:30">07:30</option><option value="08:00">08:00</option><option value="08:30">08:30</option><option value="09:00">09:00</option><option value="09:30">09:30</option><option value="10:00">10:00</option><option value="10:30">10:30</option><option value="11:00">11:00</option><option value="11:30">11:30</option><option value="12:00">12:00</option><option value="12:30">12:30</option><option value="13:00">13:00</option><option value="13:30">13:30</option><option value="14:00">14:00</option><option value="14:30">14:30</option><option value="15:00">15:00</option><option value="15:30">15:30</option><option value="16:00">16:00</option><option value="16:30">16:30</option><option value="17:00">17:00</option><option value="17:30">17:30</option><option value="18:00">18:00</option><option value="18:30">18:30</option><option value="19:00">19:00</option><option value="19:30">19:30</option><option value="20:00">20:00</option><option value="20:30">20:30</option><option value="21:00">21:00</option><option value="21:30">21:30</option><option value="22:00">22:00</option><option value="22:30">22:30</option><option value="23:00">23:00</option><option value="23:30">23:30</option></select>
+          <span class="arrow">→</span>
+          <select class="time-select" data-i="0" data-field="end"><option value="00:00">00:00</option><option value="00:30">00:30</option><option value="01:00">01:00</option><option value="01:30">01:30</option><option value="02:00">02:00</option><option value="02:30">02:30</option><option value="03:00">03:00</option><option value="03:30">03:30</option><option value="04:00">04:00</option><option value="04:30">04:30</option><option value="05:00">05:00</option><option value="05:30">05:30</option><option value="06:00">06:00</option><option value="06:30">06:30</option><option value="07:00">07:00</option><option value="07:30">07:30</option><option value="08:00">08:00</option><option value="08:30">08:30</option><option value="09:00">09:00</option><option value="09:30">09:30</option><option value="10:00">10:00</option><option value="10:30">10:30</option><option value="11:00">11:00</option><option value="11:30">11:30</option><option value="12:00" selected="">12:00</option><option value="12:30">12:30</option><option value="13:00">13:00</option><option value="13:30">13:30</option><option value="14:00">14:00</option><option value="14:30">14:30</option><option value="15:00">15:00</option><option value="15:30">15:30</option><option value="16:00">16:00</option><option value="16:30">16:30</option><option value="17:00">17:00</option><option value="17:30">17:30</option><option value="18:00">18:00</option><option value="18:30">18:30</option><option value="19:00">19:00</option><option value="19:30">19:30</option><option value="20:00">20:00</option><option value="20:30">20:30</option><option value="21:00">21:00</option><option value="21:30">21:30</option><option value="22:00">22:00</option><option value="22:30">22:30</option><option value="23:00">23:00</option><option value="23:30">23:30</option></select>
+          <span class="block-hours-mini">5 Std.</span>
+          <button class="remove-btn" data-remove="0">✕</button>
+        </div>
+        
+        <div class="block-meta-row">
+          <div class="block-meta-site-wrap">
+            <input type="text" class="block-meta-input" data-blocksite="0" placeholder="Baustelle / Ort" value="">
+            <button type="button" class="block-meta-pick-btn" data-pickblocksite="0" title="Aus gespeicherten Baustellen wählen">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg>
+            </button>
+          </div>
+          <input type="text" class="block-meta-input" data-blockcat="0" placeholder="Tätigkeit" value="">
+        </div>
+      </div>
+    
+      <div class="block-row-wrap">
+        <div class="block-row ">
+          <select class="time-select" data-i="1" data-field="start"><option value="00:00">00:00</option><option value="00:30">00:30</option><option value="01:00">01:00</option><option value="01:30">01:30</option><option value="02:00">02:00</option><option value="02:30">02:30</option><option value="03:00">03:00</option><option value="03:30">03:30</option><option value="04:00">04:00</option><option value="04:30">04:30</option><option value="05:00">05:00</option><option value="05:30">05:30</option><option value="06:00">06:00</option><option value="06:30">06:30</option><option value="07:00">07:00</option><option value="07:30">07:30</option><option value="08:00">08:00</option><option value="08:30">08:30</option><option value="09:00">09:00</option><option value="09:30">09:30</option><option value="10:00">10:00</option><option value="10:30">10:30</option><option value="11:00">11:00</option><option value="11:30">11:30</option><option value="12:00">12:00</option><option value="12:30">12:30</option><option value="13:00" selected="">13:00</option><option value="13:30">13:30</option><option value="14:00">14:00</option><option value="14:30">14:30</option><option value="15:00">15:00</option><option value="15:30">15:30</option><option value="16:00">16:00</option><option value="16:30">16:30</option><option value="17:00">17:00</option><option value="17:30">17:30</option><option value="18:00">18:00</option><option value="18:30">18:30</option><option value="19:00">19:00</option><option value="19:30">19:30</option><option value="20:00">20:00</option><option value="20:30">20:30</option><option value="21:00">21:00</option><option value="21:30">21:30</option><option value="22:00">22:00</option><option value="22:30">22:30</option><option value="23:00">23:00</option><option value="23:30">23:30</option></select>
+          <span class="arrow">→</span>
+          <select class="time-select" data-i="1" data-field="end"><option value="00:00">00:00</option><option value="00:30">00:30</option><option value="01:00">01:00</option><option value="01:30">01:30</option><option value="02:00">02:00</option><option value="02:30">02:30</option><option value="03:00">03:00</option><option value="03:30">03:30</option><option value="04:00">04:00</option><option value="04:30">04:30</option><option value="05:00">05:00</option><option value="05:30">05:30</option><option value="06:00">06:00</option><option value="06:30">06:30</option><option value="07:00">07:00</option><option value="07:30">07:30</option><option value="08:00">08:00</option><option value="08:30">08:30</option><option value="09:00">09:00</option><option value="09:30">09:30</option><option value="10:00">10:00</option><option value="10:30">10:30</option><option value="11:00">11:00</option><option value="11:30">11:30</option><option value="12:00">12:00</option><option value="12:30">12:30</option><option value="13:00">13:00</option><option value="13:30">13:30</option><option value="14:00">14:00</option><option value="14:30">14:30</option><option value="15:00">15:00</option><option value="15:30">15:30</option><option value="16:00">16:00</option><option value="16:30">16:30</option><option value="17:00">17:00</option><option value="17:30">17:30</option><option value="18:00" selected="">18:00</option><option value="18:30">18:30</option><option value="19:00">19:00</option><option value="19:30">19:30</option><option value="20:00">20:00</option><option value="20:30">20:30</option><option value="21:00">21:00</option><option value="21:30">21:30</option><option value="22:00">22:00</option><option value="22:30">22:30</option><option value="23:00">23:00</option><option value="23:30">23:30</option></select>
+          <span class="block-hours-mini">5 Std.</span>
+          <button class="remove-btn" data-remove="1">✕</button>
+        </div>
+        
+        <div class="block-meta-row">
+          <div class="block-meta-site-wrap">
+            <input type="text" class="block-meta-input" data-blocksite="1" placeholder="Baustelle / Ort" value="">
+            <button type="button" class="block-meta-pick-btn" data-pickblocksite="1" title="Aus gespeicherten Baustellen wählen">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg>
+            </button>
+          </div>
+          <input type="text" class="block-meta-input" data-blockcat="1" placeholder="Tätigkeit" value="">
+        </div>
+      </div>
+    </div>
+        <button class="add-block-btn" id="add-block">+ Block hinzufügen</button>
+      </div>
+
+      <div class="entry-section">
+        <div class="row-between" style="margin-bottom:8px;">
+          <label class="field-label" style="margin-bottom:0;">Baustelle <span style="text-transform:none; font-weight:400;">(optional)</span></label>
+          <button class="icon-btn" id="site-settings-btn" style="width:30px; height:30px;" title="Baustellen verwalten">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+          </button>
+        </div>
+        <input type="hidden" id="site-input" value="">
+        <div class="cat-grid" id="site-grid">
+      <div class="cat-chip " data-label="Stockerau">
+        <span class="dot" style="background:#7C6354"></span>Stockerau
+      </div>
+    
+      <div class="cat-chip " data-label="Haag">
+        <span class="dot" style="background:#6E7E8C"></span>Haag
+      </div>
+    
+      <div class="cat-chip " data-label="Klagenfurt">
+        <span class="dot" style="background:#7C6354"></span>Klagenfurt
+      </div>
+    
+      <div class="cat-chip " data-label="Villach">
+        <span class="dot" style="background:#8A6BAF"></span>Villach
+      </div>
+    </div>
+
+        <div class="row-between" style="margin:16px 0 8px 0;">
+          <label class="field-label" style="margin-bottom:0;">Kategorie <span style="text-transform:none; font-weight:400;">(optional)</span></label>
+          <button class="icon-btn" id="cat-settings-btn" style="width:30px; height:30px;" title="Kategorien &amp; Farben verwalten">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+          </button>
+        </div>
+        <input type="hidden" id="category-input" value="">
+        <div class="cat-grid" id="cat-grid">
+      <div class="cat-chip " data-label="Montage">
+        <span class="dot" style="background:#3E5C76"></span>Montage
+      </div>
+    
+      <div class="cat-chip " data-label="Anfahrt">
+        <span class="dot" style="background:#A9A29B"></span>Anfahrt
+      </div>
+    
+      <div class="cat-chip " data-label="Werkstatt">
+        <span class="dot" style="background:#A65D3F"></span>Werkstatt
+      </div>
+    
+      <div class="cat-chip " data-label="Planung">
+        <span class="dot" style="background:#6C6478"></span>Planung
+      </div>
+    
+      <div class="cat-chip " data-label="Urlaub">
+        <span class="dot" style="background:#4C7A5D"></span>Urlaub
+      </div>
+    
+      <div class="cat-chip " data-label="Krankenstand">
+        <span class="dot" style="background:#B84A3E"></span>Krankenstand
+      </div>
+    
+      <div class="cat-chip " data-label="Feiertag">
+        <span class="dot" style="background:#D9A441"></span>Feiertag
+      </div>
+    </div>
+      </div>
+
+      <div class="entry-section">
+        <label class="field-label">Tätigkeit</label>
+        <div class="note-wrap">
+          <textarea class="note-area" id="note-input" placeholder="Was hast du heute gemacht? Eintippen oder Mikrofon antippen…"></textarea>
+          <button class="mic-btn" id="voice-btn" title="Spracheingabe">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3z"></path><path d="M19 11a7 7 0 0 1-14 0M12 18v3"></path></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="entry-section">
+        <label class="field-label">Fotos</label>
+        <div id="photos-grid" style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:10px;"></div>
+        <input type="file" id="photo-camera-input" accept="image/*" capture="environment" multiple="" style="display:none;">
+        <input type="file" id="photo-gallery-input" accept="image/*" multiple="" style="display:none;">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <button class="add-block-btn" id="add-photo-camera-btn" style="margin-bottom:0;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px; flex-shrink:0;"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg> Foto aufnehmen</button>
+          <button class="add-block-btn" id="add-photo-gallery-btn" style="margin-bottom:0;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px; flex-shrink:0;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6"></path><path d="M12 11v6"></path><path d="M9.5 14.5L12 17l2.5-2.5"></path></svg> Aus Galerie wählen</button>
+        </div>
+
+        <label class="field-label" style="margin-top:16px;">Dateien</label>
+        <div id="files-list" style="margin-bottom:8px;"><div style="color:var(--text-soft); font-size:12px; padding:2px 0;">Noch keine Dateien angehängt.</div></div>
+        <input type="file" id="file-attach-input" multiple="" style="display:none;">
+        <button class="add-block-btn" id="add-file-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px; flex-shrink:0;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6"></path><path d="M12 11v6"></path><path d="M9.5 14.5L12 17l2.5-2.5"></path></svg> Datei hinzufügen</button>
+      </div>
+
+      <button class="primary-btn liquid-fx" id="save-entry" style="margin-top:4px;">Speichern</button>
+      
+    </div>
     </div>
   </div>
 
@@ -2423,7 +2293,7 @@
       <div class="sheet-body" id="recipe-detail-body"></div>
     </div>
   </div>
-  <div class="toast" id="toast"></div>
+  <div class="toast" id="toast">Eintrag gespeichert</div>
 
   <div class="warning-overlay" id="warning-overlay">
     <div class="warning-box">
@@ -2471,11 +2341,11 @@
         <rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path>
       </svg>
       <div class="warning-text">Bis wann hast du Urlaub?</div>
-      <input type="date" id="vacation-range-end" style="width:100%; padding:10px 12px; border-radius:12px; border:1px solid var(--glass-border); background:var(--glass-bg); color:var(--text); font-family:'IBM Plex Mono'; font-weight:600; margin-top:12px;">
+      <input type="date" id="vacation-range-end" style="width:100%; padding:10px 12px; border-radius:12px; border:1px solid var(--glass-border); background:var(--glass-bg); color:var(--text); font-family:'IBM Plex Mono'; font-weight:600; margin-top:12px;" min="2026-08-17">
       <div style="font-size:11px; color:var(--text-soft); margin-top:8px; line-height:1.5;">Samstag und Sonntag werden automatisch übersprungen.</div>
       <div style="display:flex; gap:10px; margin-top:16px;">
         <button class="secondary-btn" id="vacation-range-cancel" style="margin-top:0;">Abbrechen</button>
-        <button class="primary-btn" id="vacation-range-ok" style="margin-top:0;">Übernehmen</button>
+        <button class="primary-btn liquid-fx" id="vacation-range-ok" style="margin-top:0;">Übernehmen</button>
       </div>
     </div>
   </div>
@@ -2679,6 +2549,7 @@ function json(obj, status) {
   let PERSONAL_LIST = [];
   let MEAL_IDEAS = [];    // Rezept-/Essensideen
   let WORKOUT_LOG = [];   // Trainingseinträge
+  let MONTH_NOTES = {};   // Notizen pro Monat: { "2026-07": "Text…" }
   const TRADES_KEY = "zeiterfassung:trades";
   const SELECTED_TRADE_KEY = "zeiterfassung:selected-trade";
   let TRADES = {
@@ -2720,10 +2591,10 @@ function json(obj, status) {
     villach:   { label:"Villach", plz:"9500" }
   };
   let DEFAULT_HOURS = {
-    0: { blocks: [{start:"07:00", end:"12:00"},{start:"13:00", end:"18:00"}] }, // Montag
-    1: { blocks: [] }, // Dienstag
-    2: { blocks: [] }, // Mittwoch
-    3: { blocks: [{start:"13:00", end:"16:00"}] }, // Donnerstag
+    0: { blocks: [{start:"07:00", end:"12:00"},{start:"13:00", end:"18:00"}] }, // Montag (10 Std.)
+    1: { blocks: [{start:"07:00", end:"12:00"},{start:"13:00", end:"18:00"}] }, // Dienstag (10 Std.)
+    2: { blocks: [{start:"07:00", end:"12:00"},{start:"13:00", end:"18:00"}] }, // Mittwoch (10 Std.)
+    3: { blocks: [{start:"07:00", end:"12:00"},{start:"13:00", end:"17:00"}] }, // Donnerstag (9 Std.) -> zusammen 39 Std.
     4: { blocks: [] }, // Freitag
     5: { blocks: [] }, // Samstag
     6: { blocks: [] }, // Sonntag
@@ -2967,11 +2838,12 @@ function json(obj, status) {
     return {
       entries, categories:CATS, sites:SITES, siteOrder:SITE_ORDER, trades:TRADES, selectedTrade,
       dietTypes:DIET_TYPES, wageCategories:WAGE_CATEGORIES, selectedWage, dietSchedule:DIET_SCHEDULE,
-      defaultHours:DEFAULT_HOURS, appSettings:APP_SETTINGS, savedRoutes:SAVED_ROUTES, personalList:PERSONAL_LIST, mealIdeas:MEAL_IDEAS, workoutLog:WORKOUT_LOG, workoutPlans:WORKOUT_PLANS, savedAt:new Date().toISOString()
+      defaultHours:DEFAULT_HOURS, appSettings:APP_SETTINGS, savedRoutes:SAVED_ROUTES, personalList:PERSONAL_LIST, mealIdeas:MEAL_IDEAS, workoutLog:WORKOUT_LOG, workoutPlans:WORKOUT_PLANS, monthNotes:MONTH_NOTES, savedAt:new Date().toISOString()
     };
   }
   function applyAllData(data){
     if(!data || typeof data !== "object") return;
+    clearDemoData(); // Beispieldaten entfernen, bevor echte Cloud-Daten übernommen werden
     if(data.entries) entries = data.entries;
     if(data.categories) CATS = data.categories;
     if(data.sites) SITES = data.sites;
@@ -2989,6 +2861,7 @@ function json(obj, status) {
     if(data.mealIdeas) MEAL_IDEAS = data.mealIdeas;
     if(data.workoutLog) WORKOUT_LOG = data.workoutLog;
     if(data.workoutPlans) WORKOUT_PLANS = data.workoutPlans;
+    if(data.monthNotes) MONTH_NOTES = data.monthNotes;
     lastSyncTime = data.savedAt || new Date().toISOString();
     hasUnsavedChanges = false;
     // Geladene Design-/App-Einstellungen sofort anwenden (Dunkelmodus, Glas-Look, Sprache …)
@@ -3053,6 +2926,8 @@ function json(obj, status) {
     updateSyncStatusUI();
     if(persistDebounceTimer) clearTimeout(persistDebounceTimer);
     persistDebounceTimer = setTimeout(async ()=>{
+      // Demo-Daten niemals hochladen
+      if(isDemoData){ return; }
       // Riegel: In einem Cloud-Modus NICHT hochladen, solange der erste Load der Sitzung
       // noch nicht erfolgreich war. Die Änderung bleibt als "ungespeichert" gemerkt und
       // wird nach dem erfolgreichen Load synchronisiert.
@@ -3986,25 +3861,60 @@ function json(obj, status) {
     const sched = DIET_SCHEDULE[type];
     return !!(sched && sched.enabled && sched.days[weekdayIdx]);
   }
+  // Diäten gibt es nur an echten Arbeitstagen auf der Baustelle – NICHT bei
+  // Urlaub, Krankenstand oder Feiertag (da war man ja nicht auswärts).
+  function dayEarnsDiet(entry){
+    if(!entry) return false;
+    if(isNonWorkCategory(entry.category)) return false; // Urlaub/Krank/Feiertag
+    return dayHours(entry) > 0;
+  }
   async function toggleTheme(){
     const dark = document.body.classList.toggle("dark");
     APP_SETTINGS.themeMode = dark ? "Dunkel" : "Hell";
     await saveAppSettings();  // in die Cloud schreiben, damit der Modus geräteübergreifend erhalten bleibt
   }
 
+  let isDemoData = false; // true, wenn gerade Beispieldaten angezeigt werden
   function seedDemoData(){
-    const now = new Date();
-    const mk = (offsetDays, blocks, category, note) => {
-      const d = new Date(now); d.setDate(d.getDate()-offsetDays);
-      entries[dstr(d)] = { blocks, category, note };
+    isDemoData = true;
+    entries = {};
+    const mk = (day, blocks, category, note, site) => {
+      entries[`2026-07-${String(day).padStart(2,"0")}`] = { blocks, category, site:site||"", note, photos:[], route:[] };
     };
-    mk(0, [{start:"07:00",end:"12:00"},{start:"13:00",end:"17:30"}], "Montage", "Keilhartholzplatten montiert, Träger im Erdgeschoss gesetzt, Material angeliefert.");
-    mk(1, [{start:"07:00",end:"12:00"},{start:"13:00",end:"18:00"}], "Montage", "Dachstuhl OG weiter aufgerichtet, Baustelle gereinigt.");
-    mk(2, [{start:"06:30",end:"11:00"}], "Anfahrt", "Anfahrt zur Baustelle Dornbirn, Material geladen.");
-    mk(3, [{start:"08:00",end:"16:00"}], "Werkstatt", "Zuschnitt Träger, Vorbereitung für Montage nächste Woche.");
-    mk(5, [{start:"07:00",end:"15:00"}], "Planung", "Planbesprechung mit Bauleiter, Aufmaß Fenster genommen.");
-    mk(8, [{start:"00:00",end:"00:00"}], "Urlaub", "Urlaub.");
-    mk(10, [{start:"07:00",end:"12:00"},{start:"13:00",end:"18:00"}], "Montage", "Fenster EG eingebaut, Abdichtung Dach kontrolliert.");
+    mk(1,[{start:"07:00",end:"12:00"},{start:"12:30",end:"16:30"}],"Montage","Dachstuhl OG aufgerichtet, Träger gesetzt.","Baustelle Dornbirn");
+    mk(2,[{start:"07:00",end:"12:00"},{start:"12:30",end:"17:00"}],"Montage","Fenster EG eingebaut, Abdichtung kontrolliert.","Baustelle Dornbirn");
+    mk(3,[{start:"06:30",end:"11:30"}],"Anfahrt","Anfahrt Baustelle Dornbirn, Material geladen.","");
+    mk(6,[{start:"08:00",end:"16:00"}],"Werkstatt","Zuschnitt Träger, Vorbereitung Montage.","Werkstatt");
+    mk(7,[{start:"07:00",end:"12:00"},{start:"12:30",end:"17:30"}],"Montage","Keilhartplatten montiert, Baustelle gereinigt.","Baustelle Dornbirn");
+    mk(8,[{start:"07:00",end:"12:00"},{start:"12:30",end:"17:00"}],"Montage","Dachlattung fertiggestellt.","Baustelle Dornbirn");
+    mk(9,[{start:"07:00",end:"15:00"}],"Planung","Planbesprechung Bauleiter, Aufmaß Fenster.","");
+    mk(10,[{start:"07:00",end:"12:00"},{start:"12:30",end:"16:00"}],"Montage","Fassade West begonnen.","Baustelle Dornbirn");
+    mk(13,[{start:"00:00",end:"00:00"}],"Urlaub","Urlaubstag.","");
+    mk(14,[{start:"07:00",end:"12:00"},{start:"12:30",end:"17:30"}],"Montage","Fassade West weiter, Gerüst umgesetzt.","Baustelle Dornbirn");
+    mk(15,[{start:"07:00",end:"12:00"},{start:"12:30",end:"17:00"}],"Montage","Dachrinnen montiert.","Baustelle Dornbirn");
+    mk(16,[{start:"08:00",end:"16:30"}],"Werkstatt","Sonderanfertigung Fensterbänke.","Werkstatt");
+    mk(17,[{start:"07:00",end:"12:00"},{start:"12:30",end:"16:30"}],"Montage","Innenausbau OG begonnen.","Baustelle Dornbirn");
+    mk(20,[{start:"07:00",end:"12:00"},{start:"12:30",end:"17:30"}],"Montage","Trockenbau OG, Dämmung eingebracht.","Baustelle Dornbirn");
+    mk(21,[{start:"07:00",end:"12:00"},{start:"12:30",end:"17:00"}],"Montage","Trockenbau fertig, Spachtelarbeiten.","Baustelle Dornbirn");
+    mk(22,[{start:"06:30",end:"11:00"}],"Anfahrt","Materialabholung Lager, Rückfahrt.","");
+    mk(23,[{start:"08:00",end:"16:00"}],"Werkstatt","Zuschnitt für nächste Baustelle.","Werkstatt");
+    mk(24,[{start:"07:00",end:"12:00"},{start:"12:30",end:"17:30"}],"Montage","Neue Baustelle Feldkirch, Aufbau.","Baustelle Feldkirch");
+    mk(27,[{start:"07:00",end:"12:00"},{start:"12:30",end:"17:00"}],"Montage","Rohbau Feldkirch, Träger gesetzt.","Baustelle Feldkirch");
+    mk(28,[{start:"07:00",end:"12:00"},{start:"12:30",end:"18:00"}],"Montage","Dachstuhl Feldkirch aufgerichtet.","Baustelle Feldkirch");
+    mk(29,[{start:"07:00",end:"15:00"}],"Planung","Abnahme mit Kunde, Mängelliste.","Baustelle Feldkirch");
+    mk(30,[{start:"07:00",end:"12:00"},{start:"12:30",end:"16:30"}],"Montage","Nacharbeiten, Baustelle übergeben.","Baustelle Feldkirch");
+    mk(31,[{start:"08:00",end:"14:00"}],"Werkstatt","Aufräumen, Werkzeug gewartet.","Werkstatt");
+    // Beispiel-Monatsnotiz für Juli
+    MONTH_NOTES["2026-07"] = "Ein Urlaubstag wurde gestrichen, weil angeblich 2 Std. gefehlt haben – beim Büro nachfragen!";
+    // Monatsansicht auf Juli 2026 stellen, damit die Demo sofort sichtbar ist
+    monatCursor = new Date(2026, 6, 1);
+  }
+  // Demo-Daten wieder entfernen, sobald echte Cloud-Daten geladen werden
+  function clearDemoData(){
+    if(!isDemoData) return;
+    isDemoData = false;
+    entries = {};
+    if(MONTH_NOTES["2026-07"] && MONTH_NOTES["2026-07"].startsWith("Ein Urlaubstag wurde gestrichen")) delete MONTH_NOTES["2026-07"];
   }
 
   /* ---------- Berechnungen ---------- */
@@ -4035,10 +3945,14 @@ function json(obj, status) {
     while(cur <= lastMonday){
       const days = weekRange(cur);
       const total = days.reduce((a,d)=>a+dayHours(entries[dstr(d)]),0);
+      // Nur die Tage zählen, die WIRKLICH im angezeigten Monat liegen –
+      // sonst würde eine Woche über den Monatswechsel Tage des Nachbarmonats mitzählen.
+      const monthTotal = days.reduce((a,d)=> a + (d.getMonth()===m && d.getFullYear()===y ? dayHours(entries[dstr(d)]) : 0), 0);
       weeks.push({
         weekNum: isoWeek(days[0]),
         days,
         total,
+        monthTotal,
         isCurrent: dstr(days[0])===dstr(todayMonday)
       });
       cur = new Date(cur); cur.setDate(cur.getDate()+7);
@@ -4064,10 +3978,12 @@ function json(obj, status) {
         if(isVacationLabel(e.category)) vacationDays++;
         if(CATS.krank && normCat(e.category)===normCat(CATS.krank.label)) sickDays++;
         const wd = (new Date(dt+"T00:00:00").getDay()+6)%7;
-        if(dietAppliesOnDay("tagesdiaet", wd)) dietTotal += computeTagesdiaet(h, tagesdiaetTiers);
-        if(dietAppliesOnDay("naechtigung", wd)) dietTotal += naechtigungRate;
+        if(dayEarnsDiet(e)){
+          if(dietAppliesOnDay("tagesdiaet", wd)) dietTotal += computeTagesdiaet(h, tagesdiaetTiers);
+          if(dietAppliesOnDay("naechtigung", wd)) dietTotal += naechtigungRate;
+        }
       });
-      const mSoll = weeklyHours * (daysInM/7);
+      const mSoll = monthlyTargetHours(yearCursor, m);
       monthTotals.push({ hours:mHours, soll:mSoll });
       yearTotal += mHours;
       yearOvertime += Math.max(0, mHours - mSoll);
@@ -4651,6 +4567,39 @@ function json(obj, status) {
         <span data-ai-label>${tr("perSprache")}</span>
       </button>
 
+      ${isDemoData ? `
+      <div class="section-title">Demo-Ansicht</div>
+      <div class="card"><div class="card-body">
+        <div style="font-size:11px; color:var(--text-soft); margin-bottom:12px; line-height:1.5;">Das sind Beispieldaten zum Ausprobieren (Juli 2026). Sobald du dich mit Dropbox anmeldest, werden deine echten Daten geladen.</div>
+        <div class="demo-month">
+          <div class="demo-month-title">Juli 2026 – Beispiel</div>
+          <div class="month-docs-label">Von der App exportiert</div>
+          <div class="demo-file" data-demo="export">
+            <span class="demo-file-icon">📄</span>
+            <div style="flex:1;">
+              <div class="demo-file-name">Stundennachweis Juli 2026</div>
+              <div class="demo-file-sub">als PDF exportiert</div>
+            </div>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text-soft);"><path d="M9 6l6 6-6 6"/></svg>
+          </div>
+          <div class="month-docs-divider"></div>
+          <div class="month-docs-label">Dein Lohnzettel</div>
+          <div class="demo-file" data-demo="payslip">
+            <span class="demo-file-icon">📄</span>
+            <div style="flex:1;">
+              <div class="demo-file-name">Lohnzettel Juli 2026</div>
+              <div class="demo-file-sub">hochgeladen · tippen zum Öffnen</div>
+            </div>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text-soft);"><path d="M9 6l6 6-6 6"/></svg>
+          </div>
+          <div class="demo-note">
+            <span style="font-weight:700;">Notiz:</span> Ein Urlaubstag wurde gestrichen, weil angeblich 2 Std. gefehlt haben – nachfragen!
+          </div>
+        </div>
+        <button class="secondary-btn" id="demo-goto-month" style="margin-top:12px;">Zur Monatsansicht (Juli)</button>
+      </div></div>
+      ` : ""}
+
       <div class="section-title">${tr("kalender")}</div>
       ${renderDashboardCalendarCard()}
 
@@ -4692,17 +4641,46 @@ function json(obj, status) {
     bindDashboardSitesCard();
     bindDashboardListCard();
     document.getElementById("dash-ai-fill-btn").onclick = startDashAiFill;
+    const demoGoto = document.getElementById("demo-goto-month");
+    if(demoGoto) demoGoto.onclick = ()=>{ activeTab = "monat"; render(); renderTabbar(); };
+    document.querySelectorAll("[data-demo]").forEach(el=>{
+      el.onclick = ()=>showToast("Das ist eine Demo – deine echten Unterlagen findest du in der Monatsansicht");
+    });
   }
 
-  function renderWeekGridHTML(weeks, curMonth){
+  function renderWeekGridHTML(weeks, curMonth, showRest){
+    const weeklyTarget = TRADES[selectedTrade]?.hours || 39;
+    const restClass = showRest ? " with-rest" : "";
     return `
-      <div class="mini-cal-dow-row">
+      <div class="mini-cal-dow-row${restClass}">
         <div></div>
         ${DOW.map(d=>`<div style="text-align:center;font-size:9px;color:var(--text-soft);font-weight:700;">${d}</div>`).join("")}
         <div style="text-align:right;font-size:9px;color:var(--text-soft);font-weight:700;">Std.</div>
+        ${showRest ? `<div style="text-align:right;font-size:9px;color:var(--text-soft);font-weight:700;">bis ${fmtH(weeklyTarget)}</div>` : ""}
       </div>
-      ${weeks.map(w=>`
-        <div class="mini-cal-week ${w.isCurrent?'current-week':''}">
+      ${weeks.map(w=>{
+        // Gearbeitete und Urlaubsstunden der Woche getrennt (nur Tage im Monat)
+        let workedW = 0, vacW = 0, sickW = 0;
+        w.days.forEach(d=>{
+          if(d.getMonth()!==curMonth) return;
+          const e = entries[dstr(d)];
+          if(!e) return;
+          const h = dayHours(e);
+          if(isVacationLabel(e.category)) vacW += h;
+          else if(isSickLabel(e.category)) sickW += h;
+          else if(!isNonWorkCategory(e.category)) workedW += h;
+        });
+        const wTotal = workedW; // "Std."-Spalte = nur gearbeitet
+        const fullyInMonth = w.days.every(d=> d.getMonth()===curMonth);
+        // Für "bis Ziel": Urlaub UND Krankenstand zählen aufs Soll
+        const rest = weeklyTarget - (workedW + vacW + sickW);
+        const restCell = showRest
+          ? (fullyInMonth
+              ? `<div class="mini-week-rest ${rest<=0?'done':'todo'}">${rest<=0 ? (rest===0?'✓':'+'+fmtH(-rest)) : fmtH(rest)}</div>`
+              : `<div class="mini-week-rest todo" style="opacity:.4;">–</div>`)
+          : "";
+        return `
+        <div class="mini-cal-week${restClass} ${w.isCurrent?'current-week':''}">
           <div class="kw-badge">KW ${w.weekNum}</div>
           ${w.days.map(d=>{
             const dt = dstr(d);
@@ -4710,14 +4688,16 @@ function json(obj, status) {
             const other = d.getMonth()!==curMonth;
             const isToday = dt===todayStr();
             const isVacation = e && isVacationLabel(e.category);
-            return `<div class="mini-day ${other?'other-month':''} ${isToday?'today':''} ${isVacation?'vacation-veil':''}" data-open-day="${dt}" title="${dt.split('-').reverse().join('.')}">
+            const isSick = e && isSickLabel(e.category);
+            return `<div class="mini-day ${other?'other-month':''} ${isToday?'today':''} ${isVacation?'vacation-veil':''} ${isSick?'sick-veil':''}" data-open-day="${dt}" title="${dt.split('-').reverse().join('.')}">
               ${d.getDate()}
               ${entryHasContent(e)?`<span class="mdot" style="background:${catColor(e.category)}"></span>`:''}
             </div>`;
           }).join("")}
-          <div class="mini-week-total ${w.isCurrent?'current':''}">${w.total>0?fmtH(w.total):'–'}</div>
-        </div>
-      `).join("")}
+          <div class="mini-week-total ${wTotal>0?'':'zero'} ${w.isCurrent?'current':''}">${wTotal>0?fmtH(wTotal):((vacW>0||sickW>0)?'':'–')}${vacW>0?`<span class="mwt-vac">+${fmtH(vacW)}🏖️</span>`:''}${sickW>0?`<span class="mwt-vac" style="color:var(--cat-krank);">+${fmtH(sickW)}🤒</span>`:''}</div>
+          ${restCell}
+        </div>`;
+      }).join("")}
     `;
   }
   function buildDashCalCardInner(monthDate, withControls){
@@ -4727,7 +4707,11 @@ function json(obj, status) {
       const lastDay = weeks[weeks.length-1].days[6];
       const nextMonday = new Date(lastDay); nextMonday.setDate(nextMonday.getDate()+1);
       const days = weekRange(nextMonday);
-      weeks.push({ weekNum: isoWeek(days[0]), days, total: days.reduce((a,d)=>a+dayHours(entries[dstr(d)]),0), isCurrent:false });
+      const cm = monthDate.getMonth(), cy = monthDate.getFullYear();
+      weeks.push({ weekNum: isoWeek(days[0]), days,
+        total: days.reduce((a,d)=>a+dayHours(entries[dstr(d)]),0),
+        monthTotal: days.reduce((a,d)=> a + (d.getMonth()===cm && d.getFullYear()===cy ? dayHours(entries[dstr(d)]) : 0), 0),
+        isCurrent:false });
     }
     const monthName = monthDate.toLocaleDateString('de-DE',{month:'long', year:'numeric'});
     const curMonth = monthDate.getMonth();
@@ -5423,8 +5407,9 @@ function json(obj, status) {
       const e = entries[dt];
       const isToday = dt===todayStr();
       const isVacation = e && isVacationLabel(e.category);
+      const isSick = e && isSickLabel(e.category);
       cells += `
-        <div class="cal-cell ${isToday?'today':''} ${isVacation?'vacation-veil':''}" data-open-day="${dt}">
+        <div class="cal-cell ${isToday?'today':''} ${isVacation?'vacation-veil':''} ${isSick?'sick-veil':''}" data-open-day="${dt}">
           <div class="d">${day}</div>
           ${entryHasContent(e) ? `<div class="dot" style="background:${catColor(e.category)}"></div><div class="hrs">${fmtH(dayHours(e))}</div>` : ''}
         </div>`;
@@ -5634,19 +5619,52 @@ function json(obj, status) {
     });
   }
 
+  // Tagessoll = Wochenstunden ÷ gemeldete Arbeitstage/Woche (z. B. 39/5 = 7,8).
+  // Das ist auch der Wert eines Urlaubstags: 5 Urlaubstage decken so genau die 39h-Woche.
+  function dailyTargetHours(){
+    const weeklyHours = TRADES[selectedTrade]?.hours || 39;
+    const reportedDays = Math.max(1, Math.min(7, Number(APP_SETTINGS.reportedDaysPerWeek) || 5));
+    return weeklyHours / reportedDays;
+  }
+
+  // Monatssoll auf Basis der GEMELDETEN Arbeitstage pro Woche.
+  // Wichtig: Das Wochensoll (z. B. 39 Std.) gilt unabhängig davon, auf wie viele Tage
+  // du es tatsächlich verteilst. Wer auf 5 Tage gemeldet ist (Mo–Fr), hat ein Tagessoll
+  // von 39/5 = 7,8 Std. – auch wenn er die Stunden real an 4 Tagen (Mo–Do) ableistet.
+  // So stimmt auch die Urlaubsrechnung: 1 Urlaubstag = 1/5 der Woche.
+  function monthlyTargetHours(year, month){
+    const perDay = dailyTargetHours();
+    const reportedDays = Math.max(1, Math.min(7, Number(APP_SETTINGS.reportedDaysPerWeek) || 5));
+    const daysInMonth = new Date(year, month+1, 0).getDate();
+    let reportedDayCount = 0;
+    for(let d=1; d<=daysInMonth; d++){
+      const wd = (new Date(year, month, d).getDay()+6)%7; // Mo=0 … So=6
+      if(wd < reportedDays) reportedDayCount++;
+    }
+    return reportedDayCount * perDay;
+  }
+
   function renderMonat(){
     headerTitle.textContent = "Monat";
     const y = monatCursor.getFullYear(), m = monatCursor.getMonth();
     const today = new Date();
     const isCurrentMonth = (y===today.getFullYear() && m===today.getMonth());
     const list = monthEntries(y,m);
-    const total = list.reduce((a,[,e])=>a+dayHours(e),0);
+    const total = list.reduce((a,[,e])=>a+dayHours(e),0); // alles zusammen (inkl. Urlaub/Krank)
+    // Sauber trennen: echte Arbeit vs. Urlaub/Krank/Feiertag
+    const workedHours = list.reduce((a,[,e])=> a + (isNonWorkCategory(e.category) ? 0 : dayHours(e)), 0);
+    const vacationHours = list.reduce((a,[,e])=> a + (isVacationLabel(e.category) ? dayHours(e) : 0), 0);
+    const vacationDaysCount = list.filter(([,e])=>isVacationLabel(e.category) && dayHours(e)>0).length;
+    const sickHours = list.reduce((a,[,e])=> a + (isSickLabel(e.category) ? dayHours(e) : 0), 0);
+    const sickDaysCount = list.filter(([,e])=>isSickLabel(e.category) && dayHours(e)>0).length;
     const workdays = list.filter(([,e])=>!isNonWorkCategory(e.category) && dayHours(e)>0).length;
     const weeklyHours = TRADES[selectedTrade]?.hours || 39;
     const daysInThisMonth = new Date(y, m+1, 0).getDate();
-    const soll = weeklyHours * (daysInThisMonth/7);
-    const overtime = total - soll;
-    const avg = workdays ? total/workdays : 0;
+    const soll = monthlyTargetHours(y, m);
+    // Bilanz: gearbeitete + Urlaubs- + Krankenstunden decken zusammen das Soll.
+    // (Urlaub und Krankenstand zählen als erfüllte Sollzeit, aber NICHT als geleistete Arbeit.)
+    const overtime = (workedHours + vacationHours + sickHours) - soll;
+    const avg = workdays ? workedHours/workdays : 0;
 
     // Wochen-Balken für den Monat
     const weeksMap = {};
@@ -5669,13 +5687,23 @@ function json(obj, status) {
         <button class="icon-btn" id="monat-next">${svgIcon("chevronRight",16)}</button>
       </div>
       <div class="card"><div class="card-body">
-        <div class="hero-number">${fmtH(total)}<span class="unit">Std. gesamt</span></div>
+        <div class="hero-number">${fmtH(workedHours)}<span class="unit">Std. gearbeitet</span></div>
         <div class="hero-grid">
           <div class="stat-mini"><div class="n">${workdays}</div><div class="l">Arbeitstage</div></div>
-          <div class="stat-mini"><div class="n" style="color:${overtime>=0?'var(--cat-urlaub)':'var(--cat-krank)'}">${overtime>=0?'+':''}${fmtH(overtime)}</div><div class="l">Überstunden</div></div>
+          <div class="stat-mini"><div class="n" style="color:${overtime>=0?'var(--cat-urlaub)':'var(--cat-krank)'}">${overtime>=0?'+':''}${fmtH(overtime)}</div><div class="l">${overtime>=0?'Plusstunden':'Minusstunden'}</div></div>
           <div class="stat-mini" style="margin-top:10px;"><div class="n">${fmtH(avg)}</div><div class="l">Ø Std./Arbeitstag</div></div>
           <div class="stat-mini" style="margin-top:10px;"><div class="n">${fmtH(soll)}</div><div class="l">Sollstunden Monat (${escapeHtml(TRADES[selectedTrade]?.label || "Baugewerbe")})</div></div>
         </div>
+        ${vacationDaysCount>0 ? `
+        <div class="month-vacation-line">
+          <span class="mvl-label">🏖️ Urlaub</span>
+          <span class="mvl-val">${vacationDaysCount} ${vacationDaysCount===1?'Tag':'Tage'} · <span style="color:var(--text-soft);">${fmtH(vacationHours)} Std. (aufs Soll angerechnet)</span></span>
+        </div>` : ""}
+        ${sickDaysCount>0 ? `
+        <div class="month-vacation-line">
+          <span class="mvl-label" style="color:var(--cat-krank);">🤒 Krankenstand</span>
+          <span class="mvl-val" style="color:var(--cat-krank);">${sickDaysCount} ${sickDaysCount===1?'Tag':'Tage'} · <span style="color:var(--text-soft);">${fmtH(sickHours)} Std. (aufs Soll angerechnet)</span></span>
+        </div>` : ""}
       </div></div>
 
       <div class="section-title">Verdienst</div>
@@ -5686,7 +5714,33 @@ function json(obj, status) {
 
       <div class="section-title">Kalender – jede Woche im Überblick</div>
       <div class="card"><div class="card-body">
-        ${renderWeekGridHTML(buildWeeksForMonth(monatCursor), m)}
+        ${renderWeekGridHTML(buildWeeksForMonth(monatCursor), m, true)}
+        <div class="month-mini-summary">
+          <div class="mms-row">
+            <span class="mms-label">Gearbeitet</span>
+            <span class="mms-val" style="color:var(--cat-urlaub);">${fmtH(workedHours)} Std.</span>
+          </div>
+          ${vacationDaysCount>0 ? `
+          <div class="mms-row">
+            <span class="mms-label">Urlaub (${vacationDaysCount} ${vacationDaysCount===1?'Tag':'Tage'})</span>
+            <span class="mms-val" style="color:var(--text-soft); font-weight:300;">+ ${fmtH(vacationHours)} Std.</span>
+          </div>` : ""}
+          ${sickDaysCount>0 ? `
+          <div class="mms-row">
+            <span class="mms-label">Krankenstand (${sickDaysCount} ${sickDaysCount===1?'Tag':'Tage'})</span>
+            <span class="mms-val" style="color:var(--text-soft); font-weight:300;">+ ${fmtH(sickHours)} Std.</span>
+          </div>` : ""}
+          <div class="mms-row">
+            <span class="mms-label">Soll (${escapeHtml(TRADES[selectedTrade]?.label || "Baugewerbe")})</span>
+            <span class="mms-val" style="color:var(--text-soft); font-weight:300;">${fmtH(soll)} Std.</span>
+          </div>
+          <div class="mms-row mms-total">
+            <span class="mms-label">${overtime>=0 ? 'Plusstunden' : 'Minusstunden'}</span>
+            <span class="mms-val" style="color:${overtime>=0?'var(--cat-urlaub)':'var(--cat-krank)'};">${overtime>=0?'+':''}${fmtH(overtime)} Std.</span>
+          </div>
+          ${(vacationDaysCount>0||sickDaysCount>0) ? `<div class="mms-hint" style="font-size:10.5px;">Urlaub und Krankenstand zählen nicht als geleistete Arbeit, decken aber dein Soll – deshalb hier extra ausgewiesen.</div>` : ""}
+          ${overtime<0 ? `<div class="mms-hint">Dir fehlen noch <b>${fmtH(-overtime)} Std.</b> auf dein Monatssoll.</div>` : (overtime>0 ? `<div class="mms-hint">Du bist <b>${fmtH(overtime)} Std.</b> über dem Soll. Stark!</div>` : `<div class="mms-hint">Du bist genau auf Soll. ✓</div>`)}
+        </div>
       </div></div>
 
       <div class="section-title">Stunden pro Woche · Soll ${fmtH(weeklyHours)} Std./Woche</div>
@@ -5707,8 +5761,16 @@ function json(obj, status) {
 
       <button class="secondary-btn" id="export-btn">${svgIcon("docexport",15)} Monat als PDF exportieren</button>
 
-      <div class="section-title" style="margin-top:16px;">Exportierte Monate in der Cloud</div>
-      <div id="pdf-archive-strip" class="pdf-strip"><div class="pdf-strip-hint">Wird geladen…</div></div>
+      <div class="section-title" style="margin-top:16px;">Unterlagen ${monatCursor.toLocaleDateString('de-DE',{month:'long', year:'numeric'})}</div>
+      <div class="card month-docs"><div class="card-body">
+        <div class="month-docs-label">Von der App exportiert</div>
+        <div id="pdf-archive-strip" class="pdf-strip"><div class="pdf-strip-hint">Wird geladen…</div></div>
+
+        <div class="month-docs-divider"></div>
+
+        <div class="month-docs-label">Dein Lohnzettel</div>
+        <div id="payslip-block"><div class="pdf-strip-hint">Wird geladen…</div></div>
+      </div></div>
 
       <button class="secondary-btn" id="export-photos-btn">${svgIcon("camera",15)} Foto-Dokumentation als PDF</button>
       <button class="secondary-btn" id="delete-all-btn" style="color:var(--cat-krank); border-color:var(--cat-krank);">${svgIcon("trash",15)} Alle Einträge löschen</button>
@@ -5717,6 +5779,7 @@ function json(obj, status) {
     document.getElementById("monat-next").onclick = ()=>{ monatCursor = new Date(monatCursor.getFullYear(), monatCursor.getMonth()+1, 1); renderMonat(); };
     document.getElementById("export-btn").onclick = ()=>exportMonthPdf(monatCursor);
     loadPdfArchiveStrip();
+    loadPayslipBlock(monatCursor);
     document.getElementById("export-photos-btn").onclick = ()=>exportPhotoDocumentationPdf(monatCursor);
     document.getElementById("delete-all-btn").onclick = ()=>{
       showConfirmPopup("Wirklich ALLE Einträge unwiderruflich löschen? Das kann nicht rückgängig gemacht werden.", deleteAllEntries);
@@ -6838,6 +6901,11 @@ function json(obj, status) {
   }
 
   function openEntrySheet(dt, originEl){
+    // Schutz: Cloud eingerichtet, aber (noch) nicht verbunden -> Eintrag würde nicht sicher gespeichert
+    if(cloudSetUpButNotReady()){
+      showEntryBlockedPopup(originEl);
+      return;
+    }
     menuManagerActive = false;
     editingDate = dt || todayStr();
     const existing = entries[editingDate];
@@ -6939,79 +7007,85 @@ function json(obj, status) {
   function renderSheetBody(noteValue){
     const total = draftBlocks.reduce((a,b)=>a+blockHours(b),0);
     sheetBody.innerHTML = `
-      <button class="ai-fill-btn" id="ai-fill-btn" type="button">
-        <span class="ai-fill-icon" id="ai-fill-icon">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3"/></svg>
-        </span>
-        <span id="ai-fill-label" data-ai-label>Per Sprache ausfüllen (KI)</span>
-      </button>
+      <div class="entry-head">
+        <div class="entry-head-row">
+          <div class="entry-head-date">
+            <label class="field-label" style="margin-bottom:4px;">${tr("datum")}</label>
+            <input type="date" id="date-input" value="${editingDate}" class="entry-date-input" />
+          </div>
+          <div class="entry-head-hours">
+            <div class="entry-head-hours-num" id="entry-head-hours-num">0,0</div>
+            <div class="entry-head-hours-lbl">Std.</div>
+          </div>
+        </div>
+      </div>
 
-      <label class="field-label">${tr("datum")}</label>
-      <input type="date" id="date-input" value="${editingDate}" style="width:100%; padding:9px 10px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--text); font-family:'IBM Plex Mono'; font-weight:600; margin-bottom:14px;" />
+      <div class="entry-section">
+        <div class="row-between" style="margin-bottom:8px;">
+          <label class="field-label" style="margin-bottom:0;">${tr("arbeitsbloecke")}</label>
+          <div style="display:flex; gap:6px;">
+            <button class="icon-btn" id="hand-snap-toggle" style="width:auto; padding:0 10px; font-size:10.5px; font-weight:700;" title="Schrittweite für den Ziffernblatt-Zeiger">${handSnapMode === "30" ? "30 Min" : "1 Std"}</button>
+            <button class="icon-btn" id="clock-toggle-btn" style="width:30px; height:30px;" title="Uhr ein-/ausblenden">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+            </button>
+            <button class="icon-btn" id="hours-settings-btn" style="width:30px; height:30px;" title="Standard-Arbeitszeiten einstellen">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </button>
+          </div>
+        </div>
+        <div style="text-align:center; font-size:10.5px; color:var(--text-soft); margin-bottom:2px;">Blöcke direkt am Ziffernblatt-Ausschnitt ziehen zum Einstellen</div>
+        <div class="clock-wrap" id="clock-container"></div>
+        <div id="blocks-container"></div>
+        <button class="add-block-btn" id="add-block">+ Block hinzufügen</button>
+      </div>
 
-      <div class="row-between" style="margin-bottom:6px;">
-        <label class="field-label" style="margin-bottom:0;">${tr("arbeitsbloecke")}</label>
-        <div style="display:flex; gap:6px;">
-          <button class="icon-btn" id="hand-snap-toggle" style="width:auto; padding:0 10px; font-size:10.5px; font-weight:700;" title="Schrittweite für den Ziffernblatt-Zeiger">${handSnapMode === "30" ? "30 Min" : "1 Std"}</button>
-          <button class="icon-btn" id="clock-toggle-btn" style="width:30px; height:30px;" title="Uhr ein-/ausblenden">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-          </button>
-          <button class="icon-btn" id="hours-settings-btn" style="width:30px; height:30px;" title="Standard-Arbeitszeiten einstellen">
+      <div class="entry-section">
+        <div class="row-between" style="margin-bottom:8px;">
+          <label class="field-label" style="margin-bottom:0;">Baustelle <span style="text-transform:none; font-weight:400;">(optional)</span></label>
+          <button class="icon-btn" id="site-settings-btn" style="width:30px; height:30px;" title="Baustellen verwalten">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           </button>
         </div>
+        <input type="hidden" id="site-input" value="${escapeHtml(draftSiteText)}" />
+        <div class="cat-grid" id="site-grid"></div>
+
+        <div class="row-between" style="margin:16px 0 8px 0;">
+          <label class="field-label" style="margin-bottom:0;">Kategorie <span style="text-transform:none; font-weight:400;">(optional)</span></label>
+          <button class="icon-btn" id="cat-settings-btn" style="width:30px; height:30px;" title="Kategorien &amp; Farben verwalten">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+        </div>
+        <input type="hidden" id="category-input" value="${escapeHtml(draftCategoryText)}" />
+        <div class="cat-grid" id="cat-grid"></div>
       </div>
-      <div style="text-align:center; font-size:10.5px; color:var(--text-soft); margin-bottom:2px;">Blöcke direkt am Ziffernblatt-Ausschnitt ziehen zum Einstellen</div>
-      <div class="clock-wrap" id="clock-container"></div>
-      <div id="blocks-container"></div>
-      <button class="add-block-btn" id="add-block">+ Block hinzufügen</button>
-      <div class="card" id="blocks-total-line" style="margin:0 0 14px 0; background:var(--baustellenorange); border:none;">
-        <div class="card-body" style="padding:14px 18px; text-align:center;">
-          <span id="blocks-total-value" style="font-family:'Bebas Neue'; font-size:38px; color:#ffffff;"></span>
+
+      <div class="entry-section">
+        <label class="field-label">Tätigkeit</label>
+        <div class="note-wrap">
+          <textarea class="note-area" id="note-input" placeholder="Was hast du heute gemacht? Eintippen oder Mikrofon antippen…">${escapeHtml(noteValue||"")}</textarea>
+          <button class="mic-btn" id="voice-btn" title="Spracheingabe">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3"/></svg>
+          </button>
         </div>
       </div>
 
-      <div class="row-between" style="margin-bottom:6px;">
-        <label class="field-label" style="margin-bottom:0;">Baustelle <span style="text-transform:none; font-weight:400;">(optional)</span></label>
-        <button class="icon-btn" id="site-settings-btn" style="width:30px; height:30px;" title="Baustellen verwalten">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        </button>
-      </div>
-      <input type="hidden" id="site-input" value="${escapeHtml(draftSiteText)}" />
-      <div class="cat-grid" id="site-grid"></div>
+      <div class="entry-section">
+        <label class="field-label">${tr("fotos")}</label>
+        <div id="photos-grid" style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:10px;"></div>
+        <input type="file" id="photo-camera-input" accept="image/*" capture="environment" multiple style="display:none;" />
+        <input type="file" id="photo-gallery-input" accept="image/*" multiple style="display:none;" />
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <button class="add-block-btn" id="add-photo-camera-btn" style="margin-bottom:0;">${svgIcon("camera",14)} Foto aufnehmen</button>
+          <button class="add-block-btn" id="add-photo-gallery-btn" style="margin-bottom:0;">${svgIcon("docexport",14)} Aus Galerie wählen</button>
+        </div>
 
-      <div class="row-between" style="margin-bottom:6px;">
-        <label class="field-label" style="margin-bottom:0;">Kategorie <span style="text-transform:none; font-weight:400;">(frei wählbar, optional)</span></label>
-        <button class="icon-btn" id="cat-settings-btn" style="width:30px; height:30px;" title="Kategorien &amp; Farben verwalten">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        </button>
-      </div>
-      <input type="hidden" id="category-input" value="${escapeHtml(draftCategoryText)}" />
-      <div class="cat-grid" id="cat-grid"></div>
-
-      <label class="field-label">Tätigkeit</label>
-      <div class="note-wrap">
-        <textarea class="note-area" id="note-input" placeholder="Was hast du heute gemacht? Eintippen oder Mikrofon antippen…">${escapeHtml(noteValue||"")}</textarea>
-        <button class="mic-btn" id="voice-btn" title="Spracheingabe">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3"/></svg>
-        </button>
+        <label class="field-label" style="margin-top:16px;">${tr("dateien")}</label>
+        <div id="files-list" style="margin-bottom:8px;"></div>
+        <input type="file" id="file-attach-input" multiple style="display:none;" />
+        <button class="add-block-btn" id="add-file-btn">${svgIcon("docexport",14)} Datei hinzufügen</button>
       </div>
 
-      <label class="field-label">${tr("fotos")}</label>
-      <div id="photos-grid" style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:10px;"></div>
-      <input type="file" id="photo-camera-input" accept="image/*" capture="environment" multiple style="display:none;" />
-      <input type="file" id="photo-gallery-input" accept="image/*" multiple style="display:none;" />
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-        <button class="add-block-btn" id="add-photo-camera-btn" style="margin-bottom:0;">${svgIcon("camera",14)} Foto aufnehmen</button>
-        <button class="add-block-btn" id="add-photo-gallery-btn" style="margin-bottom:0;">${svgIcon("docexport",14)} Aus Galerie wählen</button>
-      </div>
-
-      <label class="field-label" style="margin-top:16px;">${tr("dateien")}</label>
-      <div id="files-list" style="margin-bottom:8px;"></div>
-      <input type="file" id="file-attach-input" multiple style="display:none;" />
-      <button class="add-block-btn" id="add-file-btn">${svgIcon("docexport",14)} Datei hinzufügen</button>
-
-      <button class="primary-btn" id="save-entry" style="margin-top:16px;">${tr("speichern")}</button>
+      <button class="primary-btn" id="save-entry" style="margin-top:4px;">${tr("speichern")}</button>
       ${entryHasContent(entries[editingDate]) ? `<button class="danger-link" id="delete-entry" style="width:100%; margin-top:6px;">${tr("eintragLoeschen")}</button>` : ""}
     `;
     sheetBody.scrollTop = 0;
@@ -7083,7 +7157,6 @@ function json(obj, status) {
     };
     document.getElementById("save-entry").onclick = saveDraft;
     document.getElementById("voice-btn").onclick = toggleVoice;
-    document.getElementById("ai-fill-btn").onclick = startAiFill;
     document.getElementById("cat-settings-btn").onclick = openCategoryManager;
     document.getElementById("site-settings-btn").onclick = openSiteManager;
     document.getElementById("clock-toggle-btn").onclick = ()=>{ showClock = !showClock; renderClock(); };
@@ -7150,8 +7223,8 @@ function json(obj, status) {
     c.querySelectorAll("[data-remove]").forEach(btn=>{
       btn.onclick = ()=>{ draftBlocks.splice(Number(btn.dataset.remove),1); renderBlocks(); };
     });
-    const totalLine = document.getElementById("blocks-total-value");
-    if(totalLine){ totalLine.textContent = "Gesamt " + fmtH(draftBlocks.reduce((a,b)=>a+blockHours(b),0)) + " Std."; }
+    const headHours = document.getElementById("entry-head-hours-num");
+    if(headHours){ headHours.textContent = fmtH(draftBlocks.reduce((a,b)=>a+blockHours(b),0)); }
     renderClock();
   }
 
@@ -7452,6 +7525,13 @@ function json(obj, status) {
         if(!isSame && isVacationLabel(chip.dataset.label)){
           showVacationRangePopup(editingDate, async (endDate)=>{
             await fillVacationRange(editingDate, endDate);
+            closeSheet();
+            render();
+          });
+        }
+        if(!isSame && isSickLabel(chip.dataset.label)){
+          showVacationRangePopup(editingDate, async (endDate)=>{
+            await fillSickRange(editingDate, endDate);
             closeSheet();
             render();
           });
@@ -8072,6 +8152,7 @@ function json(obj, status) {
         Wähle einen Wochentag und lege seine normale Arbeitszeit fest, z. B. Montag 07:00–12:00 und 13:00–18:00, Donnerstag nur 13:00–16:00. Beim Anlegen eines neuen Eintrags wird das automatisch als Favorit vorausgefüllt – im Eintrag kannst du es trotzdem jederzeit ändern.
       </div>
       <div class="cat-grid" id="hours-day-grid" style="grid-template-columns:repeat(7,1fr); gap:4px; margin-bottom:14px;"></div>
+      <div id="hours-week-total" style="text-align:center; font-size:12.5px; font-weight:700; color:var(--baustellenorange); margin-bottom:14px;"></div>
       <label class="field-label" id="hours-day-label">Montag</label>
       <div id="default-blocks-container"></div>
       <button class="add-block-btn" id="default-add-block">+ Block hinzufügen</button>
@@ -8112,6 +8193,19 @@ function json(obj, status) {
       };
     });
     document.getElementById("hours-day-label").textContent = FULL_DOW_LONG[selectedEditDay];
+    // Wochensumme aller Standard-Arbeitszeiten anzeigen
+    const totalEl = document.getElementById("hours-week-total");
+    if(totalEl){
+      let weekSum = 0;
+      for(let i=0;i<7;i++){
+        (DEFAULT_HOURS[i]?.blocks || []).forEach(b=>{ weekSum += blockHours(b); });
+      }
+      const target = TRADES[selectedTrade]?.hours || 39;
+      const diff = weekSum - target;
+      totalEl.innerHTML = `Woche gesamt: ${fmtH(weekSum)} Std.` +
+        (Math.abs(diff) < 0.01 ? ` <span style="color:var(--cat-urlaub)">✓ genau ${fmtH(target)}</span>`
+         : ` <span style="color:${diff>0?'var(--cat-urlaub)':'var(--text-soft)'}; font-weight:400;">(Soll ${fmtH(target)}, ${diff>0?'+':''}${fmtH(diff)})</span>`);
+    }
   }
   function renderDefaultBlocksList(){
     const c = document.getElementById("default-blocks-container");
@@ -8434,17 +8528,32 @@ function json(obj, status) {
   document.getElementById("warning-ok").onclick = ()=>{
     document.getElementById("warning-overlay").classList.remove("open");
   };
-  function showConfirmPopup(msg, onConfirm){
+  function showEntryBlockedPopup(originEl){
+    const provider = rememberedSyncProvider();
+    const label = provider==="dropbox" ? "Dropbox" : provider==="google" ? "Google Drive" : provider==="onedrive" ? "OneDrive" : "der Cloud";
+    showConfirmPopup(
+      `Eintrag nicht möglich – du bist gerade nicht mit ${label} verbunden. Verbinde dich zuerst, damit dein Eintrag sicher gespeichert wird und nicht verloren geht.`,
+      ()=>{ syncNow({ originEl }); },
+      { okLabel:"Jetzt verbinden", okColor:"var(--baustellenorange)" }
+    );
+  }
+  function showConfirmPopup(msg, onConfirm, opts){
+    opts = opts || {};
     document.getElementById("confirm-text").textContent = msg;
     document.getElementById("confirm-overlay").classList.add("open");
     const okBtn = document.getElementById("confirm-ok");
     const cancelBtn = document.getElementById("confirm-cancel");
+    okBtn.textContent = opts.okLabel || "Löschen";
+    okBtn.style.background = opts.okColor || "var(--cat-krank)";
     const close = ()=>document.getElementById("confirm-overlay").classList.remove("open");
     okBtn.onclick = async ()=>{ close(); await onConfirm(); };
     cancelBtn.onclick = close;
   }
   function isVacationLabel(text){
     return CATS.urlaub && normCat(text)===normCat(CATS.urlaub.label);
+  }
+  function isSickLabel(text){
+    return CATS.krank && normCat(text)===normCat(CATS.krank.label);
   }
   function showBlockSitePicker(onPick){
     const overlay = document.getElementById("block-site-picker-overlay");
@@ -8476,23 +8585,64 @@ function json(obj, status) {
     cancelBtn.onclick = close;
   }
   async function fillVacationRange(startDate, endDate){
+    return fillAbsenceRange(startDate, endDate, CATS.urlaub.label, "Urlaubstag");
+  }
+  async function fillSickRange(startDate, endDate){
+    return fillAbsenceRange(startDate, endDate, CATS.krank.label, "Krankenstandstag");
+  }
+  // Füllt einen Zeitraum mit einer Ausfall-Kategorie (Urlaub/Krank) und verteilt die
+  // Stunden pro Woche als 8/8/8/8/Rest, sodass eine volle Woche genau das Wochensoll deckt.
+  async function fillAbsenceRange(startDate, endDate, categoryLabel, singularName){
     const start = new Date(startDate+"T00:00:00");
     const end = new Date(endDate+"T00:00:00");
     if(end < start){ showToast("Enddatum liegt vor dem Startdatum"); return; }
-    const hoursPerDay = Number(APP_SETTINGS.vacationHoursPerDay) || 8;
-    const startTime = "08:00";
-    const endIdx = Math.min(TIME_OPTS.length-1, TIME_OPTS.indexOf(startTime) + Math.round(hoursPerDay*2));
-    const blockEnd = TIME_OPTS[endIdx] || "16:00";
-    let count = 0;
+    const weeklyHours = TRADES[selectedTrade]?.hours || 39;
+    const reportedDays = Math.max(1, Math.min(7, Number(APP_SETTINGS.reportedDaysPerWeek) || 5));
+
+    // Alle betroffenen Tage (Werktage laut gemeldeten Tagen) sammeln, nach Kalenderwoche gruppiert
+    const dayList = [];
     const cur = new Date(start);
     while(cur <= end){
-      const dow = cur.getDay(); // 0=So, 6=Sa
-      if(dow !== 0 && dow !== 6){
-        const dt = dstr(cur);
+      const wd = (cur.getDay()+6)%7; // Mo=0
+      if(wd < reportedDays){ dayList.push(new Date(cur)); }
+      cur.setDate(cur.getDate()+1);
+    }
+    // Nach ISO-Woche gruppieren
+    const byWeek = {};
+    dayList.forEach(d=>{ const k = isoWeek(d)+"-"+d.getFullYear(); (byWeek[k] = byWeek[k]||[]).push(d); });
+
+    // Pro Woche verteilen: volle 8h-Tage + ein Resttag, sodass die Wochensumme = weeklyHours
+    function hoursToBlock(h){
+      const startTime = "08:00";
+      // Mittagspause bei langen Tagen berücksichtigen wäre komplex – hier ein durchgehender Block
+      const endIdx = Math.min(TIME_OPTS.length-1, TIME_OPTS.indexOf(startTime) + Math.round(h*2));
+      return { start:startTime, end: TIME_OPTS[endIdx] || "16:00" };
+    }
+
+    let count = 0;
+    Object.values(byWeek).forEach(days=>{
+      // Wenn die ganze gemeldete Woche Urlaub ist -> exakt weeklyHours verteilen (8/8/8/8/7).
+      // Sonst (nur einzelne Tage): jeder Tag = Tagessoll (weeklyHours/reportedDays).
+      const isFullWeek = days.length >= reportedDays;
+      let perDayHours = [];
+      if(isFullWeek){
+        // Volle Urlaubswoche: 8h-Tage + letzter Tag = Rest, Summe genau weeklyHours (z. B. 8+8+8+8+7=39)
+        let remaining = weeklyHours;
+        for(let i=0;i<days.length;i++){
+          if(i < days.length-1){ const h = Math.min(8, remaining); perDayHours.push(h); remaining -= h; }
+          else { perDayHours.push(Math.max(0, remaining)); }
+        }
+      }else{
+        // Nur einzelne Urlaubstage: jeder = Tagessoll (weeklyHours/reportedDays)
+        const per = weeklyHours / reportedDays;
+        perDayHours = days.map(()=>per);
+      }
+      days.forEach((d,i)=>{
+        const dt = dstr(d);
         const existing = entries[dt];
         entries[dt] = {
-          blocks: [{ start: startTime, end: blockEnd }],
-          category: CATS.urlaub.label,
+          blocks: [ hoursToBlock(perDayHours[i]) ],
+          category: categoryLabel,
           site: existing ? existing.site : "",
           note: existing ? existing.note : "",
           photos: existing ? existing.photos : [],
@@ -8500,11 +8650,10 @@ function json(obj, status) {
           route: existing ? existing.route : []
         };
         count++;
-      }
-      cur.setDate(cur.getDate()+1);
-    }
+      });
+    });
     await saveEntries();
-    showToast(`${count} Urlaubstag(e) eingetragen`);
+    showToast(`${count} ${singularName}${count===1?'':'e'} eingetragen`);
   }
   async function deleteAllEntries(){
     entries = {};
@@ -8521,6 +8670,13 @@ function json(obj, status) {
       if(loadSyncCredentials() && syncMode==="dropbox" && (dropboxToken || dropboxRefreshToken)) return true;
     }catch(e){}
     return false;
+  }
+  // True, wenn eine Cloud eingerichtet wurde, aber der erste Ladevorgang noch NICHT
+  // erfolgreich war (= wir sind nicht sicher verbunden). Dann ist Eintragen riskant.
+  function cloudSetUpButNotReady(){
+    const provider = rememberedSyncProvider();
+    if(!provider || provider==="local-fs") return false; // keine Cloud oder lokal -> kein Schutz nötig
+    return !initialCloudLoadDone;
   }
   function pdfArchivePath(monthCursor){
     const y = monthCursor.getFullYear();
@@ -8582,6 +8738,139 @@ function json(obj, status) {
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(()=>URL.revokeObjectURL(url), 30000);
   }
+
+  /* ---------- Lohnzettel pro Monat (in Dropbox-Ordner /lohnzettel) ---------- */
+  const PAYSLIP_FOLDER = "/lohnzettel";
+  function payslipKey(cursor){
+    return `${cursor.getFullYear()}-${String(cursor.getMonth()+1).padStart(2,"0")}`;
+  }
+  async function payslipUpload(cursor, file){
+    if(!ensureDropboxTokenQuiet()){ showToast("Bitte zuerst mit Dropbox anmelden"); return false; }
+    if(!dropboxToken && dropboxRefreshToken) await refreshDropboxToken();
+    // Dateiendung übernehmen (pdf, jpg, png…)
+    const ext = (file.name.split(".").pop() || "dat").toLowerCase();
+    const path = `${PAYSLIP_FOLDER}/lohnzettel-${payslipKey(cursor)}.${ext}`;
+    const buf = await file.arrayBuffer();
+    const res = await fetch("https://content.dropboxapi.com/2/files/upload", {
+      method:"POST",
+      headers:{
+        Authorization:`Bearer ${dropboxToken}`,
+        "Dropbox-API-Arg": JSON.stringify({ path, mode:"overwrite", mute:true }),
+        "Content-Type":"application/octet-stream"
+      },
+      body: buf
+    });
+    if(!res.ok){ const err = await res.text().catch(()=>""); console.error(err); throw new Error("Hochladen fehlgeschlagen (" + res.status + ")"); }
+    return true;
+  }
+  async function payslipFind(cursor){
+    if(!ensureDropboxTokenQuiet()) return null; // null = nicht verbunden
+    if(!dropboxToken && dropboxRefreshToken) await refreshDropboxToken();
+    const res = await fetch("https://api.dropboxapi.com/2/files/list_folder", {
+      method:"POST",
+      headers:{ Authorization:`Bearer ${dropboxToken}`, "Content-Type":"application/json" },
+      body: JSON.stringify({ path: PAYSLIP_FOLDER })
+    });
+    if(res.status === 409) return undefined; // Ordner existiert nicht -> kein Lohnzettel
+    if(!res.ok){ const err = await res.text().catch(()=>""); console.error(err); throw new Error("Liste fehlgeschlagen (" + res.status + ")"); }
+    const data = await res.json();
+    const key = payslipKey(cursor);
+    const hit = (data.entries || []).find(e=>e[".tag"]==="file" && e.name.startsWith("lohnzettel-"+key+"."));
+    return hit || undefined;
+  }
+  async function payslipOpen(entry){
+    const res = await fetch("https://content.dropboxapi.com/2/files/download", {
+      method:"POST",
+      headers:{ Authorization:`Bearer ${dropboxToken}`, "Dropbox-API-Arg": JSON.stringify({ path: entry.path_lower }) }
+    });
+    if(!res.ok) throw new Error("Öffnen fehlgeschlagen (" + res.status + ")");
+    const blob = await res.blob();
+    const ext = (entry.name.split(".").pop()||"").toLowerCase();
+    const mime = ext==="pdf" ? "application/pdf" : ext==="png" ? "image/png" : (ext==="jpg"||ext==="jpeg") ? "image/jpeg" : "application/octet-stream";
+    const url = URL.createObjectURL(new Blob([blob], { type:mime }));
+    const a = document.createElement("a");
+    a.href = url; a.target = "_blank"; a.rel = "noopener";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 30000);
+  }
+  async function payslipDelete(entry){
+    const res = await fetch("https://api.dropboxapi.com/2/files/delete_v2", {
+      method:"POST",
+      headers:{ Authorization:`Bearer ${dropboxToken}`, "Content-Type":"application/json" },
+      body: JSON.stringify({ path: entry.path_lower })
+    });
+    if(!res.ok){ const err = await res.text().catch(()=>""); console.error(err); throw new Error("Löschen fehlgeschlagen (" + res.status + ")"); }
+  }
+  // Lohnzettel-Block in der Monatsansicht aufbauen
+  async function loadPayslipBlock(cursor){
+    const box = document.getElementById("payslip-block");
+    if(!box) return;
+    const key = payslipKey(cursor);
+    // Notizfeld ist immer da (lokal/Cloud), Lohnzettel-Status wird geladen
+    const noteVal = MONTH_NOTES[key] || "";
+    box.innerHTML = `
+      <div id="payslip-file-area"><div class="pdf-strip-hint">Lohnzettel wird geprüft…</div></div>
+      <label class="field-label" style="margin-top:12px;">Notiz zu diesem Monat</label>
+      <textarea id="payslip-note" placeholder="z. B. Urlaubstag verloren wegen fehlender Stunden, Sonderzahlung, Krankenstand…" style="width:100%; min-height:80px; padding:10px 12px; border-radius:12px; border:1px solid var(--glass-border); background:var(--glass-bg); color:var(--text); font-size:15px; resize:vertical; font-family:inherit;">${escapeHtml(noteVal)}</textarea>
+      <input type="file" id="payslip-file-input" accept="application/pdf,image/*" style="display:none;" />
+    `;
+    // Notiz speichern (mit Cloud-Sync)
+    const noteEl = box.querySelector("#payslip-note");
+    noteEl.onchange = ()=>{
+      const v = noteEl.value.trim();
+      if(v) MONTH_NOTES[key] = v; else delete MONTH_NOTES[key];
+      persistData();
+    };
+    // Lohnzettel-Status ermitteln
+    const area = box.querySelector("#payslip-file-area");
+    const fileInput = box.querySelector("#payslip-file-input");
+    fileInput.onchange = async ()=>{
+      if(!fileInput.files.length) return;
+      area.innerHTML = `<div class="pdf-strip-hint">Lohnzettel wird hochgeladen…</div>`;
+      try{
+        await payslipUpload(cursor, fileInput.files[0]);
+        showToast("Lohnzettel gespeichert");
+        loadPayslipBlock(cursor);
+      }catch(e){ console.error(e); showToast("Fehler: "+(e.message||"")); loadPayslipBlock(cursor); }
+      fileInput.value = "";
+    };
+    try{
+      const hit = await payslipFind(cursor);
+      if(hit === null){
+        area.innerHTML = `<div class="pdf-strip-hint">Mit Dropbox verbinden, um einen Lohnzettel hochzuladen.</div>`;
+        return;
+      }
+      if(hit){
+        area.innerHTML = `
+          <div class="payslip-file">
+            <div class="payslip-file-main" id="payslip-open">
+              <span class="payslip-file-icon">📄</span>
+              <div>
+                <div class="payslip-file-name">Lohnzettel ${pdfArchiveLabel("stundennachweis-"+key)}</div>
+                <div class="payslip-file-sub">Tippen zum Öffnen</div>
+              </div>
+            </div>
+            <button class="payslip-file-del" id="payslip-del" title="Löschen">✕</button>
+          </div>
+          <button class="secondary-btn" id="payslip-replace" style="margin-top:8px;">Anderen Lohnzettel hochladen</button>
+        `;
+        area.querySelector("#payslip-open").onclick = async ()=>{ try{ await payslipOpen(hit); }catch(e){ showToast("Öffnen fehlgeschlagen"); } };
+        area.querySelector("#payslip-replace").onclick = ()=>fileInput.click();
+        area.querySelector("#payslip-del").onclick = ()=>{
+          showConfirmPopup("Lohnzettel wirklich löschen?", async ()=>{
+            try{ await payslipDelete(hit); showToast("Gelöscht"); loadPayslipBlock(cursor); }
+            catch(e){ showToast("Löschen fehlgeschlagen"); }
+          });
+        };
+      }else{
+        area.innerHTML = `<button class="secondary-btn" id="payslip-upload" style="margin-top:0;">${svgIcon("docexport",15)} Lohnzettel hochladen</button>`;
+        area.querySelector("#payslip-upload").onclick = ()=>fileInput.click();
+      }
+    }catch(e){
+      console.error(e);
+      area.innerHTML = `<div class="pdf-strip-hint">Lohnzettel-Status konnte nicht geladen werden.</div>`;
+    }
+  }
   async function loadPdfArchiveStrip(){
     const strip = document.getElementById("pdf-archive-strip");
     if(!strip) return;
@@ -8633,7 +8922,7 @@ function json(obj, status) {
     const workdays = list.filter(([,e])=>!isNonWorkCategory(e.category) && dayHours(e)>0).length;
     const weeklyHoursPdf = TRADES[selectedTrade]?.hours || 39;
     const daysInThisMonthPdf = new Date(now.getFullYear(), now.getMonth()+1, 0).getDate();
-    const soll = weeklyHoursPdf * (daysInThisMonthPdf/7);
+    const soll = monthlyTargetHours(now.getFullYear(), now.getMonth());
     const overtime = total - soll;
     const tagesdiaetTiersPdf = TRADES[selectedTrade]?.diets?.tagesdiaet || [];
     const naechtigungRatePdf = TRADES[selectedTrade]?.diets?.naechtigung || 0;
@@ -8647,8 +8936,10 @@ function json(obj, status) {
     let monthlyNaechtigungPdf = 0;
     list.forEach(([dt,e])=>{
       const wd = (new Date(dt+"T00:00:00").getDay()+6)%7;
-      if(dietAppliesOnDay("tagesdiaet", wd)) monthlyTagesdiaetPdf += computeTagesdiaet(dayHours(e), tagesdiaetTiersPdf);
-      if(dietAppliesOnDay("naechtigung", wd)) monthlyNaechtigungPdf += naechtigungRatePdf;
+      if(dayEarnsDiet(e)){
+        if(dietAppliesOnDay("tagesdiaet", wd)) monthlyTagesdiaetPdf += computeTagesdiaet(dayHours(e), tagesdiaetTiersPdf);
+        if(dietAppliesOnDay("naechtigung", wd)) monthlyNaechtigungPdf += naechtigungRatePdf;
+      }
     });
     const monthLabel = now.toLocaleDateString('de-DE',{month:'long', year:'numeric'});
     const FULL_DOW_PDF = ["Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag","Sonntag"];
@@ -8754,8 +9045,8 @@ function json(obj, status) {
             const isWeekend = (d.getDay()===0 || d.getDay()===6);
             const e = entries[dt];
             if(e){
-              const dietAmt = dietAppliesOnDay("tagesdiaet", wd) ? computeTagesdiaet(dayHours(e), tagesdiaetTiersPdf) : 0;
-              const naechtAmt = dietAppliesOnDay("naechtigung", wd) ? naechtigungRatePdf : 0;
+              const dietAmt = (dayEarnsDiet(e) && dietAppliesOnDay("tagesdiaet", wd)) ? computeTagesdiaet(dayHours(e), tagesdiaetTiersPdf) : 0;
+              const naechtAmt = (dayEarnsDiet(e) && dietAppliesOnDay("naechtigung", wd)) ? naechtigungRatePdf : 0;
               return `<tr>
                 <td class="${isWeekend?'weekend-dow':''}">${dow}</td>
                 <td>${dt.split('-').reverse().join('.')}</td>
@@ -8956,7 +9247,7 @@ function json(obj, status) {
     compactView: false, bigSiteButtons: false, autoPunctuation: false,
     showCalendarView: true, showWeekView: true, showMonthView: true,
     icloudSync: false, remindEntry: false, remindBreak: false, remindStart: false, remindEnd: false,
-    workModel: "Vollzeit", homeLabel: "Zuhause", aiWorkerUrl: "",
+    workModel: "Vollzeit", homeLabel: "Zuhause", aiWorkerUrl: "", reportedDaysPerWeek: 5, demoMode: true,
     vacationHoursPerDay: 8, vacationPayPercent: 100, aiWorkerRepoUrl: "", deployTokenUrl: "https://github.com/settings/personal-access-tokens/16947491",
     uiLanguage: "de", animationStyle: "Einfach",
     glassBgEnabled: true, glassBlur: 26, glassAlpha: 0.34, desktopView: false, viewMode: "Mobil"
@@ -9141,7 +9432,8 @@ function json(obj, status) {
     { id:"arbeit", icon:"arbeit", title:"Arbeit & Kollektivvertrag", items:[
         { id:"a-kv-wahl", label:"Gewerbe / Kollektivvertrag wählen", type:"action", action:"tradeManager" },
         { id:"a-kv-links", label:"Aktuelle Kollektivverträge (WKO)", type:"action", action:"openKvLinksPanel" },
-        { id:"a-normal", label:"Normalarbeitszeit", type:"info", compute:"kvNormal" },
+        { id:"a-normal", label:"Normalarbeitszeit", type:"action", action:"defaultHours", valueCompute:"kvNormal" },
+        { id:"a-meldetage", label:"Gemeldete Arbeitstage/Woche", type:"number", key:"reportedDaysPerWeek", suffix:" Tage" },
         { id:"a-sollmonat", label:"Sollstunden pro Monat", type:"info", compute:"sollMonat" },
         { id:"a-lohn", label:"Stundenlohn", type:"action", action:"wageManager" },
         { id:"a-diaeten", label:"Taggeld / Diäten", type:"action", action:"dietManager" },
@@ -9181,6 +9473,7 @@ function json(obj, status) {
         { id:"d-kompakt", label:"Kompakte Ansicht", type:"toggle", key:"compactView" },
         { id:"d-grossbtn", label:"Große Buttons für Baustelle", type:"toggle", key:"bigSiteButtons" },
         { id:"d-anim", label:"Animationen", type:"toggle", key:"animationsEnabled" },
+        { id:"d-demo", label:"Demo-Modus (Beispieldaten)", type:"toggle", key:"demoMode" },
     ]},
     { id:"sprache", icon:"sprache", title:"Sprache & Eingabe", items:[
         { id:"s-ui", label:"App-Sprache", type:"choice", key:"uiLanguage", options:["de","en"] },
@@ -9318,6 +9611,22 @@ function json(obj, status) {
           if(!ok){ APP_SETTINGS[key] = false; await saveAppSettings(); }
         }
         sw.classList.toggle("on", !!APP_SETTINGS[key]);
+        // Demo-Modus sofort umsetzen
+        if(key === "demoMode"){
+          if(!APP_SETTINGS.demoMode && isDemoData){
+            // Demo aus -> Beispieldaten entfernen
+            isDemoData = false;
+            entries = {};
+            if(MONTH_NOTES["2026-07"] && MONTH_NOTES["2026-07"].startsWith("Ein Urlaubstag wurde gestrichen")) delete MONTH_NOTES["2026-07"];
+            render();
+            showToast("Demo-Modus aus – Beispieldaten entfernt");
+          }else if(APP_SETTINGS.demoMode && !isDemoData && !rememberedSyncProvider() && Object.keys(entries).filter(dt=>entryHasContent(entries[dt])).length===0){
+            // Demo wieder an (nur wenn keine echten Daten/Cloud)
+            seedDemoData();
+            render();
+            showToast("Demo-Modus an");
+          }
+        }
       };
     });
     body.querySelectorAll("[data-choice-value]").forEach(pill=>{
@@ -9375,10 +9684,8 @@ function json(obj, status) {
     appVersionInfo: ()=> "v" + APP_VERSION,
     defaultSiteLabel: ()=> APP_SETTINGS.defaultSite ? siteLabel(APP_SETTINGS.defaultSite) : "Keine ausgewählt",
     sollMonat: ()=>{
-      const weeklyHours = TRADES[selectedTrade]?.hours || 39;
       const now = new Date();
-      const days = new Date(now.getFullYear(), now.getMonth()+1, 0).getDate();
-      return fmtH(weeklyHours * (days/7)) + " Std.";
+      return fmtH(monthlyTargetHours(now.getFullYear(), now.getMonth())) + " Std.";
     },
     kvNormal: ()=> fmtH(TRADES[selectedTrade]?.hours || 39) + " Std./Woche",
     statMonth: ()=>{
@@ -9395,9 +9702,7 @@ function json(obj, status) {
       const now = new Date();
       const list = monthEntries(now.getFullYear(), now.getMonth());
       const total = list.reduce((a,[,e])=>a+dayHours(e),0);
-      const weeklyHours = TRADES[selectedTrade]?.hours || 39;
-      const days = new Date(now.getFullYear(), now.getMonth()+1, 0).getDate();
-      const soll = weeklyHours * (days/7);
+      const soll = monthlyTargetHours(now.getFullYear(), now.getMonth());
       const ot = total - soll;
       return (ot>=0?"+":"") + fmtH(ot) + " Std.";
     },
@@ -10316,6 +10621,12 @@ function json(obj, status) {
     }
     refreshMissingPlzCodes().catch(e=>console.error(e));
     updateSyncStatusUI();
+    // Keine Cloud eingerichtet und keine echten Daten -> Juli-Demo zeigen (nur zum Ausprobieren).
+    // Sobald man sich mit Dropbox anmeldet, werden diese Demo-Daten durch die Cloud ersetzt.
+    // Über Einstellungen → Darstellung lässt sich der Demo-Modus abschalten.
+    if(APP_SETTINGS.demoMode !== false && !rememberedSyncProvider() && Object.keys(entries).filter(dt=>entryHasContent(entries[dt])).length===0){
+      seedDemoData();
+    }
     render();
     if(splash){
       splash.classList.add("hidden");
