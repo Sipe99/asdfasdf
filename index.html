@@ -998,13 +998,16 @@
     -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
   }
   @media (max-width:300px){ .aiw-dot{ width:28px; height:28px; font-size:12px; } .aiw-dots li + li::before{ margin:0 3px; } }
-  .aiw-dots li.cur .aiw-dot{ border-color:var(--baustellenorange); color:var(--baustellenorange); box-shadow:0 0 0 4px color-mix(in srgb, var(--baustellenorange) 20%, transparent); }
+  .aiw-dots li.cur .aiw-dot{ border-color:var(--baustellenorange); color:var(--aiw-orange); box-shadow:0 0 0 4px color-mix(in srgb, var(--baustellenorange) 20%, transparent); }
   .aiw-dots li.done .aiw-dot{ background:var(--cat-urlaub); border-color:var(--cat-urlaub); color:#fff; }
   .aiw-card{
     background:var(--glass-bg); border:1px solid var(--glass-border); border-radius:20px; padding:16px 15px 14px; margin-bottom:12px;
     -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); box-shadow:var(--glass-shadow);
   }
-  .aiw-kicker{ font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--baustellenorange); margin-bottom:4px; }
+  #aiw-root{ --aiw-orange:#B04516; }                                  /* Orange für kleine Texte: dunkler im hellen, heller im dunklen Modus (gut lesbar) */
+  body.dark #aiw-root{ --aiw-orange:#F6A982; }
+  #aiw-root .ai-link{ color:var(--aiw-orange); }
+  .aiw-kicker{ font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--aiw-orange); margin-bottom:4px; }
   .aiw-title{ font-size:19px; font-weight:800; color:var(--text); margin:0 0 8px; line-height:1.25; }
   .aiw-text{ font-size:13px; color:var(--text-soft); line-height:1.6; margin:0 0 14px; }
   .aiw-text b{ color:var(--text); font-weight:600; }
@@ -1055,6 +1058,32 @@
   .aiw-ac-row{ display:block; }
   .aiw-ac-row .ki-field{ margin-bottom:8px; text-align:center; font-family:ui-monospace, "SF Mono", Menlo, Consolas, monospace !important; }
   .aiw-ac-row .secondary-btn{ margin-top:0; }
+  /* 7 Schritte (OpenAI-Weg): kleinere Punkte, damit alles auch auf schmalen Handys in eine Zeile passt */
+  .aiw-dots.n7 .aiw-dot{ width:28px; height:28px; font-size:12px; }
+  .aiw-dots.n7 li + li::before{ margin:0 3px; min-width:4px; }
+  @media (max-width:340px){ .aiw-dots.n7 .aiw-dot{ width:25px; height:25px; font-size:11px; } .aiw-dots.n7 li + li::before{ margin:0 2px; min-width:3px; } }
+  .aiw-intro .ai-link{ display:inline; margin-left:4px; }
+  .aiw-choice{
+    display:block; width:100%; text-align:left; margin:0 0 10px; padding:14px 14px 12px; border-radius:18px; cursor:pointer; font:inherit; color:var(--text);
+    background:var(--glass-bg); border:1.5px solid var(--glass-border); box-shadow:var(--glass-shadow);
+    -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); transition:transform .15s ease;
+  }
+  .aiw-choice:active{ transform:scale(.985); }
+  .aiw-choice.rec{ border-color:color-mix(in srgb, var(--baustellenorange) 65%, transparent); }
+  .aiw-choice-top{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 8px; }
+  .aiw-choice-top b{ font-size:17px; font-weight:800; color:var(--text); }
+  .aiw-choice-top i{
+    font-style:normal; font-size:10.5px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; white-space:nowrap;
+    padding:3px 8px; border-radius:999px; color:var(--text); background:color-mix(in srgb, var(--text) 9%, transparent);
+  }
+  .aiw-choice.rec .aiw-choice-top i{ color:var(--aiw-orange); background:color-mix(in srgb, var(--baustellenorange) 14%, transparent); }
+  .aiw-choice-sub{ display:block; font-size:12.5px; color:var(--text-soft); margin:3px 0 8px; line-height:1.45; }
+  .aiw-choice-list{ display:block; }
+  .aiw-choice-list > span{ display:block; position:relative; padding:2px 0 2px 19px; font-size:12.5px; line-height:1.45; color:var(--text); }
+  .aiw-choice-list > span::before{ content:"✓"; position:absolute; left:0; top:2px; font-weight:800; color:var(--cat-urlaub); }
+  .aiw-choice-go{ display:block; margin-top:10px; font-size:13px; font-weight:800; color:var(--aiw-orange); }
+  .ai-via{ font-size:11px; color:var(--text-soft); line-height:1.45; margin:-4px 0 12px; }
+  body:not(.dark) .aiw-intro, body:not(.dark) .ai-via{ color:#51555C; }     /* im hellen Modus etwas kräftiger als der übrige Hinweistext (liegt auf dem unruhigen Glas-Hintergrund) */
 
   /* ---------- KI Einfüllen: Mikrofon, Textfeld, Vorschau-Karten (hell und dunkel über die gemeinsamen Variablen) ---------- */
   #ai-overlay .sheet{ max-height:94vh; }
@@ -2435,7 +2464,7 @@
   // Original-Stand dieser Seite, bevor die App irgendetwas verändert hat. Daraus entsteht beim Veröffentlichen die Datei für GitHub –
   // so landen weder gerenderte Einträge noch eingegebene Zugangsdaten (Token-Feld) in der öffentlichen Seite.
   const PRISTINE_PAGE = (()=>{ try{ return new Blob(["<!DOCTYPE html>\n" + document.documentElement.outerHTML], { type:"text/html" }); }catch(e){ return null; } })();
-  const APP_VERSION = "0.4"; // Prototyp-Versionierung: bei jeder neuen Datei um 0.1 erhöhen (0.2, 0.3, 0.4, ...)
+  const APP_VERSION = "0.5"; // Prototyp-Versionierung: bei jeder neuen Datei um 0.1 erhöhen (0.2, 0.3, 0.4, ...)
   // Fest eingetragen (einfacher, wie im separaten Deploy-Tool) – hier anpassen, falls sich das Repo mal ändert
   const DEPLOY_OWNER = "Sipe99";
   const DEPLOY_REPO = "asdfasdf";
@@ -2443,34 +2472,46 @@
   const DEPLOY_PATH = "index.html";
   const DEPLOY_TOKEN_LOCAL_KEY = "stundennachweis_deploy_token";
   const AI_WORKER_CODE = `/**
- * Stundennachweis – KI Einfüllen – Cloudflare Worker (Version 2)
+ * Stundennachweis – KI Einfüllen – Cloudflare Worker (Version 3)
  * ---------------------------------------------------------------
- * Nimmt den gesprochenen oder getippten Text aus der App entgegen, lässt ihn von OpenAI
+ * Nimmt den gesprochenen oder getippten Text aus der App entgegen, lässt ihn von einer KI
  * in Arbeitszeit-Einträge (auch mehrere Tage, Kollegen, Pausen) umwandeln und liefert
- * strukturierte Daten zurück. Der OpenAI-Schlüssel liegt NUR als Secret in Cloudflare –
- * nie in der App, nie im Code.
+ * strukturierte Daten zurück.
+ *
+ * Zwei Wege – der Worker wählt automatisch:
+ *   GRATIS  Die KI von Cloudflare (Workers AI, Modell Gemma 4): Binding „AI" hinzufügen – kein Schlüssel, kein Guthaben.
+ *           Cloudflare schenkt dafür täglich 10.000 „Neurons" (nach Rechnung grob 100 bis 300 Auswertungen pro Tag; ein Tag = ca. 30 Neurons, ein ganzer Monat auf einmal ca. 100).
+ *   OPENAI  Kostenpflichtig, meist stärkeres Modell: Secret OPENAI_API_KEY. Der Schlüssel liegt NUR als Secret
+ *           in Cloudflare – nie in der App, nie im Code.
+ * Ist das Binding „AI" da, läuft die Gratis-KI (auch wenn zusätzlich ein OpenAI-Schlüssel gesetzt ist).
+ * Mit der Variable KI_ANBIETER = openai (oder cloudflare) lässt sich der Weg fest vorgeben.
  *
  * Einrichtung (einmalig, ohne Kommandozeile möglich):
  *   EINFACH: In der App Menü → KI-Kopplung → „Einrichten / testen" öffnen. Der Assistent führt mit Direkt-Links durch alle
  *            Schritte. Der dort kopierte Code enthält schon deinen persönlichen Zugangscode (APP_ACCESS_CODE) und die
- *            erlaubte App-Adresse (DEFAULT_ORIGIN) – du trägst bei Cloudflare nur noch den OpenAI-Schlüssel ein.
+ *            erlaubte App-Adresse (DEFAULT_ORIGIN).
  *   VON HAND:
  *   1. Cloudflare-Dashboard → Workers & Pages → Create → „Start with Hello World!" → Deploy →
  *      „Edit code" → diesen kompletten Code einfügen → Deploy.
- *   2. Worker → Settings → Variables and Secrets → Add:
- *        OPENAI_API_KEY   (Typ „Secret")   Pflicht: dein OpenAI-API-Schlüssel (sk-…)
- *        ACCESS_CODE      (Typ „Secret")   optional: eigener Zugangscode (hat Vorrang vor APP_ACCESS_CODE unten); schützt vor fremder Nutzung und erlaubt auch die lokal geöffnete App-Datei
- *        ALLOWED_ORIGIN   (Typ „Text")     optional: Adresse deiner App (mehrere mit Komma), Standard unten bei DEFAULT_ORIGIN
- *        OPENAI_MODEL     (Typ „Text")     optional: Modell festlegen (Standard siehe DEFAULT_MODELS)
- *   3. Die Adresse des Workers (https://….workers.dev) in der App unter
+ *   2. GRATIS: Worker → Bindings → Add binding → „Workers AI" → Variablenname AI → Deploy.
+ *      ODER OPENAI: Worker → Settings → Variables and Secrets → Add → Typ „Secret", Name OPENAI_API_KEY, Wert = dein Schlüssel (sk-…).
+ *   3. Weitere Werte unter Settings → Variables and Secrets (alle optional):
+ *        ACCESS_CODE      (Typ „Secret")   eigener Zugangscode (hat Vorrang vor APP_ACCESS_CODE unten); schützt vor fremder Nutzung und erlaubt auch die lokal geöffnete App-Datei
+ *        ALLOWED_ORIGIN   (Typ „Text")     Adresse deiner App (mehrere mit Komma), Standard unten bei DEFAULT_ORIGIN
+ *        KI_ANBIETER      (Typ „Text")     openai oder cloudflare: Weg fest vorgeben
+ *        CF_MODEL         (Typ „Text")     Gratis-Modell festlegen (Standard siehe DEFAULT_CF_MODELS)
+ *        OPENAI_MODEL     (Typ „Text")     OpenAI-Modell festlegen (Standard siehe DEFAULT_MODELS)
+ *   4. Die Adresse des Workers (https://….workers.dev) in der App unter
  *      Menü → KI-Kopplung eintragen (und ggf. den Zugangscode) → „Verbindung testen".
  *
  * Hinweis: Die OpenAI-API wird getrennt von einem ChatGPT-Abo abgerechnet (platform.openai.com → Billing).
  */
 
-var WORKER_VERSION = 2;
+var WORKER_VERSION = 3;
 // Reihenfolge = Versuchsreihenfolge. Ist ein Modell abgeschaltet oder nicht verfügbar, wird automatisch das nächste probiert.
 var DEFAULT_MODELS = ["gpt-6-luna", "gpt-6.1-terra", "gpt-4o-mini"];
+// Gratis-Modelle von Cloudflare (Workers AI), die im kostenlosen Plan laufen. Reihenfolge = Versuchsreihenfolge.
+var DEFAULT_CF_MODELS = ["@cf/google/gemma-4-26b-a4b-it", "@cf/zai-org/glm-4.7-flash", "@cf/nvidia/nemotron-3-120b-a12b", "@cf/meta/llama-3.3-70b-instruct-fp8-fast"];
 var DEFAULT_ORIGIN = "https://sipe99.github.io";
 // Zugangscode: Der Assistent in der App setzt hier beim Kopieren automatisch deinen persönlichen Code ein (leer = nur das Secret ACCESS_CODE gilt).
 // Ein Secret ACCESS_CODE im Dashboard hat Vorrang.
@@ -2478,7 +2519,8 @@ var APP_ACCESS_CODE = "";
 var MAX_TEXT = 12000;
 var MAX_ENTRIES = 31;
 var WEEKDAYS = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
-var workingModel = null; // merkt sich im laufenden Worker das zuletzt funktionierende Modell
+var workingModel = null;   // merkt sich im laufenden Worker das zuletzt funktionierende OpenAI-Modell
+var workingCfModel = null; // … und das zuletzt funktionierende Gratis-Modell von Cloudflare
 
 /* ---------------------------------------------------------------- Hilfsfunktionen */
 
@@ -2537,6 +2579,30 @@ function modelChain(env) {
   DEFAULT_MODELS.forEach(function (m) { if (list.indexOf(m) < 0) list.push(m); });
   return list;
 }
+function cfModelChain(env) {
+  var list = [];
+  var wish = str(env && env.CF_MODEL, 100);
+  if (wish) list.push(wish);
+  if (workingCfModel && list.indexOf(workingCfModel) < 0) list.push(workingCfModel);
+  DEFAULT_CF_MODELS.forEach(function (m) { if (list.indexOf(m) < 0) list.push(m); });
+  return list;
+}
+// Welche KI beantwortet die Anfragen?
+//   „cloudflare“ = Gratis-KI von Cloudflare (Binding „AI“) – hat Vorrang, sobald das Binding da ist
+//   „openai“     = OpenAI (Secret OPENAI_API_KEY, kostenpflichtig)
+//   „none“       = noch keine KI verbunden
+// Mit der Variable KI_ANBIETER („openai“ oder „cloudflare“) lässt sich der Weg fest vorgeben.
+function aiBound(env) { return !!(env && env.AI && typeof env.AI.run === "function"); }
+function providerOf(env) {
+  var want = str(env && env.KI_ANBIETER, 20).toLowerCase();
+  var hasAi = aiBound(env), hasKey = !!(env && env.OPENAI_API_KEY);
+  if (want === "openai") return hasKey ? "openai" : "none";
+  if (want === "cloudflare") return hasAi ? "cloudflare" : "none";
+  if (hasAi) return "cloudflare";
+  if (hasKey) return "openai";
+  return "none";
+}
+function chainFor(provider, env) { return provider === "cloudflare" ? cfModelChain(env) : modelChain(env); }
 
 /* ---------------------------------------------------------------- CORS & Antworten */
 
@@ -2656,9 +2722,15 @@ function sanitizeResult(parsed) {
 }
 function extractJson(content) {
   if (typeof content !== "string") return null;
-  try { return JSON.parse(content); } catch (e) { /* weiter */ }
-  var a = content.indexOf("{"), b = content.lastIndexOf("}");
-  if (a >= 0 && b > a) { try { return JSON.parse(content.slice(a, b + 1)); } catch (e2) { /* weiter */ } }
+  var s = content.replace(/<think>[\\s\\S]*?<\\/think>/gi, "").trim();          // „Denk“-Abschnitte mancher Modelle entfernen
+  try { return JSON.parse(s); } catch (e) { /* weiter */ }
+  s = s.replace(/^\`\`\`[a-zA-Z]*\\s*/, "").replace(/\\s*\`\`\`$/, "");              // Markdown-Zaun um das JSON entfernen
+  try { return JSON.parse(s); } catch (e1) { /* weiter */ }
+  var b = s.lastIndexOf("}"), a = s.indexOf("{"), tries = 0;                 // JSON mitten im Text suchen (auch nach einleitendem Text mit Klammern)
+  while (a >= 0 && b > a && tries < 20) {
+    try { return JSON.parse(s.slice(a, b + 1)); } catch (e2) { /* nächste Klammer probieren */ }
+    a = s.indexOf("{", a + 1); tries++;
+  }
   return null;
 }
 
@@ -2733,11 +2805,107 @@ async function askModel(env, system, userText) {
   }
   throw lastModelErr || new Error("Kein Modell verfügbar");
 }
+/* ---------------------------------------------------------------- Gratis-KI von Cloudflare (Workers AI) */
+
+// Fehler der Workers-AI-Anbindung kommen als Text mit vierstelligem Code, z. B. „3036: You have used up your daily free allocation …“.
+function cfCode(err) {
+  var m = /(?:^|[^0-9])(\\d{4})\\s*:/.exec(String((err && err.message) || ""));
+  return m ? +m[1] : 0;
+}
+function cfKind(err) {
+  var msg = String((err && err.message) || err || "");
+  var code = cfCode(err);
+  if (code === 3036 || /daily free allocation|used up your daily/i.test(msg)) return "limit";            // Tageslimit (10.000 Neurons) erreicht
+  if (code === 3040 || /capacity temporarily exceeded/i.test(msg)) return "busy";                        // Cloudflare gerade ausgelastet
+  if (code === 5035 || /requires a workers paid plan/i.test(msg)) return "paid_model";                   // Modell nur im bezahlten Plan
+  if ([5007, 3042, 5028, 5018, 3041].indexOf(code) >= 0 || /no such model|model name is invalid|was deprecated|not allowed to access this model/i.test(msg)) return "model";
+  if (code === 3006 || /request too large/i.test(msg)) return "too_large";
+  if (code === 3007 || code === 3008 || /timeout|timed out|aborted/i.test(msg)) return "timeout";
+  if (code === 3023 || /account blocked/i.test(msg)) return "blocked";
+  if (code === 5006 || /bad input|invalid input|additional propert|unexpected (property|field)|required propert/i.test(msg)) return "input";
+  return "other";
+}
+// Die Antwort kann je nach Modell im OpenAI-Format (choices[0].message.content) oder als „response“ kommen.
+function cfText(res) {
+  if (typeof res === "string") return { text: res, finish: "" };
+  if (!res || typeof res !== "object") return { text: "", finish: "" };
+  var ch = res.choices && res.choices[0];
+  if (ch) {
+    var c = (ch.message || {}).content;
+    if (Array.isArray(c)) c = c.map(function (p) { return typeof p === "string" ? p : (p && (p.text || p.content)) || ""; }).join("");
+    if (c && typeof c === "object") c = JSON.stringify(c);
+    return { text: typeof c === "string" ? c : "", finish: String(ch.finish_reason || "") };
+  }
+  var r = res.response !== undefined ? res.response : (res.result && res.result.response !== undefined ? res.result.response : res.output_text);
+  if (r && typeof r === "object") return { text: JSON.stringify(r), finish: "" };
+  return { text: typeof r === "string" ? r : "", finish: "" };
+}
+// Probiert die Gratis-Modelle der Reihe nach. Nicht unterstützte Zusatz-Parameter werden automatisch weggelassen.
+async function askCloudflare(env, system, userText) {
+  var models = cfModelChain(env);
+  var lastErr = null;
+  for (var mi = 0; mi < models.length; mi++) {
+    var model = models[mi];
+    var optional = { chat_template_kwargs: { enable_thinking: false } };   // kein langes „Nachdenken“ – spart das Gratis-Kontingent
+    var tokenParam = "max_completion_tokens";
+    var parseTries = 0, strict = false;
+    for (var attempt = 0; attempt < 6; attempt++) {
+      var input = {
+        messages: [{ role: "system", content: system }, { role: "user", content: userText + (strict ? "\\n\\n(Antworte ausschließlich mit dem JSON-Objekt, ohne Erklärung und ohne Markdown.)" : "") }],
+        temperature: 0.1
+      };
+      input[tokenParam] = 6000;
+      Object.keys(optional).forEach(function (k) { input[k] = optional[k]; });
+      var res;
+      try {
+        res = await env.AI.run(model, input);
+      } catch (err) {
+        if (!err || typeof err !== "object") err = new Error(String(err));   // auch Text-Fehler sicher behandeln (Module laufen im Strict-Mode)
+        var kind = cfKind(err);
+        err.provider = "cloudflare"; err.cfKind = kind;
+        if (kind === "paid_model" || kind === "model") { lastErr = err; break; }   // nächstes Modell
+        if (kind === "input") {
+          var emsg = String(err.message || "");
+          var hit = Object.keys(optional).filter(function (k) { return emsg.indexOf(k) >= 0; })[0];
+          if (hit) { delete optional[hit]; continue; }
+          if (tokenParam === "max_completion_tokens") { tokenParam = "max_tokens"; continue; }
+          if (Object.keys(optional).length) { optional = {}; continue; }
+        }
+        throw err;
+      }
+      var t = cfText(res);
+      var parsed = extractJson(t.text);
+      if (parsed) { workingCfModel = model; return { parsed: parsed, model: model }; }
+      if (t.finish === "length") { var tl = new Error("Antwort wurde abgeschnitten"); tl.code = "truncated"; throw tl; }
+      parseTries++;
+      if (parseTries >= 2) { var bad = new Error("Antwort war kein gültiges JSON"); bad.code = "bad_json"; throw bad; }
+      strict = true;
+    }
+  }
+  throw lastErr || Object.assign(new Error("Kein Modell verfügbar"), { provider: "cloudflare", cfKind: "model" });
+}
+function askAi(env, provider, system, userText) {
+  return provider === "cloudflare" ? askCloudflare(env, system, userText) : askModel(env, system, userText);
+}
+function friendlyCfError(err) {
+  var k = err.cfKind || cfKind(err);
+  var d = String((err && err.message) || "").slice(0, 200);
+  if (k === "limit") return { status: 502, code: "cf_limit", error: "Das Gratis-Kontingent von Cloudflare ist für heute aufgebraucht (10.000 „Neurons“ pro Tag). Morgen geht es automatisch weiter – oder du wechselst in der App unter Menü → KI-Kopplung auf OpenAI." };
+  if (k === "busy") return { status: 502, code: "cf_busy", error: "Die Cloudflare-KI ist gerade ausgelastet. Bitte in einer Minute noch einmal versuchen." };
+  if (k === "timeout") return { status: 502, code: "cf_busy", error: "Die Cloudflare-KI hat zu lange gebraucht. Bitte noch einmal versuchen (ggf. mit kürzerem Text)." };
+  if (k === "too_large") return { status: 502, code: "truncated", error: "Die Eingabe war zu umfangreich für eine Auswertung. Bitte in kleineren Teilen (z. B. wochenweise) auswerten." };
+  if (k === "blocked") return { status: 502, code: "cf_blocked", error: "Cloudflare hat die KI für dein Konto gesperrt. Bitte dein Cloudflare-Konto prüfen oder in der App auf OpenAI wechseln.", details: d };
+  if (k === "paid_model") return { status: 502, code: "cf_model", error: "Die Gratis-Modelle sind bei Cloudflare gerade nicht freigeschaltet (sie verlangen den bezahlten Workers-Plan). Bitte später noch einmal versuchen oder in der App auf OpenAI wechseln.", details: d };
+  if (k === "model") return { status: 502, code: "cf_model", error: "Kein passendes Gratis-Modell erreichbar. Trage im Worker die Variable CF_MODEL mit einem aktuellen Modell aus dem Cloudflare-Katalog ein (Workers AI → Models).", details: d };
+  return { status: 502, code: "cf_unavailable", error: "Die Cloudflare-KI ist gerade nicht erreichbar. Bitte später noch einmal versuchen.", details: d };
+}
+
 function friendlyError(err) {
   var msg = String((err && err.message) || err || "");
   var st = err && err.status;
   if (err && err.code === "truncated") return { status: 502, code: "truncated", error: "Die Eingabe war zu umfangreich für eine Auswertung. Bitte in kleineren Teilen (z. B. wochenweise) auswerten." };
   if (err && err.code === "bad_json") return { status: 502, code: "bad_json", error: "Die KI hat eine unlesbare Antwort geliefert. Bitte noch einmal auswerten." };
+  if (err && err.provider === "cloudflare") return friendlyCfError(err);
   if (st === 401) return { status: 502, code: "openai_auth", error: "OpenAI hat den API-Schlüssel abgelehnt. Prüfe im Worker das Secret OPENAI_API_KEY (Einstellungen → Variables and Secrets)." };
   if (st === 429 && /quota|billing|credit|insufficient/i.test(msg + " " + (err.code || ""))) return { status: 502, code: "openai_quota", error: "Bei OpenAI ist kein Guthaben (mehr) für die API vorhanden. Unter platform.openai.com → Billing Guthaben aufladen. Ein ChatGPT-Abo ist davon getrennt." };
   if (st === 429) return { status: 502, code: "openai_rate", error: "OpenAI ist gerade ausgelastet (Anfragelimit). Bitte in einer Minute erneut versuchen." };
@@ -2756,7 +2924,17 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors.headers });
     if (!cors.ok) return json({ error: "Diese Webadresse darf den KI-Dienst nicht nutzen. Prüfe die Variable ALLOWED_ORIGIN im Worker.", code: "origin" }, 403, cors);
 
-    var status = { ok: true, service: "stundennachweis-ki", version: WORKER_VERSION, keyConfigured: !!env.OPENAI_API_KEY, accessCodeRequired: !!accessCodeOf(env), model: modelChain(env)[0] };
+    var provider = providerOf(env);
+    var status = {
+      ok: true, service: "stundennachweis-ki", version: WORKER_VERSION,
+      provider: provider,                       // „cloudflare“ (Gratis-KI), „openai“ oder „none“
+      ready: provider !== "none",
+      aiBound: aiBound(env),                    // Binding „AI“ vorhanden?
+      openaiKey: !!env.OPENAI_API_KEY,          // Secret OPENAI_API_KEY vorhanden? (nie der Schlüssel selbst)
+      keyConfigured: provider !== "none",       // für ältere App-Versionen: „irgendeine KI ist verbunden“
+      accessCodeRequired: !!accessCodeOf(env),
+      model: provider === "none" ? "" : chainFor(provider, env)[0]
+    };
     if (request.method === "GET") return json(status, 200, cors);
     if (request.method !== "POST") return json({ error: "Methode nicht erlaubt", code: "method" }, 405, cors);
 
@@ -2774,7 +2952,10 @@ export default {
     var text = typeof body.text === "string" ? body.text.trim() : "";
     if (!text) return json({ error: "Kein Text übermittelt.", code: "no_text" }, 400, cors);
     if (text.length > MAX_TEXT) return json({ error: "Der Text ist zu lang (höchstens " + MAX_TEXT + " Zeichen). Bitte in Teilen auswerten.", code: "too_long" }, 413, cors);
-    if (!env.OPENAI_API_KEY) return json({ error: "Der Worker ist noch nicht fertig eingerichtet: Das Secret OPENAI_API_KEY fehlt.", code: "no_key" }, 500, cors);
+    if (provider === "none") {
+      if (str(env.KI_ANBIETER, 20).toLowerCase() === "openai") return json({ error: "Der Worker ist noch nicht fertig eingerichtet: Das Secret OPENAI_API_KEY fehlt.", code: "no_key" }, 500, cors);
+      return json({ error: "Im Worker ist noch keine KI eingeschaltet. Füge das Binding „AI“ (Workers AI, gratis) hinzu – oder das Secret OPENAI_API_KEY (OpenAI).", code: "no_ai" }, 500, cors);
+    }
 
     var today = isRealDate(body.today) ? body.today : viennaToday();
     var c = body.context && typeof body.context === "object" ? body.context : {};
@@ -2790,9 +2971,9 @@ export default {
     };
 
     try {
-      var r = await askModel(env, buildSystemPrompt(today, ctx), text);
+      var r = await askAi(env, provider, buildSystemPrompt(today, ctx), text);
       var result = sanitizeResult(r.parsed);
-      return json({ version: WORKER_VERSION, model: r.model, entries: result.entries, warnings: result.warnings }, 200, cors);
+      return json({ version: WORKER_VERSION, provider: provider, model: r.model, entries: result.entries, warnings: result.warnings }, 200, cors);
     } catch (err) {
       var f = friendlyError(err);
       return json({ error: f.error, code: f.code, details: f.details }, f.status, cors);
@@ -2804,15 +2985,24 @@ export default {
 main = "worker.js"
 compatibility_date = "2025-09-01"
 
+# GRATIS-KI von Cloudflare (Workers AI): Dieses Binding schaltet sie ein. Kein Schlüssel, kein Guthaben nötig.
+[ai]
+binding = "AI"
+
 [vars]
 # Adresse deiner App (nur Domain, ohne Pfad). Mehrere Adressen mit Komma trennen; "*" erlaubt jede Adresse.
 ALLOWED_ORIGIN = "https://sipe99.github.io"
-# Optional: ein bestimmtes OpenAI-Modell festlegen (sonst wird automatisch das passende aktuelle Modell genutzt)
+# Optional: Weg fest vorgeben ("cloudflare" = gratis, "openai" = kostenpflichtig). Ohne Angabe wählt der Worker selbst:
+# Ist das Binding "AI" da, läuft die Gratis-KI, sonst OpenAI (wenn ein Schlüssel hinterlegt ist).
+# KI_ANBIETER = "cloudflare"
+# Optional: ein bestimmtes Gratis-Modell bzw. OpenAI-Modell festlegen (sonst wird automatisch das passende aktuelle Modell genutzt)
+# CF_MODEL = "@cf/google/gemma-4-26b-a4b-it"
 # OPENAI_MODEL = "gpt-6-luna"
 
-# Geheimnisse stehen NIE im Code. Einmalig setzen:
+# Geheimnisse stehen NIE im Code. Nur falls du OpenAI statt der Gratis-KI nutzt, einmalig setzen:
 #   wrangler secret put OPENAI_API_KEY        (dein OpenAI-API-Schlüssel, sk-…)
-#   wrangler secret put ACCESS_CODE           (optional: eigener Zugangscode, schützt vor fremder Nutzung)
+# Optional in beiden Fällen:
+#   wrangler secret put ACCESS_CODE           (eigener Zugangscode, schützt vor fremder Nutzung)
 `;
   const I18N = {
     de: {
@@ -10835,13 +11025,13 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
   }
 
   /* ================= KI Einfüllen: Sprache/Text → KI → Vorschau → erst dann speichern =================
-     Ablauf: Mikrofon oder Text → eigener Worker (OpenAI, Schlüssel nur dort) → Vorschau mit ALLEN erkannten Werten (alles editierbar)
+     Ablauf: Mikrofon oder Text → eigener Worker (Gratis-KI von Cloudflare oder OpenAI, Schlüssel nur dort) → Vorschau mit ALLEN erkannten Werten (alles editierbar)
      → gespeichert wird ausschließlich mit „Einträge übernehmen“. Bestehende Tage werden nie ungefragt überschrieben (Standard: behalten).
      Datenformat der Einträge bleibt unverändert: { blocks:[{start,end,site?,category?}], category, site, note, photos, files, route, colleagues } */
   const AI_ACCESS_KEY = "zeiterfassung:ai-access-code";   // nur auf diesem Gerät (localStorage), nie in der Cloud-Datei
   const AI_MAX_TEXT = 12000;
   const AI_SHEET = {
-    stage:"input", text:"", error:null, items:[], warnings:[], notices:[], seq:0, undo:null, abort:null, model:"", result:null,
+    stage:"input", text:"", error:null, items:[], warnings:[], notices:[], seq:0, undo:null, abort:null, model:"", provider:"", result:null,
     voice:{ rec:null, want:false, base:"", committed:"", interim:"", idle:0, fatal:false, stopTimer:null }
   };
   let AI_CODE_MEM = "";   // Rückfall, falls der Browser den Speicher sperrt (gilt nur bis zum Neuladen)
@@ -11039,7 +11229,7 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
     else{ it.existing = null; it.conflict = null; }
   }
   function aiNormalizeResponse(data, text){
-    const out = { items:[], warnings:[], notices:[], model:(data && data.model) || "" };
+    const out = { items:[], warnings:[], notices:[], model:(data && data.model) || "", provider:(data && data.provider) || "" };
     let list = [], legacy = false;
     if(data && Array.isArray(data.entries)) list = data.entries;
     else if(data && Array.isArray(data.days)) list = data.days;
@@ -11426,11 +11616,18 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
       ${aiColsHtml(it)}
     </div>`;
   }
+  function aiViaLine(){
+    const p = AI_SHEET.provider === "cloudflare" ? "der Gratis-KI von Cloudflare" : AI_SHEET.provider === "openai" ? "OpenAI" : "";
+    if(!p) return "";
+    const m = aiShortModel(AI_SHEET.model);
+    return `<div class="ai-via">Ausgewertet mit ${p}${m ? " (" + escapeHtml(m) + ")" : ""}</div>`;
+  }
   function aiRenderPreview(){
     document.getElementById("ai-title").textContent = "Einträge prüfen";
     const items = AI_SHEET.items;
     document.getElementById("ai-body").innerHTML = `
       <div class="ai-sum"><b>${items.length} ${items.length === 1 ? "Tag" : "Tage"} erkannt.</b> Bitte prüfen – jeder Wert lässt sich ändern. <b>Es ist noch nichts gespeichert.</b></div>
+      ${aiViaLine()}
       ${AI_SHEET.notices.map(n=>`<div class="ai-msg warn">${escapeHtml(n)}</div>`).join("")}
       ${AI_SHEET.warnings.map(w=>`<div class="ai-msg warn">${escapeHtml(w)}</div>`).join("")}
       <datalist id="ai-sites-dl">${getOrderedSiteKeys().map(k=>`<option value="${escapeHtml(SITES[k].label)}"></option>`).join("")}</datalist>
@@ -11488,7 +11685,7 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
     if(e && e.aiHttp){
       const d = e.data, st = e.status;
       if(d && d.error){
-        const needsSettings = ["access_code", "no_key", "openai_auth", "openai_model", "origin"].includes(d.code);
+        const needsSettings = ["access_code", "no_key", "no_ai", "openai_auth", "openai_quota", "openai_model", "origin", "cf_model", "cf_blocked", "cf_limit"].includes(d.code);
         return { title:"KI-Dienst meldet einen Fehler", text:String(d.error), settings:needsSettings };
       }
       if(st === 404) return { title:"KI-Dienst nicht gefunden", text:"Unter der eingetragenen Worker-Adresse gibt es keinen KI-Dienst (Fehler 404). Prüfe die Adresse unter Einstellungen → KI-Kopplung.", settings:true };
@@ -11521,7 +11718,7 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
       if(!res.ok || !data || data.error) throw { aiHttp:true, status:res.status, data };
       if(AI_SHEET.stage !== "loading") return;                      // inzwischen abgebrochen/geschlossen
       const result = aiNormalizeResponse(data, text);
-      AI_SHEET.model = result.model;
+      AI_SHEET.model = result.model; AI_SHEET.provider = result.provider;
       AI_SHEET.items = result.items; AI_SHEET.warnings = result.warnings; AI_SHEET.notices = result.notices;
       if(!result.items.length){
         AI_SHEET.stage = "input";
@@ -13278,9 +13475,11 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
   }
 
   /* ================= KI-Einrichtungsassistent (Menü → KI-Kopplung → Einrichten / testen) =================
-     5 Schritte mit Direkt-Links. Der OpenAI-Schlüssel wird NIE in der App eingegeben oder gespeichert – er kommt nur bei Cloudflare als Secret in den Worker.
+     Zwei Wege mit Direkt-Links: GRATIS (Gratis-KI von Cloudflare, 5 Schritte) oder OPENAI (kostenpflichtig, 7 Schritte).
+     Ein OpenAI-Schlüssel wird NIE in der App eingegeben oder gespeichert – er kommt nur bei Cloudflare als Secret in den Worker.
      Der Zugangscode entsteht hier in der App (zufällig, nur auf diesem Gerät gespeichert) und wird beim Kopieren in den Worker-Code eingesetzt. */
   const AIW_STEP_KEY = "zeiterfassung:ai-wizard-step";
+  const AIW_FLOW_KEY = "zeiterfassung:ai-wizard-flow";
   const AIW_LINKS = {
     openai:     "https://platform.openai.com/",
     billing:    "https://platform.openai.com/settings/organization/billing/overview",
@@ -13288,21 +13487,15 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
     cloudflare: "https://dash.cloudflare.com/?to=/:account/workers-and-pages",
     cfSignup:   "https://dash.cloudflare.com/sign-up"
   };
-  const AIW_STEP_NAMES = ["OpenAI", "Cloudflare", "Code", "Schlüssel", "Adresse"];
-  const AIW_EXT_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg>';
-  const AIW = { view:"wizard", step:0, url:"", busy:false, copied:false, copyFailed:false, codeText:"", codeKb:0, lines:[], kind:"", old:false, model:"" };
-  const AIW_OLD_WORKER_TEXT = "Worker erreichbar, aber noch die alte Version (nur ein Tag, keine Kollegen). Bitte den neuen Worker-Code einfügen.";
-  // Was bei welchem Fehler zu tun ist (Text + Sprung zum passenden Schritt)
-  const AIW_FIX = {
-    not_worker:   { text:"Unter dieser Adresse antwortet noch nicht der KI-Worker. Meist fehlt der Code aus Schritt 3 oder „Deploy“ wurde nicht gedrückt.", step:2, btn:"Zu Schritt 3: Code einfügen" },
-    no_key:       { text:"Dem Worker fehlt noch der OpenAI-Schlüssel.", step:3, btn:"Zu Schritt 4: Schlüssel eintragen" },
-    need_code:    { text:"Der Worker verlangt einen Zugangscode, in dieser App ist aber keiner gespeichert. Füge den Worker-Code aus Schritt 3 neu ein, dann gilt der Code dieser App.", step:2, btn:"Zu Schritt 3: Code neu einfügen" },
-    access_code:  { text:"Der Zugangscode im Worker passt nicht zu dieser App – im Worker steckt noch ein älterer Code. Kopiere den Worker-Code neu und füge ihn bei Cloudflare ein.", step:2, btn:"Zu Schritt 3: Code neu einfügen" },
-    openai_auth:  { text:"OpenAI hat den Schlüssel abgelehnt. Erstelle einen neuen Schlüssel und trage ihn im Worker ein (Name OPENAI_API_KEY, Typ Secret).", step:3, btn:"Zu Schritt 4: Schlüssel eintragen" },
-    openai_quota: { text:"Bei OpenAI ist kein Guthaben vorhanden. Lade Guthaben auf, danach noch einmal testen.", step:0, btn:"Zu Schritt 1: Guthaben aufladen" },
-    origin:       { text:"Der Worker erlaubt die Adresse dieser App nicht. Kopiere den Worker-Code neu und füge ihn bei Cloudflare ein, dann stimmt die Adresse.", step:2, btn:"Zu Schritt 3: Code neu einfügen" },
-    network:      { text:"Keine Verbindung zum Worker. Prüfe die Adresse (https://… endet auf workers.dev). Gerade erst „Deploy“ gedrückt? Dann eine halbe Minute warten und noch einmal testen. Läuft die App unter einer anderen Adresse als github.io, den Code in Schritt 3 neu kopieren und einfügen.", step:null }
+  // Die Schritte jedes Weges. Der Inhalt jedes Schritts steht in aiwStepHtml (nach Schlüssel).
+  const AIW_FLOWS = {
+    free:   { name:"Gratis-KI von Cloudflare", tag:"Gratis", steps:["cfaccount", "worker", "code", "binding", "url"] },
+    openai: { name:"OpenAI (kostenpflichtig)", tag:"OpenAI", steps:["openai", "cfaccount", "worker", "code", "key", "secret", "url"] }
   };
+  const AIW_STEP_NAMES = { openai:"OpenAI-Konto", cfaccount:"Cloudflare-Konto", worker:"Worker anlegen", code:"Code einfügen", binding:"Gratis-KI einschalten", key:"Schlüssel erstellen und sichern", secret:"Schlüssel bei Cloudflare eintragen", url:"Adresse einfügen" };
+  const AIW_EXT_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg>';
+  const AIW = { view:"choose", flow:"free", flowKnown:false, step:0, url:"", busy:false, copied:false, copyFailed:false, codeText:"", codeKb:0, lines:[], kind:"", old:false, model:"", provider:"", info:null, infoUrl:"", infoBusy:false };
+  const AIW_OLD_WORKER_TEXT = "Worker erreichbar, aber noch die alte Version (nur ein Tag, keine Kollegen). Bitte den neuen Worker-Code einfügen.";
 
   /* ---------- Zugangscode, Worker-Code, Adresse ---------- */
   function aiNewAccessCode(){
@@ -13373,41 +13566,70 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
     return /\bsk-(?:proj-|svcacct-|admin-)?[A-Za-z0-9_-]{20,}/.test(s) || /github_pat_[A-Za-z0-9_]{20,}|\bgh[pousr]_[A-Za-z0-9]{20,}/.test(s);
   }
 
-  /* ---------- Verbindung testen: Worker erreichbar → Schlüssel da → KI antwortet ---------- */
-  async function aiRunConnectionTest(url, onLines){
+  /* ---------- Verbindung testen: Worker erreichbar → KI eingeschaltet → KI antwortet ---------- */
+  function aiShortModel(m){ return String(m || "").replace(/^@cf\/[^/]+\//, ""); }
+  function aiProviderName(p){ return p === "cloudflare" ? "Gratis-KI von Cloudflare" : p === "openai" ? "OpenAI" : ""; }
+  // flow: "free" | "openai" | undefined (unbekannt, z. B. beim manuellen Test) – bestimmt nur, welche Hinweise bei Fehlern erscheinen
+  async function aiRunConnectionTest(url, onLines, flow){
     const lines = ["Teste Verbindung …"];
     const show = ()=>{ if(onLines) onLines(lines.slice()); };
-    const result = (ok, kind, extra)=>Object.assign({ ok, kind, lines:lines.slice(), old:false, model:"" }, extra || {});
+    const result = (ok, kind, extra)=>Object.assign({ ok, kind, lines:lines.slice(), old:false, model:"", provider:"", version:0 }, extra || {});
     show();
     try{
-      // 1) Ist der Worker erreichbar? (Version 2 meldet seinen Zustand, ohne OpenAI aufzurufen)
-      let v2 = false, info = null, getFailed = false;
-      try{ const r1 = await fetch(url, { method:"GET" }); info = await r1.json(); }catch(e){ info = null; getFailed = true; }
-      if(info && info.service === "stundennachweis-ki"){
-        v2 = true;
+      // 1) Ist der Worker erreichbar? Ab Version 2 meldet er seinen Zustand, ohne die KI zu belasten.
+      const r1 = await fetch(url, { method:"GET" });                  // Netzfehler → unten „Keine Verbindung“
+      let info = null, getFailed = false;
+      try{ info = await r1.json(); }catch(e){ info = null; getFailed = true; }
+      const v2 = !!(info && info.service === "stundennachweis-ki");
+      const ver = v2 ? (parseInt(info.version, 10) || 2) : 0;
+      const prov = !v2 ? "" : String(info.provider || (info.keyConfigured ? "openai" : "none"));    // Version 2 kennt nur OpenAI
+      if(v2){
         lines[0] = `<span class="ok">✓ Worker erreichbar</span> (Version ${escapeHtml(String(info.version))})`;
-        if(!info.keyConfigured){ lines.push(`<span class="bad">✗ Im Worker fehlt das Secret OPENAI_API_KEY.</span>`); show(); return result(false, "no_key"); }
-        if(info.accessCodeRequired && !aiAccessCode()){ lines.push(`<span class="bad">✗ Der Worker verlangt einen Zugangscode</span> – trage ihn unter „Alle Einstellungen (manuell)“ ein.`); show(); return result(false, "need_code"); }
+        if(flow === "free" && ver < 3){
+          lines.push(`<span class="bad">✗ Dieser Worker hat noch den alten Code ohne Gratis-KI.</span>`); show();
+          return result(false, "old_worker", { version:ver });
+        }
+        if(prov === "none"){
+          lines.push(flow === "free" ? `<span class="bad">✗ Die Gratis-KI ist im Worker noch nicht eingeschaltet</span> (Binding „AI“ fehlt).`
+            : flow === "openai" ? `<span class="bad">✗ Im Worker fehlt das Secret OPENAI_API_KEY.</span>`
+            : `<span class="bad">✗ Im Worker ist noch keine KI eingeschaltet</span> (weder Binding „AI“ noch Secret OPENAI_API_KEY).`);
+          show();
+          return result(false, flow === "openai" ? "no_key" : "no_ai", { version:ver, provider:prov });
+        }
+        if(flow === "free" && prov === "openai"){
+          const forced = !!info.aiBound;
+          lines.push(forced ? `<span class="bad">✗ Der Worker ist fest auf OpenAI gestellt</span> (Variable KI_ANBIETER).`
+            : `<span class="bad">✗ Die Gratis-KI ist noch nicht eingeschaltet</span> – der Worker würde OpenAI verwenden.`);
+          show();
+          return result(false, forced ? "forced_openai" : "no_binding", { version:ver, provider:prov });
+        }
+        if(info.accessCodeRequired && !aiAccessCode()){ lines.push(`<span class="bad">✗ Der Worker verlangt einen Zugangscode</span> – trage ihn unter „Alle Einstellungen (manuell)“ ein.`); show(); return result(false, "need_code", { version:ver, provider:prov }); }
+      }else if(flow === "free"){
+        lines[0] = "Unter dieser Adresse antwortet kein (neuer) KI-Worker.";
+        lines.push(`<span class="bad">✗ Für die Gratis-KI braucht der Worker den neuen Code.</span>`); show();
+        return result(false, "not_worker");
       }
       show();
-      // 2) Echte Probe-Auswertung: prüft Schlüssel, Guthaben und Modell (kostet einen Bruchteil eines Cents)
-      lines.push("Prüfe die Anbindung an OpenAI …"); show();
+      // 2) Echte Probe-Auswertung: prüft, ob die KI wirklich antwortet (Schlüssel, Guthaben bzw. Gratis-Kontingent, Modell)
+      lines.push(prov === "cloudflare" ? "Prüfe die Gratis-KI von Cloudflare …" : prov === "openai" ? "Prüfe die Anbindung an OpenAI …" : "Prüfe die Anbindung an die KI …"); show();
       const headers = { "Content-Type":"application/json" };
       if(v2 && aiAccessCode()) headers["X-Access-Code"] = aiAccessCode();
       const r2 = await fetch(url, { method:"POST", headers, body:JSON.stringify({ text:"Testverbindung: heute von sieben bis zwölf Uhr gearbeitet", today:todayStr(), context:aiBuildContext(), v:2 }) });
       const j2 = await r2.json().catch(()=>null);
       if(r2.ok && j2 && !j2.error){
         if(!v2) lines[0] = AIW_OLD_WORKER_TEXT;
-        lines[lines.length - 1] = `<span class="ok">✓ KI antwortet</span>${j2.model ? " (Modell: " + escapeHtml(String(j2.model)) + ")" : ""}`;
+        const p = String(j2.provider || prov || "openai");
+        lines[lines.length - 1] = `<span class="ok">✓ KI antwortet</span> (${escapeHtml(aiProviderName(p) || "KI")}${j2.model ? ", Modell " + escapeHtml(aiShortModel(j2.model)) : ""})`;
         show();
-        return result(true, "ok", { old:!v2, model:j2.model ? String(j2.model) : "" });
+        return result(true, "ok", { old:!v2, model:j2.model ? String(j2.model) : "", provider:p, version:ver });
       }
       if(!v2) lines[0] = getFailed ? "Worker antwortet nicht wie erwartet." : "Unter dieser Adresse antwortet kein (neuer) KI-Worker.";
       lines[lines.length - 1] = `<span class="bad">✗ ${escapeHtml((j2 && j2.error) ? String(j2.error) : "Fehler " + r2.status)}</span>`;
       show();
       const c = j2 && j2.code;
-      const kind = !j2 ? "not_worker" : c === "access_code" ? "access_code" : c === "openai_auth" ? "openai_auth" : c === "openai_quota" ? "openai_quota" : c === "no_key" ? "no_key" : c === "origin" ? "origin" : "other";
-      return result(false, kind);
+      const known = ["access_code", "openai_auth", "openai_quota", "openai_model", "no_key", "no_ai", "origin", "cf_limit", "cf_busy", "cf_model", "cf_blocked", "cf_unavailable"];
+      const kind = !j2 ? "not_worker" : known.indexOf(c) >= 0 ? c : "other";
+      return result(false, kind, { version:ver, provider:prov });
     }catch(e){
       lines.length = 0;
       lines.push(`<span class="bad">✗ Keine Verbindung.</span> Adresse prüfen. Stimmt sie, erlaubt der Worker diese App-Adresse nicht (Variable ALLOWED_ORIGIN im Worker).${escapeHtml(aiLocalFileHint())}`);
@@ -13417,91 +13639,221 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
   }
 
   /* ---------- Assistent: Zustand und Darstellung ---------- */
-  function aiwSavedStep(){ try{ const n = parseInt(localStorage.getItem(AIW_STEP_KEY), 10); return n >= 0 && n <= 4 ? n : 0; }catch(e){ return 0; } }
-  function aiwSaveStep(){ try{ localStorage.setItem(AIW_STEP_KEY, String(AIW.step)); }catch(e){} }
+  function aiwFlowDef(){ return AIW_FLOWS[AIW.flow] || AIW_FLOWS.free; }
+  function aiwSavedFlow(){ try{ const f = localStorage.getItem(AIW_FLOW_KEY); return AIW_FLOWS[f] ? f : ""; }catch(e){ return ""; } }
+  function aiwSavedStep(flow){ try{ const n = parseInt(localStorage.getItem(AIW_STEP_KEY), 10); const max = AIW_FLOWS[flow] ? AIW_FLOWS[flow].steps.length - 1 : 0; return n >= 0 && n <= max ? n : 0; }catch(e){ return 0; } }
+  function aiwSaveStep(){ try{ if(AIW.flowKnown){ localStorage.setItem(AIW_FLOW_KEY, AIW.flow); localStorage.setItem(AIW_STEP_KEY, String(AIW.step)); } }catch(e){} }
+  // Welcher Weg gilt gerade? Gewählt bzw. gespeichert – sonst aus dem Zustand des Workers abgeleitet (leer = unbekannt)
+  function aiwEffFlow(){
+    if(AIW.flowKnown) return AIW.flow;
+    const p = (AIW.info && AIW.info.provider) || AIW.provider;       // AIW.provider = KI laut letztem Test (bleibt, auch wenn die Abfrage neu geladen wird)
+    return p === "openai" ? "openai" : p === "cloudflare" ? "free" : "";
+  }
+  function aiwStepIndex(key){ const n = aiwFlowDef().steps.indexOf(key); return n < 0 ? aiwFlowDef().steps.length - 1 : n; }
   function aiwLink(href, label, secondary){
     return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="${secondary ? "secondary-btn" : "primary-btn"} aiw-link">${escapeHtml(label)}${AIW_EXT_ICON}</a>`;
   }
-  function aiwHead(i, title){ return `<div class="aiw-kicker">Schritt ${i + 1} von 5</div><h3 class="aiw-title">${title}</h3>`; }
+  function aiwHead(i, title){ const fl = aiwFlowDef(); return `<div class="aiw-kicker">${fl.tag} · Schritt ${i + 1} von ${fl.steps.length}</div><h3 class="aiw-title">${title}</h3>`; }
   function aiwNav(i, nextLabel){
     return `<div class="aiw-nav">${i > 0 ? `<button type="button" class="secondary-btn" data-aiw="back">‹ Zurück</button>` : ""}${nextLabel === null ? "" : `<button type="button" class="primary-btn" data-aiw="next">${nextLabel || "Erledigt – weiter"}</button>`}</div>`;
   }
+  // Was bei welchem Fehler zu tun ist (Text + Sprung zum passenden Schritt des gewählten Weges, ggf. Wechsel des Weges)
+  function aiwFix(kind){
+    const fl = aiwEffFlow();
+    const go = (key, label)=>{ const n = fl ? AIW_FLOWS[fl].steps.indexOf(key) : -1; return n < 0 ? {} : { step:n, btn:"Zu Schritt " + (n + 1) + ": " + label }; };
+    if(fl === "free" && /^openai_/.test(kind)) kind = "no_binding";
+    switch(kind){
+      case "not_worker": return Object.assign({ text:"Unter dieser Adresse antwortet noch nicht der (neue) KI-Worker. Meist fehlt der Code oder „Deploy“ wurde nicht gedrückt." }, go("code", "Code einfügen"));
+      case "old_worker": return Object.assign({ text:"Dein Worker hat noch den alten Code ohne Gratis-KI. Kopiere den neuen Worker-Code und füge ihn bei Cloudflare ein (alles ersetzen, dann „Deploy“)." }, go("code", "Code neu einfügen"));
+      case "no_binding": return Object.assign({ text:"Die Gratis-KI ist noch nicht eingeschaltet: Im Worker fehlt das Binding „AI“ (oder „Deploy“ wurde danach nicht gedrückt). Solange es fehlt, würde dein Worker OpenAI verwenden." }, go("binding", "Gratis-KI einschalten"));
+      case "forced_openai": return { text:"Im Worker steht die Variable KI_ANBIETER auf „openai“. Lösche sie (Settings → Variables and Secrets) und tippe „Deploy“ – dann läuft die Gratis-KI." };
+      case "no_ai":
+        return fl === "free"
+          ? Object.assign({ text:"Die Gratis-KI ist noch nicht eingeschaltet: Im Worker fehlt das Binding „AI“ (oder „Deploy“ wurde danach nicht gedrückt)." }, go("binding", "Gratis-KI einschalten"))
+          : { text:"Im Worker ist noch keine KI eingeschaltet. Schalte entweder die Gratis-KI ein (Binding „AI“) oder trage den OpenAI-Schlüssel ein (Secret OPENAI_API_KEY)." };
+      case "no_key": return Object.assign({ text:"Dem Worker fehlt noch der OpenAI-Schlüssel (Secret OPENAI_API_KEY)." }, go("secret", "Schlüssel eintragen"));
+      case "need_code": return Object.assign({ text:"Der Worker verlangt einen Zugangscode, in dieser App ist aber keiner gespeichert. Füge den Worker-Code neu ein, dann gilt der Code dieser App." }, go("code", "Code neu einfügen"));
+      case "access_code": return Object.assign({ text:"Der Zugangscode im Worker passt nicht zu dieser App – im Worker steckt noch ein älterer Code. Kopiere den Worker-Code neu und füge ihn bei Cloudflare ein." }, go("code", "Code neu einfügen"));
+      case "origin": return Object.assign({ text:"Der Worker erlaubt die Adresse dieser App nicht. Kopiere den Worker-Code neu und füge ihn bei Cloudflare ein, dann stimmt die Adresse." }, go("code", "Code neu einfügen"));
+      case "openai_auth": return Object.assign({ text:"OpenAI hat den Schlüssel abgelehnt. Häufige Ursachen: Er wurde unvollständig oder als Sternchen eingefügt, oder „Deploy“ fehlte. Erstelle einen neuen Schlüssel, kopiere ihn sofort und ersetze ihn im Worker. Oder nutze stattdessen die Gratis-KI.", alt:{ flow:"free", btn:"Stattdessen die Gratis-KI nutzen" } }, go("key", "Neuen Schlüssel erstellen"));
+      case "openai_quota": return Object.assign({ text:"Bei OpenAI ist kein Guthaben vorhanden. Lade Guthaben auf und teste noch einmal – oder nutze stattdessen die Gratis-KI.", alt:{ flow:"free", btn:"Stattdessen die Gratis-KI nutzen" } }, go("openai", "Guthaben aufladen"));
+      case "openai_model": return { text:"Kein passendes OpenAI-Modell erreichbar. Trage im Worker die Variable OPENAI_MODEL mit einem aktuellen Modellnamen ein (siehe platform.openai.com/docs/models)." };
+      case "cf_limit": return { text:"Das Gratis-Kontingent von Cloudflare ist für heute aufgebraucht. Es füllt sich jeden Tag neu (um 0 Uhr UTC, bei uns nachts) – morgen geht es automatisch weiter.", alt:{ flow:"openai", btn:"Stattdessen OpenAI einrichten" } };
+      case "cf_busy": return { text:"Die Cloudflare-KI ist gerade ausgelastet. Warte eine Minute und teste noch einmal." };
+      case "cf_model": return { text:"Cloudflare hat gerade keines der Gratis-Modelle freigegeben. Teste später noch einmal – oder nutze OpenAI.", alt:{ flow:"openai", btn:"Stattdessen OpenAI einrichten" } };
+      case "cf_blocked": return { text:"Cloudflare hat die KI für dein Konto gesperrt. Prüfe dein Cloudflare-Konto – oder nutze OpenAI.", alt:{ flow:"openai", btn:"Stattdessen OpenAI einrichten" } };
+      case "cf_unavailable": return { text:"Die Cloudflare-KI ist gerade nicht erreichbar. Teste später noch einmal." };
+      case "network": return { text:"Keine Verbindung zum Worker. Prüfe die Adresse (https://… endet auf workers.dev). Gerade erst „Deploy“ gedrückt? Dann eine halbe Minute warten und noch einmal testen. Läuft die App unter einer anderen Adresse als github.io, den Worker-Code neu kopieren und einfügen." };
+      default: return null;
+    }
+  }
   function aiwStatusBlock(){
-    const f = AIW_FIX[AIW.kind];
-    const fix = f ? `<div class="aiw-warn">${f.text}${f.step != null ? `<br><button type="button" class="ai-link" data-aiw="goto" data-n="${f.step}">${f.btn}</button>` : ""}</div>` : "";
+    const f = AIW.kind ? aiwFix(AIW.kind) : null;
+    const fix = f && f.text ? `<div class="aiw-warn">${f.text}${f.step != null ? `<br><button type="button" class="ai-link" data-aiw="goto" data-n="${f.step}">${f.btn}</button>` : ""}${f.alt ? `<br><button type="button" class="ai-link" data-aiw="switch" data-flow="${f.alt.flow}">${f.alt.btn}</button>` : ""}</div>` : "";
     return `<div class="ki-status aiw-status" id="aiw-status" aria-live="polite">${AIW.lines.join("<br>")}</div><div id="aiw-fix">${fix}</div>`;
   }
-  function aiwStepHtml(i){
-    switch(i){
-      case 0: return `${aiwHead(0, "OpenAI-Konto mit Guthaben")}
-        <p class="aiw-text">Die KI rechnet über OpenAI ab. Ein <b>ChatGPT-Abo enthält keinen API-Zugang</b> – du brauchst ein eigenes OpenAI-Konto mit etwas Guthaben. Du lädst ein kleines Guthaben auf – abgerechnet wird nur, was die KI tatsächlich nutzt.</p>
+  // Hinweis, wenn schon ein Worker eingetragen ist (z. B. beim Wechsel des Weges): Schritte, die nicht mehr nötig sind
+  function aiwExistingNote(key){
+    if(!aiConfigured() || AIW.view !== "wizard") return "";
+    let host = String(APP_SETTINGS.aiWorkerUrl || "");
+    try{ host = new URL(host).host; }catch(e){}
+    if(key === "cfaccount" || key === "worker") return `<p class="aiw-tip"><b>Schon erledigt?</b> Dein Worker ${escapeHtml(host)} besteht bereits – dann tippe gleich auf „Erledigt – weiter“.</p>`;
+    if(key === "code") return `<p class="aiw-tip"><b>Dein Worker ${escapeHtml(host)} besteht schon.</b> Ersetze hier nur seinen bisherigen Code durch den neuen.</p>`;
+    return "";
+  }
+  function aiwStepHtml(key, i){
+    switch(key){
+      case "openai": return `${aiwHead(i, "OpenAI-Konto mit Guthaben")}
+        <p class="aiw-text">Beim OpenAI-Weg rechnet die KI über dein OpenAI-Konto ab. Ein <b>ChatGPT-Abo enthält keinen API-Zugang</b> – du brauchst ein eigenes OpenAI-Konto mit Guthaben. Abgerechnet wird nur, was die KI tatsächlich nutzt.</p>
         ${aiwLink(AIW_LINKS.openai, "OpenAI öffnen")}
         ${aiwLink(AIW_LINKS.billing, "Guthaben aufladen", true)}
-        <p class="aiw-tip">Dort anmelden oder registrieren und auf der Guthaben-Seite einen kleinen Betrag aufladen. Schon ein Konto mit Guthaben? Dann gleich weiter.</p>
-        ${aiwNav(0)}`;
-      case 1: return `${aiwHead(1, "Worker bei Cloudflare anlegen")}
-        <p class="aiw-text">Der Worker ist dein kleiner, privater KI-Vermittler. Cloudflare ist dafür kostenlos.</p>
+        <ol class="aiw-list">
+          <li>Bei OpenAI <b>anmelden</b> oder neu registrieren</li>
+          <li>Auf der Guthaben-Seite (<b>Billing</b>) <b>Guthaben aufladen</b> – meist ab 5 US-Dollar</li>
+        </ol>
+        <p class="aiw-tip">Gekauftes Guthaben läuft laut OpenAI nach einem Jahr ab. Schon ein Konto mit Guthaben? Dann gleich weiter.</p>
+        <p class="aiw-tip">Lieber nichts bezahlen? <button type="button" class="ai-link" data-aiw="switch" data-flow="free">Zur Gratis-KI wechseln</button></p>
+        ${aiwNav(i)}`;
+      case "cfaccount": return `${aiwHead(i, "Cloudflare-Konto")}
+        <p class="aiw-text">Bei Cloudflare läuft dein kleiner, privater KI-Vermittler, der „Worker“. Der <b>kostenlose Tarif genügt</b>.</p>
         ${aiwLink(AIW_LINKS.cloudflare, "Cloudflare öffnen")}
         ${aiwLink(AIW_LINKS.cfSignup, "Noch kein Konto? Kostenlos registrieren", true)}
+        <ol class="aiw-list">
+          <li>Mit E-Mail-Adresse und Passwort <b>registrieren</b> – oder anmelden, falls du schon ein Konto hast</li>
+          <li>In der <b>Bestätigungs-E-Mail</b> den Link antippen</li>
+          <li>Danach siehst du das Cloudflare-Dashboard – dann hierher zurück</li>
+        </ol>
+        <p class="aiw-tip">Du hast schon ein Konto? Dann melde dich an und tippe gleich auf „Erledigt – weiter“.</p>
+        ${aiwExistingNote(key)}
+        ${aiwNav(i)}`;
+      case "worker": return `${aiwHead(i, "Worker anlegen")}
+        <p class="aiw-text">Jetzt legst du den Worker an – einmalig und ohne Programmieren.</p>
+        ${aiwLink(AIW_LINKS.cloudflare, "Workers & Pages öffnen")}
         <ol class="aiw-list">
           <li><b>Create application</b> antippen (heißt manchmal nur <b>Create</b>)</li>
           <li>Bei <b>Start with Hello World!</b> auf <b>Get started</b>, dann <b>Deploy</b> – der Name ist egal</li>
           <li>Danach <b>Continue to project</b> antippen</li>
         </ol>
         <p class="aiw-tip">Fragt Cloudflare nach einem Namen für deine workers.dev-Adresse, trage einfach irgendeinen ein.</p>
-        ${aiwNav(1)}`;
-      case 2: {
+        ${aiwExistingNote(key)}
+        ${aiwNav(i)}`;
+      case "code": {
         const done = AIW.copied ? `<div class="aiw-copied">✓ Code kopiert (${AIW.codeKb} KB) – jetzt bei Cloudflare einfügen</div>` : "";
         const fb = AIW.copyFailed ? `<div class="aiw-warn">Der Browser hat das Kopieren blockiert. Tippe in das Feld, wähle <b>Alles auswählen</b> und dann <b>Kopieren</b>.</div><textarea id="aiw-code-fallback" class="aiw-fallback" readonly spellcheck="false">${escapeHtml(AIW.codeText)}</textarea>` : "";
-        return `${aiwHead(2, "Code einfügen")}
+        return `${aiwHead(i, "Code einfügen")}
         <p class="aiw-text">Jetzt bekommt dein Worker seinen Code. Er enthält schon deinen persönlichen <b>Zugangscode</b> – du musst nichts tippen.</p>
         <button type="button" class="primary-btn aiw-big" data-aiw="copy-code">${AIW.copied ? "Code noch einmal kopieren" : "Worker-Code kopieren"}</button>
         ${done}${fb}
         <ol class="aiw-list">
-          <li>Bei Cloudflare oben auf <b>Edit code</b> tippen</li>
-          <li>In den Editor tippen, alles auswählen und löschen – der Beispielcode muss weg</li>
-          <li>Den kopierten Code einfügen und oben rechts auf <b>Deploy</b> tippen</li>
+          <li>Bei Cloudflare im Worker oben auf <b>Edit code</b> tippen</li>
+          <li>In den Editor tippen, alles auswählen und löschen – der bisherige Code muss weg</li>
+          <li>Den kopierten Code einfügen und oben rechts auf <b>Deploy</b> tippen – erst dann gilt er</li>
         </ol>
         <p class="aiw-tip">Lässt sich der Editor am Handy schlecht bedienen, hilft meist die Desktop-Ansicht (Safari: <b>Aa</b> → <b>Desktop-Website anfordern</b>).</p>
-        ${aiwNav(2)}`;
+        ${aiwExistingNote(key)}
+        ${aiwNav(i)}`;
       }
-      case 3: return `${aiwHead(3, "OpenAI-Schlüssel eintragen")}
-        <p class="aiw-text">Der Schlüssel ist das Passwort für die KI bei OpenAI. Du fügst ihn <b>nur bei Cloudflare</b> ein – nirgends sonst.</p>
+      case "binding": return `${aiwHead(i, "Gratis-KI einschalten")}
+        <p class="aiw-text">Jetzt verbindest du deinen Worker mit der Gratis-KI von Cloudflare („Workers AI“). Dafür brauchst du <b>keinen Schlüssel und kein Guthaben</b>.</p>
+        ${aiwLink(AIW_LINKS.cloudflare, "Cloudflare öffnen")}
+        <ol class="aiw-list">
+          <li>Öffne deinen Worker (<b>Workers &amp; Pages</b> → dein Worker)</li>
+          <li>Tippe auf <b>Bindings</b> (auch zu finden unter <b>Settings</b> → <b>Bindings</b>) und dann auf <b>Add binding</b></li>
+          <li>Wähle <b>Workers AI</b></li>
+          <li>Bei <b>Variable name</b> genau <span class="aiw-code">AI</span> eintragen (Großbuchstaben)</li>
+          <li>Bestätigen – und falls Cloudflare danach <b>Deploy</b> anzeigt, auch das antippen</li>
+        </ol>
+        <div class="aiw-warn"><b>Der Name muss genau AI heißen.</b> Sonst findet der Worker die Gratis-KI nicht.</div>
+        <p class="aiw-tip">Die Beschriftungen bei Cloudflare ändern sich manchmal leicht – such nach „AI“ bzw. „Workers AI“. Gratis heißt: Cloudflare erlaubt täglich 10.000 „Neurons“, nach Rechnung grob 100 bis 300 Auswertungen pro Tag. Ist das Tageskontingent aufgebraucht, pausiert die KI bis zum nächsten Tag – solange du beim kostenlosen Tarif bleibst, kostet das nichts.</p>
+        ${aiwExistingNote(key)}
+        ${aiwNav(i)}`;
+      case "key": return `${aiwHead(i, "Schlüssel erstellen und sichern")}
+        <p class="aiw-text">Der <b>API-Schlüssel</b> ist das Passwort, mit dem dein Worker die KI bei OpenAI nutzen darf. Wichtig: <b>OpenAI zeigt ihn nur ein einziges Mal an.</b></p>
         ${aiwLink(AIW_LINKS.keys, "OpenAI-Schlüssel erstellen")}
         <ol class="aiw-list">
-          <li><b>Create new secret key</b> antippen, Name egal – Schlüssel kopieren (beginnt mit <span class="aiw-code">sk-</span>, wird nur einmal angezeigt)</li>
-          <li>Bei Cloudflare im Worker: <b>Settings</b> → <b>Variables and Secrets</b> → <b>Add</b></li>
-          <li>Typ <b>Secret</b>, Name <span class="aiw-code">OPENAI_API_KEY</span>, Wert: Schlüssel einfügen → <b>Deploy</b></li>
+          <li><b>Create new secret key</b> antippen, einen Namen vergeben (z. B. Stundennachweis) und bestätigen</li>
+          <li>Den Schlüssel (beginnt mit <span class="aiw-code">sk-</span>) <b>sofort kopieren</b> – später ist er nicht mehr abrufbar</li>
+          <li><b>Gleich sichern:</b> den Schlüssel zusätzlich in einem Passwort-Manager oder einer gesperrten Notiz ablegen</li>
+          <li>Erst danach das Fenster schließen und hier weiter</li>
         </ol>
-        <div class="aiw-warn">Schick den Schlüssel nie in einen Chat und füge ihn nicht in diese App ein.</div>
-        ${aiwNav(3)}`;
-      default: return `${aiwHead(4, "Adresse einfügen – fertig")}
-        <p class="aiw-text">Bei Cloudflare steht im Worker unter <b>Domains &amp; Routes</b> seine Adresse (sie endet auf <span class="aiw-code">workers.dev</span>). Kopiere sie und füge sie hier ein.</p>
+        <div class="aiw-warn"><b>Geheim halten:</b> Schick den Schlüssel nie in einen Chat oder an eine KI, nicht per WhatsApp oder E-Mail, trag ihn nicht in diese App ein und lade ihn nicht auf GitHub hoch. Wer ihn kennt, kann auf deine Kosten die KI nutzen.</div>
+        <p class="aiw-tip">Kopiere bis zum nächsten Schritt nichts anderes – die Zwischenablage merkt sich nur einen Eintrag. Schlüssel verloren? Kein Problem: bei OpenAI einen neuen erstellen, den alten löschen und den neuen im Worker ersetzen.</p>
+        ${aiwNav(i)}`;
+      case "secret": return `${aiwHead(i, "Schlüssel bei Cloudflare eintragen")}
+        <p class="aiw-text">Jetzt gibst du den Schlüssel deinem Worker – <b>nur dort</b>, als „Secret“ (geheimer Wert). Cloudflare zeigt ihn danach nie wieder im Klartext an.</p>
+        ${aiwLink(AIW_LINKS.cloudflare, "Cloudflare öffnen")}
+        <ol class="aiw-list">
+          <li>Öffne deinen Worker: <b>Settings</b> → <b>Variables and Secrets</b> → <b>Add</b></li>
+          <li>Typ <b>Secret</b> wählen, Name genau <span class="aiw-code">OPENAI_API_KEY</span> (Großbuchstaben)</li>
+          <li>Bei <b>Value</b> den ganzen Schlüssel einfügen (aus der Zwischenablage oder aus deinem Passwort-Manager) – ohne Leerzeichen davor oder danach</li>
+          <li><b>Deploy</b> antippen – erst danach kennt der Worker den Schlüssel</li>
+        </ol>
+        <div class="aiw-warn">Ersetzt du später einen alten Schlüssel: Gib den neuen bei <b>Value</b> komplett neu ein. Gespeicherte Secrets zeigt Cloudflare nur als Sternchen oder Punkte – das ist <b>kein</b> gültiger Schlüssel.</div>
+        <p class="aiw-tip">Ab jetzt steckt der Schlüssel nur noch bei Cloudflare (und in deinem Passwort-Manager). Kopiere danach etwas anderes, damit er nicht in der Zwischenablage bleibt.</p>
+        ${aiwNav(i)}`;
+      default: return `${aiwHead(i, "Adresse einfügen – fertig")}
+        <p class="aiw-text">Bei Cloudflare steht im Worker unter <b>Settings</b> → <b>Domains &amp; Routes</b> seine Adresse (sie endet auf <span class="aiw-code">workers.dev</span>). Kopiere sie und füge sie hier ein – danach prüft die App die Verbindung.</p>
         <button type="button" class="primary-btn aiw-big" data-aiw="paste-url"${AIW.busy ? " disabled" : ""}>Adresse aus Zwischenablage einfügen</button>
         <div class="aiw-sep">oder von Hand</div>
         <input type="text" id="aiw-url" class="ki-field" placeholder="https://….workers.dev" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url" />
         <button type="button" class="secondary-btn" data-aiw="test" style="margin-top:0;"${AIW.busy ? " disabled" : ""}>Verbindung testen</button>
         ${aiwStatusBlock()}
-        ${aiwNav(4, null)}`;
+        ${aiwNav(i, null)}`;
     }
   }
+  function aiwChooseHtml(){
+    return `<p class="aiw-intro"><b>KI Einfüllen</b> macht aus gesprochenem oder getipptem Text fertige Einträge – du prüfst alles in einer Vorschau, gespeichert wird erst mit „Einträge übernehmen“. Die Einrichtung ist <b>einmalig</b> und besteht fast nur aus Antippen.</p>
+      <section class="aiw-card aiw-choose">
+        <div class="aiw-kicker">Dein Weg</div>
+        <h3 class="aiw-title">Welche KI möchtest du nutzen?</h3>
+        <button type="button" class="aiw-choice rec" data-aiw="choose" data-flow="free">
+          <span class="aiw-choice-top"><b>Gratis-KI</b><i>Empfohlen</i></span>
+          <span class="aiw-choice-sub">Von Cloudflare – kostet nichts</span>
+          <span class="aiw-choice-list"><span>Kein Guthaben, kein Schlüssel</span><span>5 Schritte, etwa 10 Minuten</span><span>Tageslimit: grob 100 bis 300 Auswertungen</span></span>
+          <span class="aiw-choice-go">Gratis starten ›</span>
+        </button>
+        <button type="button" class="aiw-choice" data-aiw="choose" data-flow="openai">
+          <span class="aiw-choice-top"><b>OpenAI</b><i>Kostenpflichtig</i></span>
+          <span class="aiw-choice-sub">Oft treffsicherer bei langen Texten</span>
+          <span class="aiw-choice-list"><span>Eigenes OpenAI-Konto mit Guthaben</span><span>7 Schritte inkl. API-Schlüssel, etwa 15 Minuten</span><span>Du zahlst nur, was die KI nutzt</span></span>
+          <span class="aiw-choice-go">Mit OpenAI starten ›</span>
+        </button>
+        <p class="aiw-tip">Du kannst später jederzeit wechseln. Deine Einträge und Einstellungen bleiben dabei unverändert.</p>
+      </section>`;
+  }
   function aiwWizardHtml(){
-    const i = AIW.step;
-    const dots = AIW_STEP_NAMES.map((name, n)=>`<li class="${n < i ? "done" : ""}${n === i ? " cur" : ""}"><button type="button" class="aiw-dot" data-aiw="goto" data-n="${n}" aria-label="Schritt ${n + 1}: ${name}"${n === i ? ' aria-current="step"' : ""}>${n < i ? "✓" : n + 1}</button></li>`).join("");
-    const intro = i === 0 ? `<p class="aiw-intro"><b>KI Einfüllen</b> macht aus gesprochenem oder getipptem Text fertige Einträge – du prüfst alles in einer Vorschau, gespeichert wird erst mit „Einträge übernehmen“. Die Einrichtung ist <b>einmalig</b> (etwa 10 Minuten) und besteht fast nur aus Antippen. Dein OpenAI-Schlüssel bleibt dabei <b>geheim</b>: Er steht nur bei Cloudflare, nie in der App oder auf GitHub.</p>` : "";
-    return `${intro}<ol class="aiw-dots">${dots}</ol><section class="aiw-card">${aiwStepHtml(i)}</section>`;
+    const fl = aiwFlowDef(), i = AIW.step, n = fl.steps.length;
+    const dots = fl.steps.map((key, k)=>`<li class="${k < i ? "done" : ""}${k === i ? " cur" : ""}"><button type="button" class="aiw-dot" data-aiw="goto" data-n="${k}" aria-label="Schritt ${k + 1}: ${AIW_STEP_NAMES[key]}"${k === i ? ' aria-current="step"' : ""}>${k < i ? "✓" : k + 1}</button></li>`).join("");
+    const intro = i === 0 ? `<p class="aiw-intro">${AIW.flow === "openai"
+      ? `<b>OpenAI-Weg:</b> Du brauchst ein OpenAI-Konto mit Guthaben und einen API-Schlüssel. Der Schlüssel bleibt <b>geheim</b>: Er steht nur bei Cloudflare, nie in der App oder auf GitHub. Die Einrichtung ist einmalig (etwa 15 Minuten).`
+      : `<b>Gratis-Weg:</b> Du brauchst nur ein kostenloses Cloudflare-Konto – keinen Schlüssel und kein Guthaben. Die Einrichtung ist <b>einmalig</b> (etwa 10 Minuten) und besteht fast nur aus Antippen.`}
+      <button type="button" class="ai-link" data-aiw="to-choose">Anderen Weg wählen</button></p>` : "";
+    return `${intro}<ol class="aiw-dots n${n}">${dots}</ol><section class="aiw-card">${aiwStepHtml(fl.steps[i], i)}</section>`;
   }
   function aiwSuccessHtml(){
-    const warn = AIW.old ? `<div class="aiw-warn" style="text-align:left; margin:0 0 14px;">Dein Worker ist noch eine ältere Version (nur ein Tag pro Eingabe, keine Kollegen).<br><button type="button" class="ai-link" data-aiw="goto" data-n="2">Worker-Code neu einfügen (Schritt 3)</button></div>` : "";
+    const cf = AIW.provider === "cloudflare";
+    const via = cf ? "der Gratis-KI von Cloudflare" : "OpenAI";
+    const warn = AIW.old ? `<div class="aiw-warn" style="text-align:left; margin:0 0 14px;">Dein Worker ist noch eine ältere Version (nur ein Tag pro Eingabe, keine Kollegen).<br><button type="button" class="ai-link" data-aiw="start" data-flow="${AIW.flow}" data-key="code">Worker-Code neu einfügen</button></div>` : "";
+    const hint = AIW.flow === "openai" && cf
+      ? `<div class="aiw-warn" style="text-align:left; margin:0 0 14px;">Dein Worker nutzt die Gratis-KI, weil dort das Binding „AI“ vorhanden ist. Für OpenAI lege im Worker unter Settings → Variables and Secrets die Variable <span class="aiw-code">KI_ANBIETER</span> (Typ Text) mit dem Wert <span class="aiw-code">openai</span> an und tippe „Deploy“.</div>`
+      : AIW.flow === "openai" ? `<p class="aiw-tip" style="margin:0 0 14px;">Dein Schlüssel steckt jetzt nur noch bei Cloudflare. Bewahre eine Kopie sicher auf (Passwort-Manager) – falls du ihn später ersetzen musst.</p>`
+      : cf ? `<p class="aiw-tip" style="margin:0 0 14px;">Gratis-Kontingent: täglich 10.000 „Neurons“ bei Cloudflare – nach Rechnung grob 100 bis 300 Auswertungen pro Tag. Ist es aufgebraucht, geht es am nächsten Tag automatisch weiter.</p>` : "";
     return `<section class="aiw-card aiw-success">
       <div class="aiw-check" aria-hidden="true">✓</div>
       <h3 class="aiw-title">KI ist verbunden</h3>
-      <p class="aiw-text">Ab jetzt macht „KI Einfüllen“ aus Sprache oder Text fertige Einträge. Du siehst vorher immer eine Vorschau – gespeichert wird erst mit „Einträge übernehmen“.</p>
-      ${warn}
+      <p class="aiw-text">Ab jetzt macht „KI Einfüllen“ aus Sprache oder Text fertige Einträge – mit ${via}${AIW.model ? " (" + escapeHtml(aiShortModel(AIW.model)) + ")" : ""}. Du siehst vorher immer eine Vorschau – gespeichert wird erst mit „Einträge übernehmen“.</p>
+      ${warn}${hint}
       <button type="button" class="primary-btn aiw-big" data-aiw="try-ai">KI Einfüllen ausprobieren</button>
       <button type="button" class="secondary-btn" data-aiw="close">Fertig</button>
       <div class="ki-status aiw-status" id="aiw-status" style="text-align:left;">${AIW.lines.join("<br>")}</div>
     </section>`;
+  }
+  function aiwProviderLine(){
+    const i = AIW.info;
+    if(!i) return "";
+    if(i.provider === "cloudflare") return "Gratis-KI von Cloudflare" + (i.model ? " · " + aiShortModel(i.model) : "");
+    if(i.provider === "openai") return "OpenAI" + (i.model ? " · " + i.model : "") + (i.version < 3 ? " · Worker Version " + i.version + " (ohne Gratis-KI)" : "");
+    return "Im Worker ist noch keine KI eingeschaltet";
   }
   function aiwConnectedHtml(){
     const ok = APP_SETTINGS.aiWorkerLastTestOk;
@@ -13510,7 +13862,7 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
     const cls = ok === true ? "ok" : ok === false ? "bad" : "";
     const title = ok === true ? "KI ist verbunden" : ok === false ? "Verbindung fehlgeschlagen" : "Noch nicht getestet";
     const code = aiAccessCode();
-    return `<div class="gh-conn ${cls}"><span class="gh-dot"></span><div class="gh-conn-text"><b>${title}</b><small>${escapeHtml(host)}</small></div></div>
+    return `<div class="gh-conn ${cls}"><span class="gh-dot"></span><div class="gh-conn-text"><b>${title}</b><small>${escapeHtml(host)}</small><small id="aiw-provider">${escapeHtml(aiwProviderLine())}</small></div></div>
       <button type="button" class="primary-btn" data-aiw="try-ai" style="margin-top:0;">KI Einfüllen öffnen</button>
       <button type="button" class="secondary-btn" data-aiw="retest"${AIW.busy ? " disabled" : ""}>Verbindung testen</button>
       ${aiwStatusBlock()}
@@ -13523,21 +13875,46 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
         </div>
       </details>
       <details class="gh-sec">
-        <summary>Neu einrichten</summary>
+        <summary>KI wechseln / neu einrichten</summary>
         <div class="gh-sec-body">
-          <div class="ki-note">Zum Beispiel für einen neuen Worker oder ein neues OpenAI-Konto. Die bisherigen Einträge und Einstellungen bleiben unverändert.</div>
-          <button type="button" class="secondary-btn" data-aiw="restart" style="margin-top:0;">Assistent noch einmal starten</button>
+          <div class="ki-note">Dein Worker bleibt bestehen – du ersetzt nur seinen Code und schaltest die gewünschte KI ein. Die bisherigen Einträge und Einstellungen bleiben unverändert.</div>
+          <button type="button" class="secondary-btn" data-aiw="start" data-flow="free" data-key="code" style="margin-top:0;">Gratis-KI einrichten</button>
+          <button type="button" class="secondary-btn" data-aiw="start" data-flow="openai" data-key="openai">OpenAI einrichten</button>
+          <button type="button" class="secondary-btn" data-aiw="restart">Assistent noch einmal von vorn starten</button>
         </div>
       </details>`;
   }
   function aiwRenderMain(){
     const host = document.getElementById("aiw-main");
     if(!host) return;
-    host.innerHTML = AIW.view === "connected" ? aiwConnectedHtml() : AIW.view === "success" ? aiwSuccessHtml() : aiwWizardHtml();
+    host.innerHTML = AIW.view === "connected" ? aiwConnectedHtml() : AIW.view === "success" ? aiwSuccessHtml() : AIW.view === "choose" ? aiwChooseHtml() : aiwWizardHtml();
     const inp = host.querySelector("#aiw-url");
     if(inp) inp.value = AIW.url || "";
     const ta = host.querySelector("#aiw-code-fallback");
     if(ta){ try{ ta.focus(); ta.setSelectionRange(0, ta.value.length); }catch(e){} }
+    if(AIW.view === "connected") aiwMaybeLoadInfo();
+  }
+  // Fragt im Hintergrund den Zustand des Workers ab (nur lesen, ohne die KI zu belasten) und zeigt, welche KI läuft
+  async function aiwLoadInfo(url){
+    AIW.infoBusy = true;
+    const ctrl = new AbortController();
+    const timer = setTimeout(()=>ctrl.abort(), 8000);
+    try{
+      const r = await fetch(url, { method:"GET", signal:ctrl.signal });
+      const j = await r.json();
+      if(j && j.service === "stundennachweis-ki"){
+        AIW.info = { version:parseInt(j.version, 10) || 2, provider:String(j.provider || (j.keyConfigured ? "openai" : "none")), model:String(j.model || ""), aiBound:!!j.aiBound };
+        AIW.infoUrl = url;
+        const el = document.getElementById("aiw-provider"); if(el) el.textContent = aiwProviderLine();
+      }
+    }catch(e){ /* ohne Verbindung bleibt die Zeile leer */ }
+    clearTimeout(timer);
+    AIW.infoBusy = false;
+  }
+  function aiwMaybeLoadInfo(){
+    const url = String(APP_SETTINGS.aiWorkerUrl || "").trim();
+    if(!url || AIW.infoBusy || (AIW.info && AIW.infoUrl === url)) return;
+    aiwLoadInfo(url);
   }
   function aiwUpdateStatus(){
     const el = document.getElementById("aiw-status");
@@ -13549,6 +13926,14 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
     const fx = document.getElementById("aiw-fix"); if(fx) fx.innerHTML = "";
   }
   function aiwScrollTop(){ const b = document.getElementById("menu-sub-body"); if(b) b.scrollTop = 0; }
+  function aiwStartFlow(flow, key){
+    if(!AIW_FLOWS[flow]) return;
+    AIW.flow = flow; AIW.flowKnown = true; AIW.view = "wizard";
+    const n = key ? AIW_FLOWS[flow].steps.indexOf(key) : 0;
+    AIW.step = n < 0 ? 0 : n;
+    AIW.copied = false; AIW.copyFailed = false; AIW.codeText = ""; AIW.lines = []; AIW.kind = "";
+    aiwSaveStep(); aiwRenderMain(); aiwScrollTop();
+  }
 
   /* ---------- Assistent: Aktionen ---------- */
   async function aiwCopyCode(){
@@ -13589,15 +13974,16 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
   }
   async function aiwRunTest(url){
     if(AIW.busy) return;
-    if(!url){ AIW.view = "wizard"; AIW.step = 4; aiwRenderMain(); return; }
+    if(!url){ AIW.view = "wizard"; AIW.step = aiwStepIndex("url"); aiwRenderMain(); return; }
     AIW.busy = true; AIW.url = url; AIW.lines = ["Teste Verbindung …"]; AIW.kind = ""; AIW.old = false;
     APP_SETTINGS.aiWorkerUrl = url;
     const mu = document.getElementById("ki-url-input"); if(mu) mu.value = url;
     aiwRenderMain();
     let res;
-    try{ res = await aiRunConnectionTest(url, lines=>{ AIW.lines = lines; aiwUpdateStatus(); }); }
-    catch(e){ res = { ok:false, kind:"network", lines:[`<span class="bad">✗ Unerwarteter Fehler beim Testen.</span>`], old:false, model:"" }; }
-    AIW.busy = false; AIW.lines = res.lines; AIW.kind = res.kind; AIW.old = !!res.old; AIW.model = res.model || "";
+    try{ res = await aiRunConnectionTest(url, lines=>{ AIW.lines = lines; aiwUpdateStatus(); }, aiwEffFlow() || undefined); }
+    catch(e){ res = { ok:false, kind:"network", lines:[`<span class="bad">✗ Unerwarteter Fehler beim Testen.</span>`], old:false, model:"", provider:"" }; }
+    AIW.busy = false; AIW.lines = res.lines; AIW.kind = res.kind; AIW.old = !!res.old; AIW.model = res.model || ""; AIW.provider = res.provider || "";
+    AIW.info = null; AIW.infoUrl = "";                                   // Zustand des Workers beim nächsten Anzeigen neu abfragen
     APP_SETTINGS.aiWorkerLastTestOk = res.ok;
     try{ await saveAppSettings(); }catch(e){}
     refreshMenuComputes();
@@ -13611,7 +13997,7 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
     const had = !!aiAccessCode();
     const c = await showChoicePopup({
       title: had ? "Neuen Zugangscode erzeugen?" : "Zugangscode erzeugen?",
-      html: had ? "Der bisherige Code wird ersetzt. Danach musst du den <b>Worker-Code bei Cloudflare neu einfügen</b> (Schritt 3), sonst lehnt der Worker die App ab." : "Der Code wird beim Kopieren in den Worker-Code eingesetzt. Danach den Worker-Code bei Cloudflare neu einfügen (Schritt 3).",
+      html: had ? "Der bisherige Code wird ersetzt. Danach musst du den <b>Worker-Code bei Cloudflare neu einfügen</b> (Schritt „Code einfügen“), sonst lehnt der Worker die App ab." : "Der Code wird beim Kopieren in den Worker-Code eingesetzt. Danach den Worker-Code bei Cloudflare neu einfügen (Schritt „Code einfügen“).",
       buttons:[{ label:"Abbrechen – nichts ändern", value:"stop", primary:true }, { label: had ? "Neuen Code erzeugen" : "Code erzeugen", value:"go" }]
     });
     if(c !== "go") return;
@@ -13622,8 +14008,8 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
     APP_SETTINGS.aiWorkerLastTestOk = null;
     try{ await saveAppSettings(); }catch(e){}
     refreshMenuComputes();
-    AIW.view = "wizard"; AIW.step = 2; AIW.copied = false; AIW.copyFailed = false; AIW.lines = []; AIW.kind = "";
-    aiwSaveStep(); aiwRenderMain(); aiwScrollTop();
+    const fl = aiwEffFlow() || "free";
+    aiwStartFlow(fl, "code");
     showToast("Neuer Zugangscode erzeugt – bitte Worker-Code neu einfügen");
   }
   async function aiwOnClick(e){
@@ -13631,12 +14017,17 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
     if(link){ link.classList.add("aiw-visited"); return; }
     const t = e.target.closest("[data-aiw]");
     if(!t || t.disabled) return;
+    const last = aiwFlowDef().steps.length - 1;
     switch(t.dataset.aiw){
-      case "next": AIW.step = Math.min(4, AIW.step + 1); aiwSaveStep(); aiwRenderMain(); aiwScrollTop(); break;
+      case "choose": case "switch": aiwStartFlow(t.dataset.flow); break;
+      case "start": aiwStartFlow(t.dataset.flow, t.dataset.key); break;
+      case "to-choose": case "restart": AIW.view = "choose"; AIW.lines = []; AIW.kind = ""; aiwRenderMain(); aiwScrollTop(); break;
+      case "next": AIW.step = Math.min(last, AIW.step + 1); aiwSaveStep(); aiwRenderMain(); aiwScrollTop(); break;
       case "back": AIW.step = Math.max(0, AIW.step - 1); aiwSaveStep(); aiwRenderMain(); aiwScrollTop(); break;
       case "goto": {
         const n = parseInt(t.dataset.n, 10);
-        if(n >= 0 && n <= 4){ AIW.view = "wizard"; AIW.step = n; AIW.lines = []; AIW.kind = ""; aiwSaveStep(); aiwRenderMain(); aiwScrollTop(); }
+        const fl = AIW.flowKnown ? AIW.flow : (aiwEffFlow() || AIW.flow);
+        if(n >= 0 && n <= AIW_FLOWS[fl].steps.length - 1){ AIW.flow = fl; AIW.flowKnown = true; AIW.view = "wizard"; AIW.step = n; AIW.lines = []; AIW.kind = ""; aiwSaveStep(); aiwRenderMain(); aiwScrollTop(); }
         break;
       }
       case "copy-code": await aiwCopyCode(); break;
@@ -13645,7 +14036,6 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
       case "retest": await aiwRunTest(String(APP_SETTINGS.aiWorkerUrl || "").trim()); break;
       case "try-ai": closeMenuSub(); closeMenu(); setTimeout(()=>openAiSheet({}), 300); break;
       case "close": closeMenuSub(); break;
-      case "restart": AIW.view = "wizard"; AIW.step = 0; AIW.copied = false; AIW.copyFailed = false; AIW.lines = []; AIW.kind = ""; aiwSaveStep(); aiwRenderMain(); aiwScrollTop(); break;
       case "copy-ac": { const ok = await aiCopyText(aiAccessCode()); showToast(ok ? "Zugangscode kopiert" : "Kopieren nicht möglich"); break; }
       case "new-code": await aiwNewCode(); break;
     }
@@ -13666,14 +14056,19 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
             Bei Cloudflare: <b>Workers &amp; Pages</b> → dein Worker → <b>Edit code</b> → alles ersetzen → <b>Deploy</b>. Dein Zugangscode und die erlaubte App-Adresse (<b>${escapeHtml(aiWorkerOrigins().join(", "))}</b>) sind im kopierten Code schon eingesetzt.
           </div>
 
-          <label class="field-label">Schlüssel und weitere Werte im Worker</label>
+          <label class="field-label">KI einschalten und weitere Werte im Worker</label>
+          <div class="ki-note">
+            Bei Cloudflare im Worker – <b>eine</b> der beiden KIs genügt:<br>
+            • <b>Gratis-KI:</b> <b>Bindings → Add binding → Workers AI</b>, Variablenname genau <b>AI</b> (kein Schlüssel nötig)<br>
+            • <b>OpenAI:</b> unter <b>Settings → Variables and Secrets → Add</b> das Secret <b>OPENAI_API_KEY</b> (Typ <b>„Secret“</b>, dein Schlüssel sk-…). OpenAI zeigt ihn nur einmal an – sofort kopieren und sicher aufbewahren.
+          </div>
           <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener" class="secondary-btn" style="display:block; text-align:center; text-decoration:none; margin-top:0; margin-bottom:8px;">OpenAI-Schlüssel erstellen</a>
           <div class="ki-note">
-            Bei Cloudflare im Worker unter <b>Settings → Variables and Secrets → Add</b>:<br>
-            • <b>OPENAI_API_KEY</b> – Typ <b>„Secret“</b> – Pflicht: dein Schlüssel (beginnt mit <b>sk-…</b>)<br>
-            • <b>ACCESS_CODE</b> – Typ „Secret“ – <i>optional</i>: eigener Zugangscode, hat Vorrang vor dem eingebauten<br>
-            • <b>ALLOWED_ORIGIN</b> – Typ „Text“ – <i>optional</i>: weitere erlaubte App-Adressen, mit Komma getrennt<br>
-            • <b>OPENAI_MODEL</b> – Typ „Text“ – <i>optional</i>: festes Modell; ohne Angabe wählt der Worker automatisch ein aktuelles
+            Weitere Werte (alle <i>optional</i>) unter <b>Settings → Variables and Secrets → Add</b>:<br>
+            • <b>ACCESS_CODE</b> – Typ „Secret“: eigener Zugangscode, hat Vorrang vor dem eingebauten<br>
+            • <b>ALLOWED_ORIGIN</b> – Typ „Text“: weitere erlaubte App-Adressen, mit Komma getrennt<br>
+            • <b>KI_ANBIETER</b> – Typ „Text“: <b>openai</b> oder <b>cloudflare</b> legt den Weg fest. Ohne Angabe nutzt der Worker die Gratis-KI, sobald das Binding „AI“ vorhanden ist, sonst OpenAI<br>
+            • <b>CF_MODEL</b> bzw. <b>OPENAI_MODEL</b> – Typ „Text“: festes Modell; ohne Angabe wählt der Worker automatisch ein aktuelles
           </div>
           <details style="margin-bottom:16px;">
             <summary style="font-size:12px; font-weight:600; cursor:pointer; color:var(--text-soft); margin-bottom:10px;">Alternative: über ein GitHub-Repo bereitstellen</summary>
@@ -13735,11 +14130,14 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
     };
   }
   function aiwOpen(){
-    AIW.view = aiConfigured() ? "connected" : "wizard";
-    AIW.step = aiwSavedStep();
+    const saved = aiwSavedFlow();
+    AIW.flow = saved || "free"; AIW.flowKnown = !!saved;
+    AIW.view = aiConfigured() ? "connected" : (saved ? "wizard" : "choose");
+    AIW.step = saved ? aiwSavedStep(saved) : 0;
     AIW.url = String(APP_SETTINGS.aiWorkerUrl || "");
-    AIW.busy = false; AIW.copied = false; AIW.copyFailed = false; AIW.codeText = ""; AIW.lines = []; AIW.kind = ""; AIW.old = false; AIW.model = "";
-    openMenuSub("KI-Kopplung", `<div id="aiw-root"><div id="aiw-main"></div>${aiwManualHtml()}<div class="ki-note" style="margin-top:14px;">Datenschutz: Zur Auswertung gehen dein Text sowie die Namen deiner Baustellen, Kategorien und Kollegen an den Worker und von dort an OpenAI.</div></div>`);
+    AIW.busy = false; AIW.copied = false; AIW.copyFailed = false; AIW.codeText = ""; AIW.lines = []; AIW.kind = ""; AIW.old = false; AIW.model = ""; AIW.provider = "";
+    AIW.info = null; AIW.infoUrl = ""; AIW.infoBusy = false;
+    openMenuSub("KI-Kopplung", `<div id="aiw-root"><div id="aiw-main"></div>${aiwManualHtml()}<div class="ki-note" style="margin-top:14px;">Datenschutz: Zur Auswertung gehen dein Text sowie die Namen deiner Baustellen, Kategorien und Kollegen an den Worker und von dort an die KI – bei der Gratis-KI an Cloudflare (Workers AI), beim OpenAI-Weg an OpenAI.</div></div>`);
     document.getElementById("aiw-root").addEventListener("click", aiwOnClick);
     aiwRenderMain();
     aiwBindManual();
@@ -13749,7 +14147,7 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
   const MENU_COMPUTES = {
     syncStatus: ()=> formatSyncTime() + (hasUnsavedChanges ? " · ungespeicherte Änderungen" : ""),
     aiWorkerStatus: ()=>{
-      if(!APP_SETTINGS.aiWorkerUrl){ const st = aiwSavedStep(); return st > 0 ? "Einrichtung läuft – Schritt " + (st + 1) + " von 5" : "Noch nicht eingerichtet"; }
+      if(!APP_SETTINGS.aiWorkerUrl){ const f = aiwSavedFlow(); const st = f ? aiwSavedStep(f) : 0; return f && st > 0 ? "Einrichtung läuft – Schritt " + (st + 1) + " von " + AIW_FLOWS[f].steps.length : "Noch nicht eingerichtet"; }
       if(APP_SETTINGS.aiWorkerLastTestOk === true) return "✓ Verbunden";
       if(APP_SETTINGS.aiWorkerLastTestOk === false) return "Verbindung fehlgeschlagen – bitte testen";
       return "Adresse eingetragen – noch nicht getestet";
@@ -14608,7 +15006,7 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
     agb: { title:"AGB", html:`<p>Für diese Demo-Anwendung gelten keine gesonderten Geschäftsbedingungen.</p>` },
     lizenz: { title:"Lizenzinformationen", html:`<p>Prototyp zu Demonstrationszwecken.</p>` },
     oss: { title:"Open-Source-Lizenzen", html:`<p>Verwendet Google Fonts (Bebas Neue, IBM Plex Sans/Mono) unter Open-Font-License.</p>` },
-    changelog: { title:"Changelog", html:`<p><b>0.4</b> – Neu: <b>KI einrichten in 5 Schritten</b> (Menü → KI-Kopplung): große Link-Knöpfe führen direkt zu OpenAI und Cloudflare, der Zugangscode entsteht automatisch und steckt schon im kopierten Worker-Code, die Adresse wird aus der Zwischenablage eingefügt und sofort getestet. Alle bisherigen Einstellungen bleiben unter „Alle Einstellungen (manuell)“ erhalten.</p><p><b>0.3</b> – Neu: <b>Auf GitHub veröffentlichen</b> mit einem Klick (Menü → App-Update / GitHub, mit Fortschritt, Sicherheitsprüfungen und Live-Kontrolle). <b>KI Einfüllen</b> per Sprache oder Text mit Vorschau – gespeichert wird erst nach „Einträge übernehmen“. <b>Arbeitskollegen</b> verwalten und pro Tag auswählen. Tagesübersicht, Woche, Monat und PDF zeigen Baustelle, Zeiten, Pausen, Gesamtzeit und Kollegen.</p><p><b>0.9</b> – Hamburger-Menü, Diäten, Gewerbe, Sollstunden, Uhr-Zeiger, PDF-Export u.v.m.</p>` },
+    changelog: { title:"Changelog", html:`<p><b>0.5</b> – Neu: <b>Gratis-KI</b> für „KI Einfüllen“ (Cloudflare Workers AI – kein Schlüssel, kein Guthaben, mit Tageslimit) neben dem bisherigen OpenAI-Weg. Der Assistent (Menü → KI-Kopplung) fragt zuerst nach dem Weg und führt dann Schritt für Schritt: Gratis in 5 Schritten, OpenAI in 7 Schritten – mit eigener Schlüssel-Anleitung (wird nur einmal angezeigt: sofort kopieren, sicher aufbewahren, nie in Chat, App oder GitHub). Neuer Worker-Code (Version 3): bei einem bestehenden Worker einmal ersetzen. Die Vorschau zeigt, welche KI ausgewertet hat. Bisherige Einträge und Einstellungen bleiben unverändert.</p><p><b>0.4</b> – Neu: <b>KI einrichten in 5 Schritten</b> (Menü → KI-Kopplung): große Link-Knöpfe führen direkt zu OpenAI und Cloudflare, der Zugangscode entsteht automatisch und steckt schon im kopierten Worker-Code, die Adresse wird aus der Zwischenablage eingefügt und sofort getestet. Alle bisherigen Einstellungen bleiben unter „Alle Einstellungen (manuell)“ erhalten.</p><p><b>0.3</b> – Neu: <b>Auf GitHub veröffentlichen</b> mit einem Klick (Menü → App-Update / GitHub, mit Fortschritt, Sicherheitsprüfungen und Live-Kontrolle). <b>KI Einfüllen</b> per Sprache oder Text mit Vorschau – gespeichert wird erst nach „Einträge übernehmen“. <b>Arbeitskollegen</b> verwalten und pro Tag auswählen. Tagesübersicht, Woche, Monat und PDF zeigen Baustelle, Zeiten, Pausen, Gesamtzeit und Kollegen.</p><p><b>0.9</b> – Hamburger-Menü, Diäten, Gewerbe, Sollstunden, Uhr-Zeiger, PDF-Export u.v.m.</p>` },
   };
 
   function openMenu(){ renderMenuDrawer(); document.getElementById("menu-drawer-body").scrollTop = 0; document.getElementById("menu-overlay").classList.add("open"); }
