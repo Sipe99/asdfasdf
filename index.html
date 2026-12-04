@@ -915,6 +915,20 @@
     -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
   }
   .diet-toggle-label{ display:flex; align-items:center; gap:8px; font-size:13.5px; font-weight:600; color:var(--text); }
+  .diet-rule{
+    --diet-soft:#474B53;
+    margin:12px 0 2px; padding:11px 13px; border-radius:16px;
+    background:var(--glass-bg); border:1px solid var(--glass-border);
+    -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+    color:var(--text); font-size:12.5px; line-height:1.5; text-align:left;
+  }
+  body.dark .diet-rule{ --diet-soft:var(--text-soft); }
+  .diet-rule-title{ font-size:10.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--diet-soft); }
+  .diet-rule-sub{ font-size:11.5px; color:var(--diet-soft); margin:2px 0 6px; }
+  .diet-rule-row{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; padding:5px 0; border-top:1px solid var(--line); }
+  .diet-rule-row b{ font-family:'IBM Plex Mono', monospace; font-weight:600; white-space:nowrap; }
+  .diet-rule-note{ margin-top:7px; font-size:11px; line-height:1.5; color:var(--diet-soft); }
+  .diet-rule .secondary-btn{ margin-top:10px; color:var(--text); }
   .accent-swatch{
     aspect-ratio:1/1; border-radius:16px; border:2px solid transparent; cursor:pointer;
     display:flex; align-items:center; justify-content:center; color:#fff;
@@ -1641,6 +1655,91 @@
     display:flex; align-items:center; justify-content:center;
   }
   .city-box-delete:active{ transform:scale(.85); color:var(--cat-krank); }
+
+  /* ---------- Postleitzahl suchen / ändern (Liquid-Glass-Popup) ---------- */
+  .city-box{ -webkit-touch-callout:none; }
+  .city-box-name, .city-box-plz{ -webkit-user-select:none; user-select:none; }   /* langes Drücken markiert keinen Text */
+  .city-box.lp-hold{ animation:lpHold .42s cubic-bezier(.22,1,.36,1) .12s both; }
+  @keyframes lpHold{
+    from{ box-shadow:0 0 0 0 transparent; }
+    to{ border-color:var(--baustellenorange); box-shadow:0 0 0 3px color-mix(in srgb, var(--baustellenorange) 30%, transparent), 0 8px 20px color-mix(in srgb, var(--baustellenorange) 22%, transparent); }
+  }
+  .city-box-plz.missing{ color:#B04516; font-weight:700; cursor:pointer; }
+  body.dark .city-box-plz.missing{ color:#F6A982; }
+  .plz-inline-status{ display:none; align-items:center; gap:8px; margin:-4px 2px 10px; font-size:12px; color:var(--text-soft); }
+  .plz-inline-status.show{ display:flex; }
+  .plz-spin{ flex:0 0 auto; width:14px; height:14px; border-radius:50%; border:2px solid color-mix(in srgb, var(--baustellenorange) 26%, transparent); border-top-color:var(--baustellenorange); animation:plzSpin .8s linear infinite; }
+  @keyframes plzSpin{ to{ transform:rotate(360deg); } }
+
+  .plz-overlay{ align-items:flex-start; padding:max(14px, 6vh) 14px 14px; }
+  .plz-box{ width:100%; max-width:360px; max-height:100%; padding:16px 14px 14px; text-align:left; display:flex; flex-direction:column; --plz-soft:#474B53; --plz-danger:#A3382C; }
+  body.dark .plz-box{ --plz-soft:var(--text-soft); --plz-danger:#FF9F8E; }
+  .plz-head{ display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+  .plz-pin{
+    flex:0 0 auto; width:38px; height:38px; border-radius:13px; display:flex; align-items:center; justify-content:center;
+    color:var(--baustellenorange); background:color-mix(in srgb, var(--baustellenorange) 14%, var(--glass-bg));
+    border:1px solid var(--glass-border); box-shadow:inset 0 1px 1px rgba(255,255,255,.4);
+  }
+  .plz-head-text{ flex:1; min-width:0; }
+  .plz-title{ font-size:15px; font-weight:800; color:var(--text); line-height:1.25; }
+  .plz-sub{ font-size:11.5px; color:var(--plz-soft); line-height:1.4; margin-top:1px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .plz-x{
+    flex:0 0 auto; width:32px; height:32px; padding:0; border-radius:50%; border:1px solid var(--glass-border);
+    background:var(--glass-bg); color:var(--plz-soft); display:flex; align-items:center; justify-content:center; cursor:pointer;
+  }
+  .plz-x:active{ transform:scale(.9); }
+  .plz-search{
+    display:flex; align-items:center; gap:8px; height:44px; padding:0 6px 0 12px; border-radius:16px;
+    border:1px solid var(--glass-border); background:var(--glass-bg); color:var(--plz-soft);
+    -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+  }
+  .plz-search:focus-within{ border-color:var(--baustellenorange); box-shadow:0 0 0 3px color-mix(in srgb, var(--baustellenorange) 18%, transparent); }
+  .plz-search input{
+    flex:1; min-width:0; border:none !important; background:transparent !important; outline:none; color:var(--text);
+    font-size:16px; padding:0 !important; margin:0; -webkit-appearance:none; appearance:none;
+    -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+  }
+  .plz-go{ flex:0 0 auto; border:none; border-radius:12px; padding:7px 11px; background:var(--baustellenorange-dark); color:#fff; font-size:12.5px; font-weight:700; cursor:pointer; }
+  .plz-go:active{ transform:scale(.95); }
+  .plz-status{ display:flex; align-items:flex-start; gap:8px; margin:10px 2px 8px; min-height:18px; font-size:12px; line-height:1.45; color:var(--plz-soft); }
+  .plz-status .plz-spin{ margin-top:2px; }
+  .plz-list{
+    flex:1 1 auto; min-height:0; max-height:min(44vh, 320px); overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain;
+    display:flex; flex-direction:column; gap:6px; padding:2px 1px 4px;
+  }
+  .plz-group{ margin:6px 4px 0; font-size:10.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--plz-soft); }
+  .plz-row{
+    display:flex; align-items:center; gap:12px; width:100%; flex:0 0 auto; padding:10px 12px; text-align:left; border-radius:16px;
+    border:1px solid var(--glass-border); background:var(--glass-bg); color:var(--text); cursor:pointer;
+    -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+    transition:transform .15s cubic-bezier(.22,1,.36,1), background .2s ease;
+  }
+  .plz-row:active{ transform:scale(.97); }
+  .plz-row.sel{
+    border-color:var(--baustellenorange); background:color-mix(in srgb, var(--baustellenorange) 18%, var(--glass-bg));
+    box-shadow:0 2px 10px color-mix(in srgb, var(--baustellenorange) 22%, transparent);
+  }
+  .plz-num{ flex:0 0 auto; min-width:42px; font-size:15px; font-weight:800; letter-spacing:.02em; font-variant-numeric:tabular-nums; }
+  .plz-main{ flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; }
+  .plz-main b{ font-size:13.5px; font-weight:700; line-height:1.3; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .plz-main small{ font-size:11px; color:var(--plz-soft); line-height:1.35; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .plz-check{ flex:0 0 auto; display:flex; color:#B04516; }
+  body.dark .plz-check{ color:#F6A982; }
+  .plz-actions{ display:flex; gap:8px; margin-top:12px; }
+  .plz-actions .secondary-btn{ flex:1; margin-top:0; padding:11px 8px; font-size:12.5px; }
+  .plz-actions .plz-danger{ color:var(--plz-danger); }
+  @media (max-width:340px){ .plz-box{ padding:14px 11px 12px; } .plz-num{ min-width:38px; font-size:14px; } }
+
+  /* Monat: Postleitzahl vor der Baustelle (fürs Kilometerbuch) */
+  .dayov-site{ flex:1; min-width:0; display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; white-space:normal; overflow:visible; text-overflow:clip; }
+  .dayov-sp{ display:inline-block; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .dayov-sep{ color:var(--text-soft); font-weight:700; }
+  .dayov-plz{
+    display:inline-block; margin-right:1px; padding:1px 7px; border-radius:999px; font-size:11px; font-weight:800;
+    font-variant-numeric:tabular-nums; letter-spacing:.02em; color:var(--text);
+    background:color-mix(in srgb, var(--baustellenorange) 16%, var(--glass-bg));
+    border:1px solid color-mix(in srgb, var(--baustellenorange) 32%, var(--glass-border));
+  }
   .check-list{ display:flex; flex-direction:column; }
   .check-row{
     display:flex; align-items:center; gap:10px; cursor:pointer;
@@ -2416,7 +2515,7 @@
     <div class="warning-box">
       <div class="warning-text" style="margin-bottom:6px;">Wo wohnst du?</div>
       <div style="font-size:11.5px; color:var(--text-soft); margin-bottom:12px; line-height:1.5;">Wird als „Zuhause" für deine Routen verwendet – Postleitzahl wird automatisch erkannt.</div>
-      <input type="text" id="home-setup-input" value="Lienz" placeholder="z.B. Lienz" style="width:100%; padding:11px 12px; border-radius:12px; border:1px solid var(--glass-border); background:var(--glass-bg); color:var(--text); font-size:16px; margin-bottom:6px;">
+      <input type="text" id="home-setup-input" value="Lienz" placeholder="z.B. Lienz" style="width:100%; padding:11px 12px; border-radius:12px; border:1px solid var(--glass-border); background:var(--glass-bg); color:var(--text); font-size:16px; margin-bottom:6px;" __gcruniqueid="1">
       <div class="city-box-plz" id="home-setup-preview" style="margin-bottom:12px;">–</div>
       <button class="primary-btn" id="home-setup-save" style="margin-top:0;">Speichern</button>
       <button class="secondary-btn" id="home-setup-cancel" style="margin-top:8px;">Abbrechen</button>
@@ -2446,6 +2545,27 @@
     </div>
   </div>
 
+  <div class="warning-overlay plz-overlay" id="plz-overlay">
+    <div class="warning-box plz-box" role="dialog" aria-modal="true" aria-labelledby="plz-title">
+      <div class="plz-head">
+        <div class="plz-pin"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg></div>
+        <div class="plz-head-text">
+          <div class="plz-title" id="plz-title">Postleitzahl</div>
+          <div class="plz-sub" id="plz-sub"></div>
+        </div>
+        <button type="button" class="plz-x" id="plz-close" aria-label="Schließen"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+      </div>
+      <div class="plz-search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+        <input type="text" id="plz-input" placeholder="Ort oder PLZ eingeben…" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Ort oder Postleitzahl" __gcruniqueid="2">
+        <button type="button" class="plz-go" id="plz-go">Suchen</button>
+      </div>
+      <div class="plz-status" id="plz-status" role="status" aria-live="polite"></div>
+      <div class="plz-list" id="plz-list" role="listbox" aria-label="Vorschläge"></div>
+      <div class="plz-actions" id="plz-actions"></div>
+    </div>
+  </div>
+
   <div class="warning-overlay" id="confirm-overlay">
     <div class="warning-box">
       <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#B84A3E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -2465,7 +2585,7 @@
   // Original-Stand dieser Seite, bevor die App irgendetwas verändert hat. Daraus entsteht beim Veröffentlichen die Datei für GitHub –
   // so landen weder gerenderte Einträge noch eingegebene Zugangsdaten (Token-Feld) in der öffentlichen Seite.
   const PRISTINE_PAGE = (()=>{ try{ return new Blob(["<!DOCTYPE html>\n" + document.documentElement.outerHTML], { type:"text/html" }); }catch(e){ return null; } })();
-  const APP_VERSION = "0.5"; // Prototyp-Versionierung: bei jeder neuen Datei um 0.1 erhöhen (0.2, 0.3, 0.4, ...)
+  const APP_VERSION = "0.7"; // Prototyp-Versionierung: bei jeder neuen Datei um 0.1 erhöhen (0.2, 0.3, 0.4, ...)
   // Fest eingetragen (einfacher, wie im separaten Deploy-Tool) – hier anpassen, falls sich das Repo mal ändert
   const DEPLOY_OWNER = "Sipe99";
   const DEPLOY_REPO = "asdfasdf";
@@ -3061,9 +3181,10 @@ ALLOWED_ORIGIN = "https://sipe99.github.io"
   let WEBCAM_FAVORITES = [];
   let WEBCAM_ORDER = [];
   const TRADES_KEY = "zeiterfassung:trades";
+  const DIET_RULES_VERSION = 2;    // 2 = Tagesdiät-Stufen „mehr als X Std.“ + Sätze laut KV Bau ab 1.5.2026 (gespeichert als diets.v)
   const SELECTED_TRADE_KEY = "zeiterfassung:selected-trade";
   let TRADES = {
-    bau:     { label:"Baugewerbe",            hours:39, diets:{ naechtigung:30, tagesdiaet:[{minHours:5, amount:13.20},{minHours:9, amount:22}] } },
+    bau:     { label:"Baugewerbe",            hours:39, diets:{ v:2, naechtigung:30, tagesdiaet:[{minHours:3, amount:12.85},{minHours:9, amount:20.70}] } },   // Taggeld laut KV Bau (Arbeiter) ab 1.5.2026: mehr als 3 Std. 12,85 € · mehr als 9 Std. 20,70 €
     metall:  { label:"Metallgewerbe",         hours:38.5 },
     elektro: { label:"Elektrogewerbe",        hours:38.5 },
     holz:    { label:"Holz/Tischlerei",       hours:38.5 },
@@ -3643,7 +3764,7 @@ ALLOWED_ORIGIN = "https://sipe99.github.io"
     if(data.categories) CATS = data.categories;
     if(data.sites) SITES = data.sites;
     if(data.siteOrder) SITE_ORDER = data.siteOrder;
-    if(data.trades) TRADES = data.trades;
+    if(data.trades){ TRADES = data.trades; migrateDietRules(); }      // ältere Diäten-Sätze einmalig auf die KV-Regel umstellen
     if(data.selectedTrade) selectedTrade = data.selectedTrade;
     if(data.dietTypes) DIET_TYPES = data.dietTypes;
     if(data.wageCategories) WAGE_CATEGORIES = data.wageCategories;
@@ -4997,12 +5118,64 @@ ALLOWED_ORIGIN = "https://sipe99.github.io"
   }
   function siteLabel(text){ return (text && text.trim()) ? text : "Keine Baustelle"; }
 
+  /* ---------- Tagesdiät: IMMER aus den Stunden des Tages ----------
+     Regel wie im Kollektivvertrag Bau (Arbeiter) § 9 Abschnitt I Z 2 + Z 4: Taggeld gibt es erst bei MEHR ALS 3 Std. Arbeitszeit,
+     die höhere Stufe erst bei MEHR ALS 9 Std. – genau 9 Std. zählen noch zur unteren Stufe. Verglichen wird auf die Minute genau. */
   function computeTagesdiaet(hours, tiers){
     if(!Array.isArray(tiers) || !tiers.length) return 0;
-    const sorted = [...tiers].sort((a,b)=>a.minHours-b.minHours);
-    let amount = 0;
-    sorted.forEach(t=>{ if(hours >= t.minHours) amount = t.amount; });
+    const mins = Math.round((Number(hours) || 0) * 60);
+    let amount = 0, best = -1;
+    tiers.forEach(t=>{
+      if(!t) return;
+      const lim = Math.round((Number(t.minHours) || 0) * 60), amt = Number(t.amount);
+      if(!isFinite(amt)) return;
+      if(mins > lim && lim >= best){ best = lim; amount = amt; }      // höchste überschrittene Grenze gewinnt (bei gleicher Grenze die spätere Stufe)
+    });
     return amount;
+  }
+  function kvBauTagesdiaet(){ return [{ minHours:3, amount:12.85 }, { minHours:9, amount:20.70 }]; }    // KV Bau (Arbeiter) ab 1.5.2026, § 9 Abschnitt I Z 4
+  function dietTiersEqual(a, b){
+    if(!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+    const key = t=>{ t = t || {}; return Math.round(Number(t.minHours) * 60) + ":" + Math.round(Number(t.amount) * 100); };
+    const ka = a.map(key).sort(), kb = b.map(key).sort();
+    return ka.every((x, i)=>x === kb[i]);
+  }
+  // Ältere Daten auf die aktuelle Regel bringen – einmalig je Gewerbe (Marker diets.v). Eigene Werte bleiben unangetastet.
+  function migrateDietRules(){
+    let changed = false;
+    Object.keys(TRADES || {}).forEach(k=>{
+      const tr = TRADES[k];
+      const d = (tr && typeof tr === "object") ? tr.diets : null;
+      if(!d || typeof d !== "object" || (Number(d.v) || 0) >= DIET_RULES_VERSION) return;
+      if(typeof d.tagesdiaet === "number" && isFinite(d.tagesdiaet)) d.tagesdiaet = d.tagesdiaet > 0 ? [{ minHours:3, amount:d.tagesdiaet }] : [];     // sehr alte Form: eine einzelne Zahl
+      if(dietTiersEqual(d.tagesdiaet, [{ minHours:5, amount:13.2 }, { minHours:9, amount:22 }])) d.tagesdiaet = kvBauTagesdiaet();                        // frühere App-Vorgabe → Sätze laut KV
+      d.v = DIET_RULES_VERSION;
+      changed = true;
+    });
+    return changed;
+  }
+  // Stufen als lesbare Bereiche: „bis 3 Std. – kein Taggeld“, „mehr als 3 bis 9 Std. – 12,85 €“, „mehr als 9 Std. – 20,70 €“
+  function dietTierRanges(tiers){
+    const m = new Map();
+    (Array.isArray(tiers) ? tiers : []).forEach(t=>{
+      if(!t || !isFinite(Number(t.minHours)) || !isFinite(Number(t.amount))) return;
+      m.set(Math.round(Number(t.minHours) * 60), { minHours:Number(t.minHours), amount:Number(t.amount) });
+    });
+    const s = Array.from(m.entries()).sort((a, b)=>a[0] - b[0]).map(e=>e[1]);
+    const out = [];
+    if(!s.length) return out;
+    if(s[0].minHours > 0) out.push({ from:null, to:s[0].minHours, amount:0 });
+    s.forEach((t, i)=> out.push({ from:t.minHours, to:i + 1 < s.length ? s[i + 1].minHours : null, amount:t.amount }));
+    return out;
+  }
+  function fmtEuroDe(n){ return (Math.round((Number(n) || 0) * 100) / 100).toFixed(2).replace(".", ",") + " €"; }
+  function fmtLimitDe(n){ return String(Math.round(Number(n) * 100) / 100).replace(".", ","); }
+  function dietRangeLabel(r){
+    if(r.from === null) return "bis " + fmtLimitDe(r.to) + " Std.";
+    return "mehr als " + fmtLimitDe(r.from) + (r.to === null ? "" : " bis " + fmtLimitDe(r.to)) + " Std.";
+  }
+  function dietRuleText(tiers){
+    return dietTierRanges(tiers).map(r=> dietRangeLabel(r) + ": " + ((r.from === null && !r.amount) ? "kein Taggeld" : fmtEuroDe(r.amount))).join(" · ");
   }
 
   async function loadTrades(){ /* siehe syncNow */ }
@@ -5039,6 +5212,19 @@ ALLOWED_ORIGIN = "https://sipe99.github.io"
     if(!entry) return false;
     if(isNonWorkCategory(entry.category)) return false; // Urlaub/Krank/Feiertag
     return dayHours(entry) > 0;
+  }
+  // Diäten eines Tages – Jahresübersicht, Monats-PDF und alle Summen rechnen über diese eine Stelle (Stunden des Tages → Betrag)
+  function weekdayIdxOf(dateStr){ return (new Date(dateStr + "T00:00:00").getDay() + 6) % 7; }   // Montag = 0
+  function dietsForDay(entry, weekdayIdx){
+    const out = { hours:0, tages:0, naecht:0, total:0 };
+    if(!dayEarnsDiet(entry)) return out;
+    const d = (TRADES[selectedTrade] && TRADES[selectedTrade].diets) || {};
+    const r2 = n=> Math.round((Number(n) || 0) * 100) / 100;
+    out.hours = dayHours(entry);
+    if(dietAppliesOnDay("tagesdiaet", weekdayIdx)) out.tages = r2(computeTagesdiaet(out.hours, d.tagesdiaet));
+    if(dietAppliesOnDay("naechtigung", weekdayIdx)) out.naecht = r2(d.naechtigung);
+    out.total = r2(out.tages + out.naecht);
+    return out;
   }
   async function toggleTheme(){
     const dark = document.body.classList.toggle("dark");
@@ -5137,8 +5323,6 @@ ALLOWED_ORIGIN = "https://sipe99.github.io"
     const wageRate = WAGE_CATEGORIES[selectedWage]?.rate || 19.99;
     const monthTotals = [];
     let yearTotal = 0, yearOvertime = 0, vacationDays = 0, sickDays = 0, dietTotal = 0;
-    const tagesdiaetTiers = (TRADES[selectedTrade]?.diets?.tagesdiaet) || [];
-    const naechtigungRate = (TRADES[selectedTrade]?.diets?.naechtigung) || 0;
 
     for(let m=0; m<12; m++){
       const daysInM = new Date(yearCursor, m+1, 0).getDate();
@@ -5149,11 +5333,7 @@ ALLOWED_ORIGIN = "https://sipe99.github.io"
         mHours += h;
         if(isVacationLabel(e.category)) vacationDays++;
         if(CATS.krank && normCat(e.category)===normCat(CATS.krank.label)) sickDays++;
-        const wd = (new Date(dt+"T00:00:00").getDay()+6)%7;
-        if(dayEarnsDiet(e)){
-          if(dietAppliesOnDay("tagesdiaet", wd)) dietTotal += computeTagesdiaet(h, tagesdiaetTiers);
-          if(dietAppliesOnDay("naechtigung", wd)) dietTotal += naechtigungRate;
-        }
+        dietTotal += dietsForDay(e, weekdayIdxOf(dt)).total;      // Diäten immer aus den Stunden des Tages
       });
       const mSoll = monthlyTargetHours(yearCursor, m);
       monthTotals.push({ hours:mHours, soll:mSoll });
@@ -5161,6 +5341,7 @@ ALLOWED_ORIGIN = "https://sipe99.github.io"
       yearOvertime += Math.max(0, mHours - mSoll);
     }
     const maxHours = Math.max(1, ...monthTotals.map(m=>Math.max(m.hours, m.soll)));
+    dietTotal = Math.round(dietTotal * 100) / 100;
     const earnings = yearTotal * wageRate + dietTotal;
     const currentMonth = new Date().getFullYear()===yearCursor ? new Date().getMonth() : -1;
 
@@ -6006,12 +6187,13 @@ ${escapeHtml(txt)}</textarea></div>
       <div class="section-title">Meine Baustellen</div>
       <div class="card"><div class="card-body">
         <div style="display:flex; gap:8px; margin-bottom:12px;">
-          <input type="text" id="dash-site-new-input" placeholder="Neue Baustelle / Adresse…" style="flex:1; padding:10px 12px; border-radius:12px; border:1px solid var(--glass-border); background:var(--glass-bg); color:var(--text); font-size:16px;" />
+          <input type="text" id="dash-site-new-input" placeholder="Neue Baustelle / Adresse…" autocomplete="off" autocapitalize="words" enterkeyhint="done" style="flex:1; padding:10px 12px; border-radius:12px; border:1px solid var(--glass-border); background:var(--glass-bg); color:var(--text); font-size:16px;" />
           <button class="icon-btn" id="dash-site-new-add" style="width:42px; height:42px; flex-shrink:0;">+</button>
         </div>
+        <div class="plz-inline-status" id="dash-site-status" role="status" aria-live="polite"></div>
         <div id="dash-sites-grid" class="city-box-grid"></div>
         <div style="font-size:10.5px; color:var(--text-soft); margin-top:10px; line-height:1.5;">
-          Wird automatisch bei neuen Einträgen als Baustelle vorgeschlagen. Postleitzahl wird nach Möglichkeit automatisch erkannt.
+          Ort eintippen und Enter: Die Postleitzahl wird gesucht – ist sie nicht eindeutig, fragt die App nach. Lange auf eine Baustelle drücken: Postleitzahl ändern. Wird bei neuen Einträgen automatisch als Baustelle vorgeschlagen.
         </div>
       </div></div>
 
@@ -6304,34 +6486,28 @@ ${escapeHtml(txt)}</textarea></div>
     renderDashboardSitesGrid();
     const input = document.getElementById("dash-site-new-input");
     const addBtn = document.getElementById("dash-site-new-add");
+    const statusEl = document.getElementById("dash-site-status");
+    const setStatus = (t)=>{
+      if(!statusEl) return;
+      statusEl.classList.toggle("show", !!t);
+      statusEl.innerHTML = t ? `<span class="plz-spin"></span><span>${escapeHtml(t)}</span>` : "";
+    };
     const confirmAdd = async ()=>{
-      const name = input.value.trim();
-      if(!name){ showToast("Bitte einen Namen eingeben"); return; }
-      let key = Object.keys(SITES).find(k=>SITES[k].label.toLowerCase()===name.toLowerCase());
-      if(!key){
-        key = slugify(name);
-        while(SITES[key]) key += "-2";
-        let plz = lookupAustrianPlz(name);
-        if(!plz){ try{ plz = await lookupPlzByCityOnline(name); }catch(e){ plz = ""; } }
-        SITES[key] = { label:name, plz };
-        await saveSites();
-      }
-      input.value = "";
-      renderDashboardSitesGrid();
-      showToast(SITES[key].plz ? `Hinzugefügt – PLZ ${SITES[key].plz} erkannt` : "Hinzugefügt");
+      const key = await addSiteWithPlz(input.value, { onStatus:setStatus });
+      if(key) input.value = "";
     };
     addBtn.onclick = confirmAdd;
-    input.onkeydown = (e)=>{ if(e.key==="Enter") confirmAdd(); };
+    input.onkeydown = (e)=>{ if(e.key==="Enter"){ e.preventDefault(); confirmAdd(); } };
   }
   function renderDashboardSitesGrid(){
     const grid = document.getElementById("dash-sites-grid");
     if(!grid) return;
     const keys = getOrderedSiteKeys();
     grid.innerHTML = keys.length ? keys.map(k=>`
-      <div class="city-box city-box-deletable">
+      <div class="city-box city-box-deletable" data-sitekey="${escapeHtml(k)}">
         <div class="city-box-name">${escapeHtml(SITES[k].label)}</div>
-        <div class="city-box-plz">${escapeHtml(SITES[k].plz || "–")}</div>
-        <button class="city-box-delete" data-dashdelsite="${k}" title="Löschen">✕</button>
+        <div class="city-box-plz${SITES[k].plz ? "" : " missing"}" ${SITES[k].plz ? "" : 'data-plzfix="1"'}>${SITES[k].plz ? escapeHtml(SITES[k].plz) : "PLZ fehlt"}</div>
+        <button class="city-box-delete" data-dashdelsite="${escapeHtml(k)}" title="Löschen">✕</button>
       </div>
     `).join("") : `<div style="color:var(--text-soft); font-size:12.5px; padding:8px 0;">Noch keine Baustellen – oben hinzufügen.</div>`;
     grid.querySelectorAll("[data-dashdelsite]").forEach(btn=>{
@@ -6348,6 +6524,11 @@ ${escapeHtml(txt)}</textarea></div>
         });
       };
     });
+    // „PLZ fehlt“ antippen = Popup öffnen (ein langer Druck auf die Baustelle geht immer)
+    grid.querySelectorAll("[data-plzfix]").forEach(el=>{
+      el.onclick = (e)=>{ e.stopPropagation(); const box = el.closest("[data-sitekey]"); if(box) openPlzPopup({ mode:"edit", key:box.dataset.sitekey }); };
+    });
+    bindSiteLongPress(grid);
   }
   function bindDashboardListCard(){
     renderDashboardListGrid();
@@ -6426,7 +6607,7 @@ ${escapeHtml(txt)}</textarea></div>
 
       <label class="field-label" style="margin-top:18px;">Städte</label>
       <div style="font-size:11px; color:var(--text-soft); margin-bottom:10px; line-height:1.5;">
-        Box antippen, um sie unten zur Route hinzuzufügen. Neue Stadt eintippen (Enter) – die Postleitzahl wird automatisch erkannt.
+        Box antippen, um sie unten zur Route hinzuzufügen. Lange auf eine Box drücken: Postleitzahl ändern. Neue Stadt eintippen (Enter) – die Postleitzahl wird gesucht, bei Unklarheit fragt die App nach.
       </div>
       <div class="city-box-grid" id="city-box-grid"></div>
 
@@ -6549,9 +6730,9 @@ ${escapeHtml(txt)}</textarea></div>
         </button>
       </div>`;
     const siteTiles = getOrderedSiteKeys().map(k=>`
-      <div class="city-box city-box-deletable" data-addstop="${k}">
+      <div class="city-box city-box-deletable" data-addstop="${k}" data-sitekey="${escapeHtml(k)}">
         <div class="city-box-name">${escapeHtml(SITES[k].label)}</div>
-        <div class="city-box-plz">${escapeHtml(SITES[k].plz || "–")}</div>
+        <div class="city-box-plz${SITES[k].plz ? "" : " missing"}">${SITES[k].plz ? escapeHtml(SITES[k].plz) : "PLZ fehlt"}</div>
         <button class="city-box-delete" data-delsite="${k}" title="Löschen">✕</button>
       </div>`).join("");
     const addTile = `
@@ -6563,6 +6744,7 @@ ${escapeHtml(txt)}</textarea></div>
         <button class="city-box-add-plus" id="city-box-new-confirm" title="Stadt hinzufügen">+</button>
       </div>`;
     grid.innerHTML = homeTile + siteTiles + addTile;
+    bindSiteLongPress(grid);
 
     if(homeBoxEditing){
       const singleInput = document.getElementById("home-edit-single");
@@ -6668,19 +6850,11 @@ ${escapeHtml(txt)}</textarea></div>
     const confirmNewCity = async ()=>{
       const name = newInput.value.trim();
       if(!name){ showToast("Bitte einen Namen eingeben"); return; }
-      let key = Object.keys(SITES).find(k=>SITES[k].label.toLowerCase()===name.toLowerCase());
-      if(!key){
-        key = slugify(name);
-        while(SITES[key]) key += "-2";
-        let plz = lookupAustrianPlz(name);
-        if(!plz) plz = newPlz.textContent !== "–" ? newPlz.textContent : await lookupPlzByCityOnline(name);
-        SITES[key] = { label:name, plz };
-        await saveSites();
-      }
-      newInput.value = "";
-      newPlz.textContent = "–";
-      renderCityBoxGrid();
-      showToast(SITES[key].plz ? `Gespeichert – PLZ ${SITES[key].plz} erkannt. Jetzt antippen zum Hinzufügen.` : "Gespeichert – jetzt antippen zum Hinzufügen");
+      const key = await addSiteWithPlz(name, {
+        hint:" Jetzt antippen zum Hinzufügen.",
+        onStatus:(t)=>{ const el = document.getElementById("city-box-new-plz"); if(el && t) el.textContent = "Suche …"; }
+      });
+      if(key){ newInput.value = ""; newPlz.textContent = "–"; }   // (die Liste wurde schon neu gezeichnet)
     };
     newInput.onkeydown = (e)=>{ if(e.key === "Enter") confirmNewCity(); };
     document.getElementById("city-box-new-confirm").onclick = confirmNewCity;
@@ -6778,13 +6952,14 @@ ${escapeHtml(txt)}</textarea></div>
       <div class="card"><div class="card-body" style="padding:6px 14px;">
         ${rows.map(([dt,e])=>{
           const d = new Date(dt+"T00:00:00");
-          const sites = daySites(e).join(" · ");
+          const siteList = daySites(e);
+          const sitesHtml = siteList.length ? siteList.map(siteChipHtml).join(`<span class="dayov-sep" aria-hidden="true">·</span>`) : escapeHtml(siteLabel(""));
           const br = breakText(e);
           const times = blocksText(e);
           return `<div class="dayov-row" data-open-day="${dt}">
             <div class="week-day-badge"><div class="dow">${DOW[(d.getDay()+6)%7]}</div><div class="dom">${d.getDate()}</div></div>
             <div class="dayov-main">
-              <div class="dayov-top"><div class="dayov-site">${escapeHtml(siteLabel(sites))}</div><div class="dayov-hours">${fmtH(dayHours(e))} Std.</div></div>
+              <div class="dayov-top"><div class="dayov-site">${sitesHtml}</div><div class="dayov-hours">${fmtH(dayHours(e))} Std.</div></div>
               <div class="dayov-times">${catDot(e.category)} ${escapeHtml(catLabel(e.category))}${times ? " · " + escapeHtml(times) : ""}${br ? " · Pause " + escapeHtml(br) : ""}</div>
               ${(e.note || "").trim() ? `<div class="dayov-note">${escapeHtml(e.note)}</div>` : ""}
               ${entryColleagues(e).length ? `<div class="dayov-cols">${colleagueTagsHtml(e)}</div>` : ""}
@@ -10148,9 +10323,10 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
       <div id="site-mgr-list" style="margin-bottom:6px;"></div>
       <label class="field-label" style="margin-top:16px;">Neue Baustelle hinzufügen</label>
       <div style="display:flex; gap:8px; align-items:center; margin-bottom:14px;">
-        <input type="text" id="new-site-label" placeholder="z. B. Klagenfurt, Villach…" style="flex:1; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--text); font-size:14px;" />
+        <input type="text" id="new-site-label" placeholder="z. B. Klagenfurt, Villach…" autocomplete="off" autocapitalize="words" style="flex:1; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--text); font-size:14px;" />
         <button class="icon-btn" id="new-site-add" style="width:40px; height:40px; flex-shrink:0;">+</button>
       </div>
+      <div class="plz-inline-status" id="new-site-status" role="status" aria-live="polite" style="margin-top:-6px;"></div>
     `;
     renderSiteMgrList();
     document.getElementById("site-mgr-back").onclick = closeSiteManager;
@@ -10179,7 +10355,7 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
       inp.onchange = async ()=>{ SITES[inp.dataset.key].label = inp.value.trim() || SITES[inp.dataset.key].label; await saveSites(); };
     });
     list.querySelectorAll(".site-plz-input").forEach(inp=>{
-      inp.onchange = async ()=>{ SITES[inp.dataset.plzkey].plz = inp.value.trim(); await saveSites(); };
+      inp.onchange = async ()=>{ const s = SITES[inp.dataset.plzkey]; if(!s) return; const v = inp.value.trim(); s.plz = v; if(v){ s.plzSrc = "manual"; delete s.plzInfo; }else{ delete s.plzSrc; delete s.plzInfo; } await saveSites(); };
     });
     list.querySelectorAll("[data-delkey]").forEach(btn=>{
       btn.onclick = async ()=>{
@@ -10237,15 +10413,14 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
   }
   async function addNewSite(){
     const labelInput = document.getElementById("new-site-label");
-    const label = labelInput.value.trim();
-    if(!label){ showToast("Bitte einen Namen eingeben"); return; }
-    let key = slugify(label);
-    while(SITES[key]) key += "-2";
-    SITES[key] = { label };
-    await saveSites();
-    labelInput.value = "";
-    renderSiteMgrList();
-    showToast("Baustelle hinzugefügt");
+    const statusEl = document.getElementById("new-site-status");
+    const setStatus = (t)=>{
+      if(!statusEl) return;
+      statusEl.classList.toggle("show", !!t);
+      statusEl.innerHTML = t ? `<span class="plz-spin"></span><span>${escapeHtml(t)}</span>` : "";
+    };
+    const key = await addSiteWithPlz(labelInput.value, { onStatus:setStatus });
+    if(key){ const el = document.getElementById("new-site-label"); if(el) el.value = ""; }
   }
 
   /* ---------- Gewerbe & Sollstunden verwalten ---------- */
@@ -10431,7 +10606,7 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
   function renderDietAmountsList(){
     const list = document.getElementById("diet-amounts-list");
     const keys = Object.keys(DIET_TYPES);
-    if(!TRADES[selectedTrade].diets) TRADES[selectedTrade].diets = {};
+    if(!TRADES[selectedTrade].diets) TRADES[selectedTrade].diets = { v:DIET_RULES_VERSION };      // neue Sätze gelten gleich nach der aktuellen Regel (nicht mehr umzustellen)
 
     list.innerHTML = keys.length ? keys.map(k=>{
       const v = DIET_TYPES[k];
@@ -10444,6 +10619,7 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
           </div>
           <div id="tagesdiaet-tiers"></div>
           <button class="add-block-btn" id="add-tier-btn" style="margin-bottom:0;">+ Stufe hinzufügen</button>
+          <div id="tagesdiaet-rule"></div>
         </div>`;
       }
       const amount = TRADES[selectedTrade]?.diets?.[k] ?? 0;
@@ -10492,7 +10668,7 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
     const tiers = Array.isArray(TRADES[selectedTrade].diets.tagesdiaet) ? TRADES[selectedTrade].diets.tagesdiaet : [];
     wrap.innerHTML = tiers.length ? tiers.map((t,i)=>`
       <div style="display:flex; align-items:center; gap:6px; margin-bottom:6px;">
-        <span style="font-size:11.5px; color:var(--text-soft);">ab</span>
+        <span style="font-size:11.5px; color:var(--text-soft);">mehr als</span>
         <input type="number" class="tier-hours-input" data-i="${i}" value="${t.minHours}" step="0.5" min="0" style="width:56px; padding:6px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--text); font-size:13px; text-align:center;" />
         <span style="font-size:11.5px; color:var(--text-soft);">Std.</span>
         <input type="number" class="tier-amount-input" data-i="${i}" value="${t.amount}" step="0.1" min="0" style="width:64px; padding:6px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--text); font-size:13px; text-align:right; margin-left:auto;" />
@@ -10506,6 +10682,7 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
         const v = parseFloat(inp.value);
         TRADES[selectedTrade].diets.tagesdiaet[Number(inp.dataset.i)].minHours = isNaN(v) ? 0 : v;
         await saveTrades();
+        renderTagesdiaetRule();
         render();
       };
     });
@@ -10514,6 +10691,7 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
         const v = parseFloat(inp.value);
         TRADES[selectedTrade].diets.tagesdiaet[Number(inp.dataset.i)].amount = isNaN(v) ? 0 : v;
         await saveTrades();
+        renderTagesdiaetRule();
         render();
       };
     });
@@ -10525,6 +10703,33 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
         render();
       };
     });
+    renderTagesdiaetRule();
+  }
+  // „So wird gerechnet“: die Stufen als Bereiche (nach den Stunden des Tages) – dazu bei Baugewerbe ein Knopf für die KV-Sätze
+  function renderTagesdiaetRule(){
+    const box = document.getElementById("tagesdiaet-rule");
+    if(!box) return;
+    const diets = (TRADES[selectedTrade] && TRADES[selectedTrade].diets) || {};
+    const ranges = dietTierRanges(diets.tagesdiaet);
+    const isBau = selectedTrade === "bau";
+    const kvDiffers = isBau && !dietTiersEqual(diets.tagesdiaet, kvBauTagesdiaet());
+    box.innerHTML = `
+      <div class="diet-rule">
+        <div class="diet-rule-title">So wird gerechnet</div>
+        <div class="diet-rule-sub">Nach den Arbeitsstunden des Tages (ohne Pausen):</div>
+        ${ranges.length ? ranges.map(r=>`<div class="diet-rule-row"><span>${dietRangeLabel(r)}</span><b>${(r.from === null && !r.amount) ? "kein Taggeld" : fmtEuroDe(r.amount)}</b></div>`).join("") : `<div class="diet-rule-row"><span>Keine Stufen – es wird keine Tagesdiät gerechnet.</span></div>`}
+        <div class="diet-rule-note">Genau an der Grenze zählt noch die untere Stufe (genau 9 Std. = untere Stufe).</div>
+        ${isBau ? `<div class="diet-rule-note">Laut KV Bau (Arbeiter, ab 1.5.2026): Taggeld mehr als 3 Std. 12,85 € · mehr als 9 Std. 20,70 € · mit auswärtiger Übernachtung 34,20 € je Arbeitstag · Nächtigungsgeld 17,51 € je Nacht.</div>` : ""}
+        ${kvDiffers ? `<button type="button" class="secondary-btn" id="diet-kv-btn">Sätze laut KV Bau übernehmen</button>` : ""}
+      </div>`;
+    const kvBtn = document.getElementById("diet-kv-btn");
+    if(kvBtn) kvBtn.onclick = async ()=>{
+      TRADES[selectedTrade].diets.tagesdiaet = kvBauTagesdiaet();
+      await saveTrades();
+      renderTagesdiaetTierRows();
+      render();
+      showToast("Sätze laut KV Bau übernommen");
+    };
   }
   async function addNewDietType(){
     const labelInput = document.getElementById("new-diet-label");
@@ -10838,12 +11043,9 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
     const key = name.toLowerCase();
     if(AT_PLZ_BY_CITY_CACHE[key] !== undefined) return AT_PLZ_BY_CITY_CACHE[key];
     try{
-      const url = `https://nominatim.openstreetmap.org/search?city=${encodeURIComponent(name)}&country=Austria&format=json&addressdetails=1&limit=1`;
-      const res = await fetch(url, { headers: { "Accept-Language":"de" } });
-      if(!res.ok){ AT_PLZ_BY_CITY_CACHE[key] = ""; return ""; }
-      const data = await res.json();
-      const plz = data[0] && data[0].address && data[0].address.postcode || "";
-      AT_PLZ_BY_CITY_CACHE[key] = plz;
+      const r = await plzSearch(name, { noTable:true, light:true });     // nur ein Ort mit genau einer PLZ zählt als „erkannt“
+      const plz = (r.status === "unique" && r.cand && r.source === "openplz") ? r.cand.plz : "";
+      if(r.status !== "offline") AT_PLZ_BY_CITY_CACHE[key] = plz;
       return plz;
     }catch(e){ return ""; }
   }
@@ -10851,17 +11053,570 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
     let t = null;
     return (...args)=>{ clearTimeout(t); t = setTimeout(()=>fn(...args), ms); };
   }
+  /* ================= Postleitzahl-Suche für Baustellen =================
+     Ein Ort mit genau einer Postleitzahl wird automatisch eingetragen. Bei mehreren Treffern, ähnlichen Namen,
+     keinem Treffer oder ohne Netz fragt die App nach (Popup „Welche Postleitzahl?“). Eine falsche Auswahl lässt sich
+     jederzeit ändern: lange auf die Baustelle drücken.
+     Quelle: OpenPLZ API (openplzapi.org, öffentlich, ohne Schlüssel). Zweite Meinung: OpenStreetMap. Ohne Netz: eingebaute Liste. */
+  const PLZ_HOSTS = ["https://openplzapi.org", "https://www.openplzapi.org"];
+  const PLZ_CACHE_KEY = "zeiterfassung:plz-cache";
+  const PLZ_TRIED_KEY = "zeiterfassung:plz-tried";
+  const PLZ_CACHE_DAYS = 60;
+  const PLZ_SMALL_WORDS = ["an","am","im","in","der","die","dem","den","ob","bei","unter","und","auf","vor","von","zu","zum","zur"];
+  let plzHostIdx = 0;
+  let PLZ_CACHE = null;      // { "<Schlüssel>": { t, exact:[…], similar:[…] } } – nur Treffer, nie „nichts gefunden“
+  let PLZ_ADDING = false;    // verhindert doppeltes Anlegen, solange gesucht oder gefragt wird
+  let PLZ_ADDING_SINCE = 0;
+
+  /* ---------- Namen vergleichen ---------- */
+  function plzKey(s){   // „St. Pölten“ = „Sankt Poelten“ = „st polten“; Umlaute und ß werden ausgeschrieben
+    return String(s || "").normalize("NFC").toLowerCase()
+      .replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/ß/g,"ss")
+      .normalize("NFD").replace(/[̀-ͯ]/g,"")
+      .replace(/\bsankt\b/g,"st").replace(/[^a-z0-9]+/g," ").trim();
+  }
+  function plzLoose(s){ // wie plzKey, aber „Wörgl“ = „Worgl“ (Umlaut-Punkte einfach weglassen)
+    return String(s || "").normalize("NFC").toLowerCase().replace(/ß/g,"ss")
+      .normalize("NFD").replace(/[̀-ͯ]/g,"")
+      .replace(/\bsankt\b/g,"st").replace(/[^a-z0-9]+/g," ").trim();
+  }
+  function plzSame(a, b){ return !!a && !!b && (plzKey(a) === plzKey(b) || plzLoose(a) === plzLoose(b)); }
+  function plzSort(a, b){ return String(a.plz).localeCompare(String(b.plz)) || String(a.ort).localeCompare(String(b.ort), "de"); }
+  function plzRegexEscape(s){ return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+  function plzTitleCase(s){
+    return String(s || "").toLowerCase().split(" ").map((w, i)=>{
+      if(i > 0 && PLZ_SMALL_WORDS.indexOf(w) >= 0) return w;
+      return w.split("-").map(p=>p ? p.charAt(0).toUpperCase() + p.slice(1) : p).join("-");
+    }).join(" ");
+  }
+  // „St. Georgen – Wohnung 4“ → „St. Georgen“; „Wieselburg, Hauptstraße 5“ → „Wieselburg“
+  function plzCleanName(raw){
+    const s = String(raw || "").replace(/\s+/g, " ").trim();
+    return s.split(/\s[–—-]\s|,|\(/)[0].trim();
+  }
+  // „3250 Wieselburg“ → PLZ 3250 + Bezeichnung „Wieselburg“; „3250“ allein → nur PLZ
+  function plzParseInput(raw){
+    const text = String(raw || "").replace(/\s+/g, " ").trim();
+    const m = text.match(/^(\d{4,5})(?:\s+(\S.*))?$/);
+    if(m) return { text, plz:m[1], label:(m[2] || "").trim(), name:plzCleanName(m[2] || ""), onlyPlz:!m[2] };
+    return { text, plz:"", label:text, name:plzCleanName(text), onlyPlz:false };
+  }
+  // Schreibweisen, die ausprobiert werden, wenn die erste nichts findet (Kleinschreibung, „Woergl“, „Sankt“)
+  function plzVariants(name){
+    const out = [];
+    const add = v=>{ v = String(v || "").trim(); if(v && out.indexOf(v) < 0) out.push(v); };
+    const umlaut = v=> /[äöüÄÖÜß]/.test(v) ? v : v.replace(/ae/g,"ä").replace(/oe/g,"ö").replace(/ue/g,"ü").replace(/Ae/g,"Ä").replace(/Oe/g,"Ö").replace(/Ue/g,"Ü");
+    const st = v=> v.replace(/^sankt\s+/i, "St. ").replace(/^st\s+(?=\S)/i, "St. ");
+    add(name);
+    const tc = plzTitleCase(name);
+    add(tc); add(st(tc)); add(umlaut(tc)); add(umlaut(st(tc)));
+    return out.slice(0, 4);
+  }
+
+  /* ---------- Netzabfragen ---------- */
+  async function plzFetchJson(url, ms){
+    const ctl = (typeof AbortController === "function") ? new AbortController() : null;
+    const timer = ctl ? setTimeout(()=>ctl.abort(), ms || 7000) : null;
+    try{
+      const res = await fetch(url, ctl ? { signal:ctl.signal } : undefined);
+      if(res.status === 404) return { ok:true, data:[] };
+      if(!res.ok) return { ok:false, status:res.status, offline:false };
+      let data;
+      try{ data = JSON.parse(await res.text()); }catch(e){ return { ok:false, status:0, offline:true }; }   // z. B. Ersatzseite des Service Workers ohne Netz
+      return { ok:true, data };
+    }catch(e){ return { ok:false, status:0, offline:true, timeout:!!(e && e.name === "AbortError") }; }
+    finally{ if(timer) clearTimeout(timer); }
+  }
+  function plzNormItem(it){
+    if(!it || typeof it !== "object") return null;
+    const raw = it.postalCode != null ? it.postalCode : (it.postalcode != null ? it.postalcode : it.PostalCode);
+    const plz = String(raw == null ? "" : raw).trim();
+    if(!/^\d{4}$/.test(plz)) return null;
+    const nm = o=> (o && typeof o === "object" && o.name) ? String(o.name) : "";
+    return { plz, ort:String(it.name || "").trim(), gemeinde:nm(it.municipality), bezirk:nm(it.district), land:nm(it.federalProvince), src:"openplz" };
+  }
+  // ctx.left = wie viele Abfragen dieser Suche noch erlaubt sind (damit eine Suche nie ewig dauert)
+  async function plzOpenPlzQuery(params, ctx){
+    const out = [];
+    for(let page = 1; page <= 3; page++){
+      if(ctx && ctx.left-- <= 0) return { ok:false, status:0, offline:false, items:out, budget:true };
+      const q = new URLSearchParams();
+      Object.keys(params).forEach(k=>q.set(k, params[k]));
+      q.set("page", String(page)); q.set("pageSize", "50");
+      let r = null;
+      for(let h = 0; h < PLZ_HOSTS.length; h++){
+        const idx = (plzHostIdx + h) % PLZ_HOSTS.length;
+        r = await plzFetchJson(PLZ_HOSTS[idx] + "/at/Localities?" + q.toString());
+        if(!r.offline){ plzHostIdx = idx; break; }
+        if(r.timeout) break;      // zu langsam: nicht noch einmal 7 s auf die zweite Adresse warten
+      }
+      if(!r.ok) return { ok:false, status:r.status, offline:!!r.offline, items:out };
+      const arr = Array.isArray(r.data) ? r.data : (r.data && Array.isArray(r.data.items) ? r.data.items : null);
+      if(!arr) return { ok:false, status:0, offline:true, items:out };
+      arr.forEach(it=>{ const n = plzNormItem(it); if(n) out.push(n); });
+      if(arr.length < 50) break;
+    }
+    return { ok:true, offline:false, items:out };
+  }
+  // light = Kurzfassung für die Vorschau beim Tippen (nur 2 Abfragen, keine anderen Schreibweisen)
+  async function plzLookupRemote(name, light){
+    const ctx = { left:light ? 2 : 7 };
+    const variants = light ? plzVariants(name).slice(0, 1) : plzVariants(name);
+    const seen = new Map();
+    let reachable = false;
+    const take = items=>items.forEach(it=>{ const k = it.plz + "|" + plzKey(it.ort); if(!seen.has(k)) seen.set(k, it); });
+    const result = ()=>{
+      const all = Array.from(seen.values());
+      const exact = all.filter(it=>plzSame(it.ort, name));
+      return { net:"ok", exact, similar:all.filter(it=>exact.indexOf(it) < 0) };
+    };
+    for(const v of variants){
+      // erst „genau dieser Name, Groß-/Kleinschreibung egal“, dann schlicht der Name (falls die Schnittstelle keine Muster versteht)
+      for(const pat of ["(?i)^" + plzRegexEscape(v) + "$", v]){
+        const r = await plzOpenPlzQuery({ name:pat }, ctx);
+        if(r.offline) return reachable ? result() : { net:"offline", exact:[], similar:[] };
+        if(!r.ok) continue;
+        reachable = true; take(r.items);
+        if(r.items.some(it=>plzSame(it.ort, name))) return result();
+      }
+    }
+    if(light) return reachable ? result() : { net:"error", exact:[], similar:[] };
+    // Namensanfang („Villach“ → „Villach-Landskron“) – klappt nur, wenn die Schnittstelle Muster versteht
+    const r2 = await plzOpenPlzQuery({ name:"(?i)^" + plzRegexEscape(variants[0]) }, ctx);
+    if(r2.offline && !reachable) return { net:"offline", exact:[], similar:[] };
+    if(r2.ok){ reachable = true; take(r2.items); }
+    return reachable ? result() : { net:"error", exact:[], similar:[] };
+  }
+  async function plzLookupOsm(name){
+    const url = "https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=10&countrycodes=at&accept-language=de&q=" + encodeURIComponent(name);
+    const r = await plzFetchJson(url, 5000);      // Ersatzquelle: höchstens 5 s warten, damit die Gesamtsuche nie ewig dauert
+    if(!r.ok || !Array.isArray(r.data)) return { net:r.offline ? "offline" : "error", items:[] };
+    const seen = new Set(), items = [];
+    r.data.forEach(o=>{
+      const a = (o && o.address) || {};
+      const plz = String(a.postcode || "").split(";")[0].trim();
+      if(!/^\d{4}$/.test(plz)) return;
+      const ort = String(a.city || a.town || a.village || a.municipality || a.hamlet || a.suburb || (o && o.name) || "");
+      const k = plz + "|" + plzKey(ort);
+      if(seen.has(k)) return;
+      seen.add(k);
+      items.push({ plz, ort, gemeinde:"", bezirk:String(a.county || "").replace(/^Bezirk\s+/i, "").trim(), land:String(a.state || ""), src:"osm" });
+    });
+    return { net:"ok", items };
+  }
+  async function plzSearchByPlz(plz){
+    const r = await plzOpenPlzQuery({ postalCode:plz }, { left:3 });
+    const items = [], seen = new Set();
+    if(r.ok) r.items.filter(it=>it.plz === plz).forEach(it=>{ const k = plzKey(it.ort); if(!seen.has(k)){ seen.add(k); items.push(it); } });
+    return { status:"typed", plz, exact:items.sort(plzSort), similar:[], source:r.ok ? "openplz" : "", offline:!!r.offline, name:plz };
+  }
+
+  /* ---------- Zwischenspeicher (nur Treffer) ---------- */
+  function plzCacheLoad(){
+    if(PLZ_CACHE) return PLZ_CACHE;
+    try{ PLZ_CACHE = JSON.parse(localStorage.getItem(PLZ_CACHE_KEY) || "{}"); }catch(e){ PLZ_CACHE = {}; }
+    if(!PLZ_CACHE || typeof PLZ_CACHE !== "object" || Array.isArray(PLZ_CACHE)) PLZ_CACHE = {};
+    return PLZ_CACHE;
+  }
+  function plzCacheGet(k){
+    const c = plzCacheLoad()[k];
+    if(!c || !Array.isArray(c.exact) || !Array.isArray(c.similar) || !c.t || Date.now() - c.t > PLZ_CACHE_DAYS * 86400000) return null;
+    return { net:"ok", exact:c.exact, similar:c.similar };
+  }
+  function plzCachePut(k, rem){
+    const cache = plzCacheLoad();
+    cache[k] = { t:Date.now(), exact:rem.exact.slice(0, 30), similar:rem.similar.slice(0, 20) };
+    const keys = Object.keys(cache);
+    if(keys.length > 80) keys.sort((a, b)=>cache[a].t - cache[b].t).slice(0, keys.length - 80).forEach(x=>{ delete cache[x]; });
+    try{ localStorage.setItem(PLZ_CACHE_KEY, JSON.stringify(cache)); }catch(e){}
+  }
+  function plzTriedGet(){
+    try{ const o = JSON.parse(localStorage.getItem(PLZ_TRIED_KEY) || "{}"); return (o && typeof o === "object" && !Array.isArray(o)) ? o : {}; }catch(e){ return {}; }
+  }
+  function plzTriedPut(o){ try{ localStorage.setItem(PLZ_TRIED_KEY, JSON.stringify(o)); }catch(e){} }
+
+  // Ähnliche Orte: zuerst die, die mit dem getippten Namen BEGINNEN („Villach-Landskron“ vor „Obervillach“), dann nach PLZ; höchstens 40
+  function plzRankSimilar(list, name){
+    const k = plzKey(name);
+    const related = o=>!k || o.indexOf(k) >= 0 || (o !== "" && k.indexOf(o) >= 0) || (k.length >= 3 && o.slice(0, 3) === k.slice(0, 3));
+    const rank = o=>{ const i = o.indexOf(k); return i === 0 ? 0 : (i > 0 ? 1 : 2); };
+    return list.map(it=>({ it, o:plzKey(it.ort) })).filter(x=>related(x.o))
+      .sort((a, b)=>rank(a.o) - rank(b.o) || plzSort(a.it, b.it)).slice(0, 40).map(x=>x.it);
+  }
+  /* ---------- Die eigentliche Suche ----------
+     status: unique (genau eine PLZ → automatisch) · multi (mehrere PLZ → fragen) · similar (nur ähnliche Orte → fragen)
+             none (nichts gefunden → fragen) · offline (kein Netz → fragen) · typed (PLZ wurde selbst eingetippt) */
+  async function plzSearch(text, opts){
+    opts = opts || {};
+    const p = plzParseInput(text);
+    if(p.plz && p.onlyPlz) return plzSearchByPlz(p.plz);
+    if(p.plz) return { status:"typed", plz:p.plz, exact:[], similar:[], source:"", name:p.name };
+    const name = p.name;
+    if(!name) return { status:"none", exact:[], similar:[], source:"", name:"" };
+    const ck = plzKey(name);
+    let rem = opts.fresh ? null : plzCacheGet(ck);
+    const fromCache = !!rem;
+    if(!rem) rem = await plzLookupRemote(name, !!opts.light);
+    let source = "openplz", viaFallback = false, exact = [], similar = [];
+    if(rem.net === "ok"){
+      exact = rem.exact; similar = rem.similar;
+      if(!fromCache && (exact.length || similar.length)) plzCachePut(ck, { exact, similar });
+      if(!exact.length && !plzRankSimilar(similar, name).length && !opts.light){      // OpenPLZ kennt den Namen nicht → OpenStreetMap als zweite Meinung (immer mit Nachfrage)
+        const o = await plzLookupOsm(name);
+        if(o.net === "ok" && o.items.length){ similar = o.items; source = "osm"; }
+      }
+    }else{
+      // OpenPLZ nicht erreichbar (kein Netz, Fehler oder blockiert) → OpenStreetMap als Ersatz (immer mit Nachfrage), dann die eingebaute Liste
+      const o = opts.light ? { net:"skip", items:[] } : await plzLookupOsm(name);
+      if(o.net === "ok" && o.items.length){ similar = o.items; source = "osm"; viaFallback = true; }
+      else{
+        const t = opts.noTable ? "" : lookupAustrianPlz(name);   // eingebaute Liste der größeren Orte
+        if(t) return { status:"unique", cand:{ plz:t, ort:name, gemeinde:"", bezirk:"", land:"", src:"table" }, exact:[], similar:[], source:"table", offline:true, name };
+        return { status:"offline", exact:[], similar:[], source:"", name };
+      }
+    }
+    const sim = plzRankSimilar(similar, name);
+    const plzs = Array.from(new Set(exact.map(c=>c.plz)));
+    if(plzs.length === 1) return { status:"unique", cand:exact[0], exact, similar:sim, source, name };
+    if(plzs.length > 1) return { status:"multi", exact:exact.slice().sort(plzSort), similar:sim, source, name };
+    if(sim.length) return { status:"similar", exact:[], similar:sim, source, name, viaFallback };
+    return { status:"none", exact:[], similar:[], source, name };
+  }
+
+  /* ---------- Baustelle ↔ PLZ ---------- */
+  function plzInfoText(c){
+    if(!c) return "";
+    return [c.ort || "", c.bezirk ? "Bezirk " + c.bezirk : "", c.land || ""].filter(Boolean).join(" · ");
+  }
+  // src: "auto" = die App hat es allein entschieden · "manual" = du hast gewählt oder eingetippt
+  function plzApplyToSite(key, cand, src){
+    const s = SITES[key];
+    if(!s) return;
+    const plz = cand && cand.plz ? String(cand.plz).trim() : "";
+    if(plz){
+      s.plz = plz; s.plzSrc = src || "manual";
+      const info = plzInfoText(cand);
+      if(info) s.plzInfo = info; else delete s.plzInfo;
+    }else{
+      s.plz = ""; delete s.plzSrc; delete s.plzInfo;
+    }
+  }
+  function plzRefreshViews(){
+    try{
+      if(document.getElementById("dash-sites-grid")) renderDashboardSitesGrid();
+      if(document.getElementById("city-box-grid")) renderCityBoxGrid();
+      if(document.getElementById("site-mgr-list")) renderSiteMgrList();
+    }catch(e){ console.error(e); }
+  }
+  // Baustelle mit PLZ im Monat anzeigen: „3250 Wieselburg“
+  function siteChipHtml(label){
+    const p = getSitePreset(label);
+    const plz = p && p.plz ? String(p.plz).trim() : "";
+    return `<span class="dayov-sp">${plz ? `<span class="dayov-plz">${escapeHtml(plz)}</span> ` : ""}<span class="dayov-name">${escapeHtml(label)}</span></span>`;
+  }
+
+  /* ---------- Neue Baustelle anlegen (überall gleich: Meine Baustellen, Routenplaner, Baustellen verwalten) ---------- */
+  async function addSiteWithPlz(rawText, opts){
+    opts = opts || {};
+    const text = String(rawText || "").trim();
+    if(!text){ showToast("Bitte einen Namen eingeben"); return null; }
+    if(PLZ_ADDING && (PLZP.open || Date.now() - PLZ_ADDING_SINCE < 40000)) return null;     // läuft schon; nach 40 s ohne offenes Fenster gilt es als hängengeblieben
+    PLZ_ADDING = true; PLZ_ADDING_SINCE = Date.now();
+    const status = t=>{ if(typeof opts.onStatus === "function") opts.onStatus(t); };
+    try{
+      const p = plzParseInput(text);
+      let label = p.label;
+      const exists = l=>Object.keys(SITES).find(k=>String((SITES[k] && SITES[k].label) || "").toLowerCase() === String(l).toLowerCase());
+      if(label){
+        const ex = exists(label);
+        if(ex){ showToast(`„${SITES[ex].label}" ist schon in deiner Liste` + (SITES[ex].plz ? "" : " – PLZ fehlt noch: lange drücken")); return ex; }
+      }
+      let res;
+      status("Prüfe Postleitzahl …");
+      if(p.plz && p.label) res = { status:"typed", plz:p.plz, exact:[], similar:[], name:p.name };
+      else res = await plzSearch(p.plz ? p.plz : text);
+      status("");
+      let chosen;                                  // { cand, src } – cand = null heißt „ohne PLZ speichern“
+      if(res.status === "typed" && p.plz && p.label) chosen = { cand:{ plz:p.plz }, src:"manual" };
+      else if(res.status === "unique") chosen = { cand:res.cand, src:"auto", table:res.source === "table" };
+      else if(res.status === "typed" && p.onlyPlz && res.exact.length === 1) chosen = { cand:res.exact[0], src:"manual" };
+      else{
+        if(p.onlyPlz && !res.exact.length){
+          showToast(res.source ? `Zur PLZ ${p.plz} habe ich keinen Ort gefunden – bitte den Ortsnamen eintippen` : `Keine Verbindung – bitte PLZ und Ort zusammen eintippen, z. B. „${p.plz} Wieselburg“`, 4200);
+          return null;
+        }
+        chosen = await new Promise(resolve=>{
+          openPlzPopup({
+            mode:"new", label:p.onlyPlz ? "" : label,
+            result:p.onlyPlz ? { status:"names", plz:p.plz, exact:res.exact, similar:[], name:p.plz } : res,
+            title:p.onlyPlz ? `Welcher Ort gehört zur PLZ ${p.plz}?` : "",
+            onPick:(cand)=>resolve({ cand, src:"manual" }),
+            onSkip:()=>resolve({ cand:null, src:"" }),
+            onCancel:()=>resolve(null)
+          });
+        });
+        if(!chosen) return null;                   // abgebrochen: nichts wird angelegt, der Text bleibt im Feld stehen
+      }
+      if(p.onlyPlz){
+        if(!(chosen.cand && chosen.cand.ort)){ showToast("Bitte den Ortsnamen eintippen"); return null; }
+        label = chosen.cand.ort;
+        const ex2 = exists(label);
+        if(ex2){ showToast(`„${SITES[ex2].label}" ist schon in deiner Liste`); return ex2; }
+      }
+      let key = slugify(label);
+      while(SITES[key]) key += "-2";
+      SITES[key] = { label };
+      if(chosen.cand && chosen.cand.plz) plzApplyToSite(key, chosen.cand, chosen.src);
+      await saveSites();
+      plzRefreshViews();
+      const plz = SITES[key].plz;
+      if(!plz) showToast("Ohne Postleitzahl gespeichert – lange auf die Baustelle drücken, um sie zu ergänzen");
+      else if(chosen.table) showToast(`Postleitzahl-Dienst nicht erreichbar – PLZ ${plz} aus der eingebauten Liste. Bitte prüfen: lange drücken zum Ändern.` + (opts.hint || ""), 5200);
+      else if(chosen.src === "auto") showToast(`PLZ ${plz} erkannt (${(chosen.cand && chosen.cand.ort) || label}${chosen.cand && chosen.cand.land ? ", " + chosen.cand.land : ""}). Lange drücken zum Ändern.` + (opts.hint || ""), 4600);
+      else showToast(`PLZ ${plz} übernommen.` + (opts.hint || ""));
+      return key;
+    }catch(e){
+      console.error("Baustelle anlegen fehlgeschlagen", e);
+      showToast("Das hat nicht geklappt – bitte noch einmal versuchen");
+      return null;
+    }finally{
+      PLZ_ADDING = false;
+      status("");
+    }
+  }
+  // Beim Start: Baustellen ohne PLZ still ergänzen – aber nur, wenn die Schnittstelle genau EINE PLZ kennt (sonst bleibt „PLZ fehlt“)
   async function refreshMissingPlzCodes(){
-    const keys = Object.keys(SITES).filter(k=>!SITES[k].plz);
+    const keys = Object.keys(SITES).filter(k=>SITES[k] && SITES[k].label && !SITES[k].plz).slice(0, 8);
     if(!keys.length) return;
+    const tried = plzTriedGet(), now = Date.now();
     let changed = false;
     for(const k of keys){
-      let plz = lookupAustrianPlz(SITES[k].label);
-      if(!plz){ try{ plz = await lookupPlzByCityOnline(SITES[k].label); }catch(e){ plz = ""; } }
-      if(plz){ SITES[k].plz = plz; changed = true; }
+      const tk = plzKey(SITES[k].label);
+      if(tried[tk] && now - tried[tk] < 7 * 86400000) continue;     // nicht bei jedem Start erneut anfragen
+      let res;
+      try{ res = await plzSearch(SITES[k].label, { noTable:true }); }catch(e){ continue; }
+      if(res.status === "unique" && res.source === "openplz" && !SITES[k].plz){ plzApplyToSite(k, res.cand, "auto"); changed = true; }
+      if(res.status !== "offline" && !res.viaFallback) tried[tk] = now;   // ohne Netz oder nur Ersatzquelle: beim nächsten Start nochmal
     }
-    if(changed) await saveSites();
+    plzTriedPut(tried);
+    if(changed){ await saveSites(); plzRefreshViews(); }
   }
+
+  /* ---------- Popup „Welche Postleitzahl?“ / „Postleitzahl ändern“ ---------- */
+  const PLZP = { open:false, mode:"edit", key:"", label:"", name:"", cur:null, items:[], seq:0, openedAt:0, cfg:null, timer:null };
+  function plzEl(id){ return document.getElementById(id); }
+  function plzSetStatus(text, busy){
+    const el = plzEl("plz-status");
+    if(!el) return;
+    el.innerHTML = (busy ? `<span class="plz-spin"></span>` : "") + `<span>${escapeHtml(text || "")}</span>`;
+  }
+  function plzStatusText(res){
+    const n = res.name || PLZP.name || "";
+    const q = n ? `„${n}“` : "diesen Ort";
+    if(res.status === "typed") return res.exact && res.exact.length ? `PLZ ${res.plz} gibt es für diese Orte – oder einfach übernehmen:` : `PLZ ${res.plz} kann so übernommen werden.`;
+    if(res.status === "names") return `Zur PLZ ${res.plz} gehören mehrere Orte – bitte den passenden wählen.`;
+    if(res.status === "unique") return `Genau ein Treffer für ${q}.`;
+    if(res.status === "multi"){
+      const c = new Set((res.exact || []).map(x=>x.plz)).size;
+      return `${q} gibt es mit ${c} Postleitzahlen – bitte die passende wählen.`;
+    }
+    if(res.status === "similar"){
+      if(res.source === "osm") return res.viaFallback
+        ? `Der Postleitzahl-Dienst antwortet gerade nicht. Diese Vorschläge für ${q} stammen von OpenStreetMap – bitte die passende wählen.`
+        : `${q} steht nicht in der Postleitzahl-Liste. Vorschläge von OpenStreetMap – bitte die passende wählen.`;
+      return `${q} nicht genau gefunden. Meinst du einen dieser Orte?`;
+    }
+    if(res.status === "offline") return "Keine Verbindung zum Postleitzahl-Dienst. PLZ selbst eingeben oder ohne PLZ speichern – später lange drücken.";
+    return `Zu ${q} keine Postleitzahl gefunden. Anders schreiben, einen anderen Ort suchen oder die PLZ selbst eintippen.`;
+  }
+  function plzRowHtml(it, i){
+    const c = it.cand || {};
+    let main, sub = "";
+    if(it.kind === "typed"){ main = `PLZ ${escapeHtml(c.plz)} verwenden`; sub = "selbst eingegeben"; }
+    else if(it.kind === "cur"){ main = "Aktuell gespeichert"; sub = escapeHtml(it.info || ""); }
+    else{ main = escapeHtml(c.ort || "(Ort unbekannt)"); sub = escapeHtml([c.bezirk ? "Bezirk " + c.bezirk : "", c.land || ""].filter(Boolean).join(" · ")); }
+    return `<button type="button" class="plz-row${it.sel ? " sel" : ""}" data-plzi="${i}" role="option" aria-selected="${it.sel ? "true" : "false"}">
+      <span class="plz-num">${escapeHtml(c.plz || "")}</span>
+      <span class="plz-main"><b>${main}</b>${sub ? `<small>${sub}</small>` : ""}</span>
+      ${it.sel ? `<span class="plz-check"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>` : ""}
+    </button>`;
+  }
+  function plzRenderList(){
+    const list = plzEl("plz-list");
+    if(!list) return;
+    const rows = PLZP.items;
+    const showGroups = new Set(rows.map(r=>r.group).filter(Boolean)).size > 1;
+    let html = "", last = "";
+    rows.forEach((it, i)=>{
+      if(showGroups && it.group && it.group !== last){ html += `<div class="plz-group">${escapeHtml(it.group)}</div>`; last = it.group; }
+      html += plzRowHtml(it, i);
+    });
+    list.innerHTML = html;
+    list.querySelectorAll("[data-plzi]").forEach(btn=>{ btn.onclick = ()=>plzPick(PLZP.items[Number(btn.dataset.plzi)]); });
+    list.scrollTop = 0;
+  }
+  function plzShowResult(res){
+    const cur = PLZP.cur;
+    const rows = [];
+    if(res.status === "typed"){
+      rows.push({ kind:"typed", cand:{ plz:res.plz }, group:"" });
+      (res.exact || []).forEach(c=>rows.push({ kind:"cand", cand:c, group:"" }));
+    }else{
+      (res.exact || []).forEach(c=>rows.push({ kind:"cand", cand:c, group:"Genau passend" }));
+      (res.similar || []).forEach(c=>rows.push({ kind:"cand", cand:c, group:"Ähnliche Orte" }));
+    }
+    if(PLZP.mode === "edit" && cur && !rows.some(r=>r.kind !== "typed" && r.cand.plz === cur.plz)){
+      rows.unshift({ kind:"cur", cand:{ plz:cur.plz }, info:cur.info || "", group:"" });
+    }
+    rows.forEach(r=>{ r.sel = !!(PLZP.mode === "edit" && cur && r.kind !== "typed" && r.cand.plz === cur.plz); });
+    PLZP.items = rows;
+    let text = plzStatusText(res);
+    if(PLZP.mode === "edit" && cur && res.status !== "typed"){
+      text = `Aktuell: ${cur.plz}${cur.src === "auto" ? " (automatisch erkannt)" : cur.src === "manual" ? " (von dir gewählt)" : ""}. ` + text;
+    }
+    plzSetStatus(text, false);
+    plzRenderList();
+  }
+  async function plzRunSearch(text, opts){
+    const seq = ++PLZP.seq;
+    plzSetStatus("Suche Postleitzahl …", true);
+    const list = plzEl("plz-list");
+    if(list) list.innerHTML = "";
+    PLZP.items = [];
+    let res;
+    try{ res = await plzSearch(text, opts); }catch(e){ res = { status:"offline", exact:[], similar:[], name:text }; }
+    if(seq !== PLZP.seq || !PLZP.open) return;     // veraltete Antwort ignorieren
+    plzShowResult(res);
+  }
+  function plzRenderActions(){
+    const box = plzEl("plz-actions");
+    if(!box) return;
+    if(PLZP.mode === "new"){
+      box.innerHTML = `<button type="button" class="secondary-btn" id="plz-skip">Ohne PLZ speichern</button><button type="button" class="secondary-btn" id="plz-cancel">Abbrechen</button>`;
+      plzEl("plz-skip").onclick = ()=>plzClose("skip");
+      plzEl("plz-cancel").onclick = ()=>plzClose("cancel");
+    }else{
+      box.innerHTML = (PLZP.cur ? `<button type="button" class="secondary-btn plz-danger" id="plz-remove">PLZ entfernen</button>` : "") + `<button type="button" class="secondary-btn" id="plz-done">Schließen</button>`;
+      const rm = plzEl("plz-remove");
+      if(rm) rm.onclick = async ()=>{
+        plzApplyToSite(PLZP.key, null);
+        plzClose("done");
+        await saveSites(); plzRefreshViews();
+        showToast("Postleitzahl entfernt");
+      };
+      plzEl("plz-done").onclick = ()=>plzClose("done");
+    }
+  }
+  function plzPick(it){
+    if(!it) return;
+    const cfg = PLZP.cfg || {};
+    if(it.kind === "cur"){ plzClose("done"); return; }          // aktuelle PLZ behalten
+    const cand = it.cand;
+    if(PLZP.mode === "edit"){
+      const key = PLZP.key;
+      plzApplyToSite(key, cand, "manual");
+      plzClose("done");
+      saveSites().then(plzRefreshViews);
+      showToast(`PLZ ${cand.plz} übernommen`);
+    }else{
+      plzClose("pick", cand);
+      if(typeof cfg.onPick === "function") cfg.onPick(cand);
+    }
+  }
+  // kind: pick (gewählt) · skip (ohne PLZ) · cancel (abgebrochen) · done (Änderungsfenster schließen)
+  function plzClose(kind){
+    if(!PLZP.open) return;
+    const cfg = PLZP.cfg || {};
+    PLZP.open = false; PLZP.seq++; PLZP.cfg = null;
+    clearTimeout(PLZP.timer);
+    const ov = plzEl("plz-overlay");
+    if(ov) ov.classList.remove("open");
+    const inp = plzEl("plz-input");
+    if(inp) inp.blur();
+    if(kind === "skip" && typeof cfg.onSkip === "function") cfg.onSkip();
+    else if(kind === "cancel" && typeof cfg.onCancel === "function") cfg.onCancel();
+  }
+  // cfg: { mode:"new"|"edit", key (edit), label (new), result (new: Ergebnis der Suche), title, onPick, onSkip, onCancel }
+  function openPlzPopup(cfg){
+    cfg = cfg || {};
+    const ov = plzEl("plz-overlay");
+    if(!ov) return;
+    const site = cfg.key ? SITES[cfg.key] : null;
+    if(cfg.mode === "edit" && !site) return;
+    if(PLZP.open) plzClose("cancel");
+    try{ const ae = document.activeElement; if(ae && ae !== document.body && ae.blur) ae.blur(); }catch(e){}   // Tastatur einklappen, damit das Fenster Platz hat
+    PLZP.cfg = cfg; PLZP.mode = cfg.mode === "new" ? "new" : "edit"; PLZP.key = cfg.key || "";
+    PLZP.label = site ? site.label : (cfg.label || "");
+    PLZP.name = plzCleanName(PLZP.label) || PLZP.label;
+    PLZP.cur = (site && site.plz) ? { plz:String(site.plz), info:site.plzInfo || "", src:site.plzSrc || "" } : null;
+    PLZP.items = []; PLZP.open = true; PLZP.openedAt = Date.now(); PLZP.seq++;
+    plzEl("plz-title").textContent = cfg.title || (PLZP.mode === "new" ? "Welche Postleitzahl?" : "Postleitzahl ändern");
+    plzEl("plz-sub").textContent = PLZP.mode === "new"
+      ? (PLZP.label ? `für „${PLZP.label}“` : "")
+      : `„${PLZP.label}“ · ${PLZP.cur ? "aktuell " + PLZP.cur.plz : "noch keine PLZ"}`;
+    plzEl("plz-input").value = PLZP.name;
+    plzRenderActions();
+    ov.classList.add("open");
+    if(cfg.result) plzShowResult(cfg.result);
+    else plzRunSearch(PLZP.name || PLZP.label, {});
+  }
+  function plzInitUi(){
+    const ov = plzEl("plz-overlay"), inp = plzEl("plz-input");
+    if(!ov || !inp) return;
+    ov.addEventListener("click", e=>{
+      if(e.target === ov && Date.now() - PLZP.openedAt > 450) plzClose(PLZP.mode === "new" ? "cancel" : "done");
+    });
+    plzEl("plz-close").onclick = ()=>plzClose(PLZP.mode === "new" ? "cancel" : "done");
+    const go = (fresh)=>{ const t = inp.value.trim(); if(t) plzRunSearch(t, { fresh:!!fresh }); };
+    plzEl("plz-go").onclick = ()=>go(true);
+    inp.addEventListener("keydown", e=>{ if(e.key === "Enter"){ e.preventDefault(); clearTimeout(PLZP.timer); go(true); } });
+    inp.addEventListener("input", ()=>{
+      clearTimeout(PLZP.timer);
+      const t = inp.value.trim();
+      if(t.length >= 3 || /^\d{4,5}$/.test(t)) PLZP.timer = setTimeout(()=>go(false), 700);
+    });
+    document.addEventListener("keydown", e=>{ if(e.key === "Escape" && PLZP.open){ e.preventDefault(); plzClose(PLZP.mode === "new" ? "cancel" : "done"); } });
+  }
+  plzInitUi();
+  // Die App-Hülle darf nie seitlich verrutschen (der Browser „scrollt nach“, wenn ein Eingabefeld am Rand angetippt wird)
+  (function(){
+    const dev = document.querySelector(".device");
+    if(dev) dev.addEventListener("scroll", ()=>{ if(dev.scrollLeft) dev.scrollLeft = 0; }, { passive:true });
+  })();
+
+  /* ---------- Langdruck auf einer Baustelle öffnet das PLZ-Popup ---------- */
+  function bindSiteLongPress(host){
+    if(!host || host._lpBound) return;
+    host._lpBound = true;
+    let timer = null, box = null, fired = false, sx = 0, sy = 0, suppressUntil = 0;
+    const clear = ()=>{ clearTimeout(timer); timer = null; if(box){ box.classList.remove("lp-hold"); box = null; } };
+    const fire = (b)=>{
+      if(fired || !b) return;
+      fired = true; suppressUntil = Date.now() + 800;
+      b.classList.remove("lp-hold");
+      try{ if(navigator.vibrate) navigator.vibrate(12); }catch(e){}
+      openPlzPopup({ mode:"edit", key:b.dataset.sitekey });
+    };
+    host.addEventListener("pointerdown", e=>{
+      fired = false;
+      if(e.button) return;
+      const b = e.target.closest("[data-sitekey]");
+      if(!b || e.target.closest("button")) return;      // der ✕-Knopf bleibt ein ✕-Knopf
+      clear(); box = b; sx = e.clientX; sy = e.clientY;
+      b.classList.add("lp-hold");
+      timer = setTimeout(()=>{ timer = null; fire(b); }, 520);
+    });
+    host.addEventListener("pointermove", e=>{ if(timer && (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10)) clear(); });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(t=>host.addEventListener(t, ()=>{ if(timer) clear(); else if(box){ box.classList.remove("lp-hold"); box = null; } }));
+    host.addEventListener("click", e=>{ if(Date.now() < suppressUntil){ e.stopPropagation(); e.preventDefault(); suppressUntil = 0; } }, true);   // nach dem langen Drücken kein Antippen auslösen
+    host.addEventListener("contextmenu", e=>{      // Android und Maus (Rechtsklick)
+      const b = e.target.closest("[data-sitekey]");
+      if(!b) return;
+      e.preventDefault();
+      clear(); fire(b);
+    });
+  }
+
   function saveDraft(){
     if(blocksOverlap(draftBlocks)){
       showWarningPopup("Speichern nicht möglich: Die Zeiten dieser Arbeitsblöcke überschneiden sich. Bitte korrigiere die Zeiten, bevor du speicherst.");
@@ -12318,7 +13073,7 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
     const soll = monthlyTargetHours(now.getFullYear(), now.getMonth());
     const overtime = total - soll;
     const tagesdiaetTiersPdf = TRADES[selectedTrade]?.diets?.tagesdiaet || [];
-    const naechtigungRatePdf = TRADES[selectedTrade]?.diets?.naechtigung || 0;
+    const dietRuleTextPdf = (DIET_SCHEDULE.tagesdiaet && DIET_SCHEDULE.tagesdiaet.enabled && tagesdiaetTiersPdf.length) ? dietRuleText(tagesdiaetTiersPdf) : "";
     const wageRatePdf = WAGE_CATEGORIES[selectedWage]?.rate || 19.99;
     const wageLabelPdf = WAGE_CATEGORIES[selectedWage]?.label || "Facharbeiter";
     const verdienstPdf = total * wageRatePdf;
@@ -12328,12 +13083,12 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
     let monthlyTagesdiaetPdf = 0;
     let monthlyNaechtigungPdf = 0;
     list.forEach(([dt,e])=>{
-      const wd = (new Date(dt+"T00:00:00").getDay()+6)%7;
-      if(dayEarnsDiet(e)){
-        if(dietAppliesOnDay("tagesdiaet", wd)) monthlyTagesdiaetPdf += computeTagesdiaet(dayHours(e), tagesdiaetTiersPdf);
-        if(dietAppliesOnDay("naechtigung", wd)) monthlyNaechtigungPdf += naechtigungRatePdf;
-      }
+      const dd = dietsForDay(e, weekdayIdxOf(dt));      // Diäten immer aus den Stunden des Tages
+      monthlyTagesdiaetPdf += dd.tages;
+      monthlyNaechtigungPdf += dd.naecht;
     });
+    monthlyTagesdiaetPdf = Math.round(monthlyTagesdiaetPdf * 100) / 100;
+    monthlyNaechtigungPdf = Math.round(monthlyNaechtigungPdf * 100) / 100;
     const monthLabel = now.toLocaleDateString('de-DE',{month:'long', year:'numeric'});
     const FULL_DOW_PDF = ["Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag","Sonntag"];
     const daysInMonthCount = new Date(now.getFullYear(), now.getMonth()+1, 0).getDate();
@@ -12438,8 +13193,9 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
             const isWeekend = (d.getDay()===0 || d.getDay()===6);
             const e = entries[dt];
             if(e){
-              const dietAmt = (dayEarnsDiet(e) && dietAppliesOnDay("tagesdiaet", wd)) ? computeTagesdiaet(dayHours(e), tagesdiaetTiersPdf) : 0;
-              const naechtAmt = (dayEarnsDiet(e) && dietAppliesOnDay("naechtigung", wd)) ? naechtigungRatePdf : 0;
+              const dd = dietsForDay(e, wd);
+              const dietAmt = dd.tages;
+              const naechtAmt = dd.naecht;
               return `<tr>
                 <td class="${isWeekend?'weekend-dow':''}">${dow}</td>
                 <td>${dt.split('-').reverse().join('.')}</td>
@@ -12463,6 +13219,7 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
           <tfoot><tr><td colspan="5" class="foot-label">Gesamt</td><td>${fmtH(total)} Std.</td><td>${monthlyTagesdiaetPdf.toFixed(2).replace('.',',')} €</td><td>${monthlyNaechtigungPdf.toFixed(2).replace('.',',')} €</td><td></td><td></td></tr></tfoot>
         </table>
 
+        ${dietRuleTextPdf ? `<div style="margin:12px 42px 0 42px; font-size:11px; color:#6b6f78; line-height:1.6;"><b style="color:#2B2F36;">Tagesdiät nach Arbeitsstunden:</b> ${escapeHtml(dietRuleTextPdf)}</div>` : ""}
         ${(()=>{ const st = colleagueMonthStats(list); return st.length ? `<div style="margin:18px 42px 0 42px; font-size:11px; color:#6b6f78; line-height:1.6;"><b style="color:#2B2F36;">Arbeitskollegen im Monat:</b> ${st.map(s=>`${escapeHtml(s.name)} (${s.days} ${s.days===1?'Tag':'Tage'})`).join(' · ')}</div>` : ""; })()}
         <div class="footer-note">Diese Ansicht lässt sich über den Browser-Druckdialog (Strg/Cmd + P) als PDF speichern. In der finalen App erfolgt dies direkt über PDFKit.</div>
       </div>
@@ -15007,7 +15764,7 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
     agb: { title:"AGB", html:`<p>Für diese Demo-Anwendung gelten keine gesonderten Geschäftsbedingungen.</p>` },
     lizenz: { title:"Lizenzinformationen", html:`<p>Prototyp zu Demonstrationszwecken.</p>` },
     oss: { title:"Open-Source-Lizenzen", html:`<p>Verwendet Google Fonts (Bebas Neue, IBM Plex Sans/Mono) unter Open-Font-License.</p>` },
-    changelog: { title:"Changelog", html:`<p><b>0.5</b> – Neu: <b>Gratis-KI</b> für „KI Einfüllen“ (Cloudflare Workers AI – kein Schlüssel, kein Guthaben, mit Tageslimit) neben dem bisherigen OpenAI-Weg. Der Assistent (Menü → KI-Kopplung) fragt zuerst nach dem Weg und führt dann Schritt für Schritt: Gratis in 5 Schritten, OpenAI in 7 Schritten – mit eigener Schlüssel-Anleitung (wird nur einmal angezeigt: sofort kopieren, sicher aufbewahren, nie in Chat, App oder GitHub). Neuer Worker-Code (Version 3): bei einem bestehenden Worker einmal ersetzen. Die Vorschau zeigt, welche KI ausgewertet hat. Bisherige Einträge und Einstellungen bleiben unverändert.</p><p><b>0.4</b> – Neu: <b>KI einrichten in 5 Schritten</b> (Menü → KI-Kopplung): große Link-Knöpfe führen direkt zu OpenAI und Cloudflare, der Zugangscode entsteht automatisch und steckt schon im kopierten Worker-Code, die Adresse wird aus der Zwischenablage eingefügt und sofort getestet. Alle bisherigen Einstellungen bleiben unter „Alle Einstellungen (manuell)“ erhalten.</p><p><b>0.3</b> – Neu: <b>Auf GitHub veröffentlichen</b> mit einem Klick (Menü → App-Update / GitHub, mit Fortschritt, Sicherheitsprüfungen und Live-Kontrolle). <b>KI Einfüllen</b> per Sprache oder Text mit Vorschau – gespeichert wird erst nach „Einträge übernehmen“. <b>Arbeitskollegen</b> verwalten und pro Tag auswählen. Tagesübersicht, Woche, Monat und PDF zeigen Baustelle, Zeiten, Pausen, Gesamtzeit und Kollegen.</p><p><b>0.9</b> – Hamburger-Menü, Diäten, Gewerbe, Sollstunden, Uhr-Zeiger, PDF-Export u.v.m.</p>` },
+    changelog: { title:"Changelog", html:`<p><b>0.7</b> – Korrigiert: <b>Tagesdiät (Diäten) nach Stunden</b> laut Kollektivvertrag Bau (Arbeiter, ab 1.5.2026): Taggeld gibt es erst bei <b>mehr als 3 Std.</b>, bis einschließlich 9 Std. 12,85 €, erst bei <b>mehr als 9 Std.</b> 20,70 €. Ein Donnerstag mit genau 9 Std. bekam bisher fälschlich den höheren Satz. Gerechnet wird immer aus den Stunden des Tages – in Jahresübersicht und Monats-PDF gleich. Gespeicherte Standard-Sätze werden einmalig automatisch umgestellt, eigene Werte bleiben. Neu im Menü „Taggeld / Diäten“: „So wird gerechnet“.</p><p><b>0.6</b> – Neu: <b>Postleitzahl</b> bei „Meine Baustellen“: Ort + Enter prüft die PLZ automatisch, bei mehreren oder keinem Treffer fragt die App nach. Langes Drücken auf eine Baustelle ändert die PLZ von Hand. Die Monatsansicht zeigt die PLZ vor jeder Baustelle. Liquid-Glass-Design hell und dunkel.</p><p><b>0.5</b> – Neu: <b>Gratis-KI</b> für „KI Einfüllen“ (Cloudflare Workers AI – kein Schlüssel, kein Guthaben, mit Tageslimit) neben dem bisherigen OpenAI-Weg. Der Assistent (Menü → KI-Kopplung) fragt zuerst nach dem Weg und führt dann Schritt für Schritt: Gratis in 5 Schritten, OpenAI in 7 Schritten – mit eigener Schlüssel-Anleitung (wird nur einmal angezeigt: sofort kopieren, sicher aufbewahren, nie in Chat, App oder GitHub). Neuer Worker-Code (Version 3): bei einem bestehenden Worker einmal ersetzen. Die Vorschau zeigt, welche KI ausgewertet hat. Bisherige Einträge und Einstellungen bleiben unverändert.</p><p><b>0.4</b> – Neu: <b>KI einrichten in 5 Schritten</b> (Menü → KI-Kopplung): große Link-Knöpfe führen direkt zu OpenAI und Cloudflare, der Zugangscode entsteht automatisch und steckt schon im kopierten Worker-Code, die Adresse wird aus der Zwischenablage eingefügt und sofort getestet. Alle bisherigen Einstellungen bleiben unter „Alle Einstellungen (manuell)“ erhalten.</p><p><b>0.3</b> – Neu: <b>Auf GitHub veröffentlichen</b> mit einem Klick (Menü → App-Update / GitHub, mit Fortschritt, Sicherheitsprüfungen und Live-Kontrolle). <b>KI Einfüllen</b> per Sprache oder Text mit Vorschau – gespeichert wird erst nach „Einträge übernehmen“. <b>Arbeitskollegen</b> verwalten und pro Tag auswählen. Tagesübersicht, Woche, Monat und PDF zeigen Baustelle, Zeiten, Pausen, Gesamtzeit und Kollegen.</p><p><b>0.9</b> – Hamburger-Menü, Diäten, Gewerbe, Sollstunden, Uhr-Zeiger, PDF-Export u.v.m.</p>` },
   };
 
   function openMenu(){ renderMenuDrawer(); document.getElementById("menu-drawer-body").scrollTop = 0; document.getElementById("menu-overlay").classList.add("open"); }
