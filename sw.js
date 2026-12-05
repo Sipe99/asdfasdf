@@ -1,13 +1,13 @@
 // Stundennachweis – Service Worker (ab Version 0.8)
 // Zweck: Die App-Oberfläche öffnet auch ohne Internet (zuletzt geladene Version aus dem Zwischenspeicher).
-// WICHTIG: Die Schnittstelle (/api/…) und der Admin-Bereich (/admin) werden NIE zwischengespeichert und nicht umgeleitet.
+// WICHTIG: Die Schnittstelle (/api/…), der Admin-Bereich (/admin) und die Entwickler-Seite (/entwickler, nur in der Testumgebung) werden NIE zwischengespeichert und nicht umgeleitet.
 // Konto, PRO-Status, Testzeit, Zahlungen und Aktivierungscodes kommen immer direkt vom Server – ein alter Zwischenspeicher kann nichts freischalten.
 
 const CACHE = "stundennachweis-shell-v2";
 const SHELL = "/index.html";
 const PRECACHE = [SHELL, "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png", "/apple-touch-icon.png", "/favicon.png"];
 const CACHEABLE = (p) => p === "/" || p === SHELL || p === "/manifest.webmanifest" || p === "/apple-touch-icon.png" || p === "/favicon.png" || p === "/favicon.ico" || p.indexOf("/icons/") === 0 || p.indexOf("/legal/") === 0;
-const BYPASS = (p) => p.indexOf("/api/") === 0 || p === "/admin" || p.indexOf("/admin/") === 0 || p.indexOf("/__dev/") === 0 || p === "/sw.js";
+const BYPASS = (p) => p.indexOf("/api/") === 0 || p === "/admin" || p.indexOf("/admin/") === 0 || p === "/entwickler" || p.indexOf("/entwickler/") === 0 || p.indexOf("/__dev/") === 0 || p === "/sw.js";
 
 // Antworten, die über eine Weiterleitung kamen, dürfen später nicht für eine Seitenaufruf-Anfrage ausgeliefert werden (Browser-Regel). Darum immer eine „saubere“ Kopie ablegen.
 async function clean(res) {
