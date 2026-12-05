@@ -1,0 +1,133 @@
+  /* ===== Plattform: Konto, Testphase, PRO, Lizenzen (neu in 0.8) – nutzt die vorhandenen Glas-Variablen, Hell und Dunkel ===== */
+  #pf-overlay{ z-index:80; overflow:hidden; }          /* das (ausgeblendete) Fenster darf die App-Hülle nicht nach unten „scrollbar“ machen */
+  #pf-overlay .sheet{ max-height:94%; }
+  #pf-overlay .sheet-header{ gap:8px; }
+  #pf-overlay .sheet-header h2{ flex:1; text-align:left; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #pf-back{ font-size:26px; line-height:1; padding:0 6px 3px 0; }
+  .pf-dialog-ov{ z-index:86 !important; }
+  .pf-dialog-ov .warning-box{ max-width:330px; width:100%; }
+
+  /* Kopfzeile: kleine Pille mit Status/Restzeit unter dem Seitentitel (eigene Zeile, schiebt nichts aus der Kopfzeile) */
+  .pf-pill{
+    align-self:flex-start; margin-top:6px;
+    height:20px; padding:0 9px; border-radius:10px; flex-shrink:1; min-width:0; max-width:min(230px, calc(100vw - 36px - 186px));
+    border:1px solid var(--glass-border); background:var(--glass-bg);
+    -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
+    color:var(--text); font-size:10.5px; font-weight:700; letter-spacing:.02em; line-height:1;
+    display:inline-flex; align-items:center; gap:5px; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    transition:transform .16s cubic-bezier(.22,1,.36,1);
+  }
+  .pf-pill:active{ transform:scale(.94); }
+  .pf-pill .pf-dot{ width:7px; height:7px; border-radius:50%; background:#8b93a0; flex-shrink:0; }
+  .pf-pill.trial{ background:linear-gradient(160deg, var(--baustellenorange), var(--baustellenorange-dark)); color:#fff; border-color:rgba(255,255,255,.3); }
+  .pf-pill.trial .pf-dot{ background:#fff; animation:pfPulse 2s ease-in-out infinite; }
+  .pf-pill.pro{ background:color-mix(in srgb, #2fa66a 24%, var(--glass-bg)); }
+  .pf-pill.pro .pf-dot{ background:#2fa66a; }
+  .pf-pill.warn .pf-dot{ background:var(--baustellenorange); }
+  .pf-pill.free .pf-dot{ background:var(--cat-krank); }
+  @keyframes pfPulse{ 0%,100%{ opacity:1; } 50%{ opacity:.35; } }
+
+  /* Karten, Felder, Tasten */
+  .pf-card{
+    background:var(--glass-bg); border:1px solid var(--glass-border); border-radius:20px; padding:16px; margin:0 0 12px 0;
+    box-shadow:var(--glass-shadow); -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px);
+  }
+  .pf-card h3{ margin:0 0 8px 0; font-size:13px; font-weight:800; letter-spacing:.01em; color:var(--text); }
+  .pf-card p{ margin:0 0 8px 0; font-size:12.5px; line-height:1.5; color:var(--text-soft); }
+  .pf-lead{ font-size:13px; line-height:1.55; color:var(--text-soft); margin:2px 0 14px 0; }
+  .pf-lead b{ color:var(--text); }
+  .pf-label{ display:block; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--text-soft); margin:12px 0 5px 2px; }
+  .pf-input{
+    width:100%; padding:12px 14px; border-radius:14px; border:1px solid var(--glass-border); background:var(--glass-bg);
+    color:var(--text); font-size:16px; outline:none; transition:box-shadow .15s ease, border-color .15s ease;
+  }
+  .pf-input:focus{ border-color:var(--baustellenorange); box-shadow:0 0 0 3px color-mix(in srgb, var(--baustellenorange) 22%, transparent); }
+  .pf-input::placeholder{ color:var(--text-soft); opacity:.7; }
+  .pf-code{ font-family:'IBM Plex Mono', monospace !important; letter-spacing:.14em; text-transform:uppercase; text-align:center; font-size:17px; }
+  .pf-help{ font-size:11.5px; line-height:1.45; color:var(--text-soft); margin:5px 2px 0 2px; }
+  .pf-row{ display:flex; gap:10px; align-items:center; }
+  .pf-row > *{ min-width:0; }
+  .pf-check-row{ display:flex; gap:10px; align-items:flex-start; margin:14px 0 4px 0; font-size:12.5px; line-height:1.5; color:var(--text-soft); cursor:pointer; }
+  .pf-check-row input{ width:20px; height:20px; margin:1px 0 0 0; accent-color:var(--baustellenorange); flex-shrink:0; }
+  .pf-check-row a, .pf-link{ color:var(--baustellenorange); font-weight:700; text-decoration:none; background:none; border:none; padding:0; font-size:inherit; cursor:pointer; }
+  .pf-actions{ margin-top:14px; }
+  .pf-actions .primary-btn{ margin-top:0; }
+  .pf-actions .secondary-btn{ margin-top:8px; }
+  .pf-textbtn{ display:block; width:100%; text-align:center; background:none; border:none; color:var(--text-soft); font-size:12.5px; font-weight:600; padding:12px 6px 4px 6px; cursor:pointer; }
+  .pf-textbtn.danger{ color:var(--cat-krank); }
+  .pf-textbtn b{ color:var(--baustellenorange); }
+  .primary-btn[disabled], .secondary-btn[disabled]{ opacity:.5; cursor:not-allowed; }
+
+  /* Hinweise */
+  .pf-msg{ padding:11px 13px; border-radius:14px; font-size:12.5px; line-height:1.5; margin:10px 0; border:1px solid transparent; }
+  .pf-msg b{ font-weight:800; }
+  .pf-msg.err{ background:color-mix(in srgb, var(--cat-krank) 13%, transparent); border-color:color-mix(in srgb, var(--cat-krank) 35%, transparent); color:var(--text); }
+  .pf-msg.ok{ background:color-mix(in srgb, #2fa66a 14%, transparent); border-color:color-mix(in srgb, #2fa66a 38%, transparent); color:var(--text); }
+  .pf-msg.info{ background:color-mix(in srgb, var(--baustellenorange) 11%, transparent); border-color:color-mix(in srgb, var(--baustellenorange) 30%, transparent); color:var(--text); }
+  .pf-msg:empty{ display:none; }
+
+  /* Anmelden / Registrieren umschalten */
+  .pf-seg{ display:flex; padding:3px; border-radius:16px; background:var(--glass-bg); border:1px solid var(--glass-border); margin:2px 0 14px 0; }
+  .pf-seg button{ flex:1; padding:9px 6px; border:none; background:none; border-radius:13px; font-size:13px; font-weight:700; color:var(--text-soft); cursor:pointer; transition:background .2s ease, color .2s ease, box-shadow .2s ease; }
+  .pf-seg button.on{ background:var(--glass-bg-solid-ish); color:var(--text); box-shadow:0 2px 8px rgba(0,0,0,.12); }
+
+  /* Restzeit-Ring */
+  .pf-hero{ text-align:center; padding:6px 4px 2px 4px; }
+  .pf-ring{ position:relative; width:156px; height:156px; margin:2px auto 8px auto; }
+  .pf-ring svg{ width:100%; height:100%; transform:rotate(-90deg); }
+  .pf-ring .track{ stroke:color-mix(in srgb, var(--text) 12%, transparent); }
+  .pf-ring .bar{ stroke:var(--baustellenorange); transition:stroke-dashoffset .8s cubic-bezier(.22,1,.36,1), stroke .3s ease; }
+  .pf-ring.pro .bar{ stroke:#2fa66a; }
+  .pf-ring.off .bar{ stroke:var(--cat-krank); }
+  .pf-ring-in{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1.1; }
+  .pf-ring-big{ font-family:'Bebas Neue', sans-serif !important; font-size:34px; letter-spacing:.02em; color:var(--text); max-width:112px; white-space:nowrap; }
+  .pf-ring-big.pf-long{ font-size:26px; }
+  .pf-ring-small{ font-size:12px; font-weight:700; color:var(--text-soft); margin-top:3px; }
+  .pf-hero h2{ font-family:'Bebas Neue', sans-serif !important; font-size:24px; font-weight:400; letter-spacing:.02em; margin:4px 0 2px 0; }
+  .pf-hero p{ margin:0 auto 4px auto; font-size:12.5px; line-height:1.5; color:var(--text-soft); max-width:330px; }
+
+  /* Funktionen */
+  .pf-feat{ display:flex; gap:11px; align-items:flex-start; padding:7px 0; font-size:13.5px; line-height:1.4; color:var(--text); }
+  .pf-feat small{ display:block; font-size:11.5px; color:var(--text-soft); margin-top:1px; }
+  .pf-feat .ic{ flex:0 0 22px; height:22px; border-radius:50%; background:color-mix(in srgb, #2fa66a 20%, transparent); color:#2fa66a; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; margin-top:1px; }
+  .pf-feat.free .ic{ background:color-mix(in srgb, var(--text) 10%, transparent); color:var(--text-soft); }
+
+  /* Tarife */
+  .pf-plans{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:6px 0 12px 0; }
+  .pf-plan{
+    position:relative; text-align:left; padding:16px 12px 12px 12px; border-radius:18px; border:1.5px solid var(--glass-border);
+    background:var(--glass-bg); color:var(--text); cursor:pointer; transition:transform .16s cubic-bezier(.22,1,.36,1), box-shadow .2s ease, border-color .2s ease;
+  }
+  .pf-plan:active{ transform:scale(.97); }
+  .pf-plan.on{ border-color:var(--baustellenorange); box-shadow:0 0 0 3px color-mix(in srgb, var(--baustellenorange) 22%, transparent); background:var(--glass-bg-strong); }
+  .pf-plan .nm{ font-size:11px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--text-soft); }
+  .pf-plan .pr{ font-family:'Bebas Neue', sans-serif !important; font-size:30px; line-height:1.1; margin-top:3px; }
+  .pf-plan .pr small{ font-family:inherit; font-size:12px; color:var(--text-soft); font-weight:600; white-space:nowrap; }
+  .pf-plan .sb{ font-size:11px; color:var(--text-soft); margin-top:2px; line-height:1.35; }
+  .pf-plan .save{ position:absolute; top:-9px; right:10px; background:var(--baustellenorange); color:#fff; font-size:10px; font-weight:800; padding:3px 8px; border-radius:9px; letter-spacing:.03em; }
+  .pf-fine{ font-size:11px; line-height:1.5; color:var(--text-soft); margin:10px 2px 0 2px; text-align:center; }
+  .pf-fine a{ color:var(--text-soft); text-decoration:underline; }
+
+  /* Listen (Lizenzen, Geräte, Zahlungen) */
+  .pf-list{ display:flex; flex-direction:column; }
+  .pf-li{ display:flex; gap:10px; align-items:center; justify-content:space-between; padding:10px 0; border-top:1px solid var(--glass-border); font-size:13px; }
+  .pf-li:first-child{ border-top:none; }
+  .pf-li .l{ min-width:0; }
+  .pf-li .l b{ display:block; font-weight:700; color:var(--text); }
+  .pf-li .l span{ display:block; font-size:11.5px; color:var(--text-soft); margin-top:1px; }
+  .pf-li .r{ flex-shrink:0; font-size:11.5px; font-weight:700; color:var(--text-soft); text-align:right; }
+  .pf-badge{ display:inline-block; font-size:10px; font-weight:800; letter-spacing:.05em; padding:2px 7px; border-radius:8px; background:color-mix(in srgb, #2fa66a 22%, transparent); color:#2fa66a; text-transform:uppercase; }
+  .pf-badge.off{ background:color-mix(in srgb, var(--cat-krank) 18%, transparent); color:var(--cat-krank); }
+  .pf-badge.warn{ background:color-mix(in srgb, var(--baustellenorange) 20%, transparent); color:var(--baustellenorange); }
+  .pf-kv{ display:flex; justify-content:space-between; gap:12px; padding:7px 0; font-size:13px; }
+  .pf-kv span{ color:var(--text-soft); }
+  .pf-kv b{ font-weight:700; text-align:right; word-break:break-word; }
+  .pf-secret span{ display:inline-block; }
+  .pf-secret{ font-family:'IBM Plex Mono', monospace !important; font-size:15px; letter-spacing:.08em; word-break:normal; line-height:1.7; padding:12px; border-radius:12px; background:var(--glass-bg); border:1px dashed var(--glass-border); text-align:center; -webkit-user-select:all; user-select:all; }
+  .pf-tag{ display:inline-block; font-size:9px; font-weight:800; letter-spacing:.06em; padding:2px 6px; border-radius:7px; background:var(--baustellenorange); color:#fff; margin-left:7px; vertical-align:2px; }
+  .pf-spin{ display:inline-block; width:14px; height:14px; border-radius:50%; border:2px solid currentColor; border-right-color:transparent; animation:syncIconSpin .8s linear infinite; vertical-align:-2px; margin-right:8px; }
+  .pf-center{ text-align:center; }
+  .pf-icon-big{ width:64px; height:64px; margin:6px auto 12px auto; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:30px; background:color-mix(in srgb, #2fa66a 20%, transparent); color:#2fa66a; }
+  .pf-icon-big.warn{ background:color-mix(in srgb, var(--baustellenorange) 20%, transparent); color:var(--baustellenorange); }
+  @media (max-width:360px){ .pf-plans{ grid-template-columns:1fr; } }
+  @media (prefers-reduced-motion:reduce){ .pf-pill .pf-dot, .pf-spin{ animation:none !important; } .pf-ring .bar{ transition:none; } }

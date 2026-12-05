@@ -1,0 +1,8 @@
+# erzeugte Dateien (entstehen mit den Befehlen aus CLAUDE.md)
+plattform/dist/
+plattform/app/index.html
+plattform/tests/ergebnis.txt
+plattform/tests/results.json
+# Hilfsdateien
+node_modules/
+.DS_Store

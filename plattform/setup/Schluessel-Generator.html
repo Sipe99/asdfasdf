@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="de-AT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Schlüssel-Generator – Stundennachweis Server</title>
+<style>
+  :root{ --bg:#F5F3EE; --card:#fff; --text:#23262B; --soft:#5E636B; --line:rgba(35,38,43,.14); --accent:#D8541F; --ok:#2E7D4F; --warn:#FFF4E0; --warnl:#E8B04A; }
+  @media (prefers-color-scheme: dark){ :root{ --bg:#17191D; --card:#20232A; --text:#ECEEF1; --soft:#A3A9B2; --line:rgba(255,255,255,.14); --accent:#F0875A; --ok:#6CCB93; --warn:#3A2F17; --warnl:#9A7424; } }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--bg); color:var(--text); font:16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main{ max-width:720px; margin:0 auto; padding:22px 16px 60px; }
+  h1{ font-size:26px; margin:4px 0 6px; } h2{ font-size:17px; margin:0 0 6px; }
+  .card{ background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin:14px 0; }
+  .warn{ background:var(--warn); border:1px solid var(--warnl); border-radius:12px; padding:12px 14px; font-size:14px; margin:12px 0; }
+  textarea{ width:100%; min-height:96px; resize:vertical; font:13px/1.4 ui-monospace, Menlo, Consolas, monospace; padding:10px; border-radius:10px; border:1px solid var(--line); background:transparent; color:var(--text); word-break:break-all; }
+  button{ font:inherit; font-weight:700; border:0; border-radius:12px; padding:11px 16px; background:var(--accent); color:#fff; cursor:pointer; margin:8px 8px 0 0; }
+  button.sec{ background:transparent; color:var(--text); border:1px solid var(--line); }
+  small, .soft{ color:var(--soft); } .ok{ color:var(--ok); font-weight:700; }
+  code{ background:rgba(128,128,128,.18); padding:1px 5px; border-radius:5px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Schlüssel-Generator</h1>
+<p class="soft">Erzeugt die zwei geheimen Werte, die der Stundennachweis-Server braucht. Alles passiert <b>nur in diesem Browser</b> – nichts wird gesendet oder gespeichert. Diese Datei kann man offline öffnen.</p>
+<div class="warn"><b>Wichtig:</b> Diese Werte sind Geheimnisse. Nicht per E-Mail oder Chat weitergeben, nicht in GitHub speichern. Trage sie in Cloudflare als <b>Secret</b> ein (Variables and Secrets → Typ „Secret“). Erzeuge für <b>Staging und Produktion jeweils eigene Werte</b>.</div>
+
+<div class="card">
+  <h2>1 · PEPPER <small>(Geheimnis „PEPPER“)</small></h2>
+  <p class="soft">Sichert Passwörter, Aktivierungscodes und die Erkennung der Testphase zusätzlich ab.</p>
+  <textarea id="pepper" readonly placeholder="Noch nicht erzeugt"></textarea>
+  <button id="b-pepper">Neu erzeugen</button><button class="sec" data-copy="pepper">Kopieren</button> <span class="ok" id="m-pepper"></span>
+  <div class="warn" style="margin-top:12px"><b>Nie mehr ändern, sobald echte Nutzer existieren!</b> Mit einem neuen PEPPER wären alle Passwörter, alle Codes und die Testphasen-Erkennung ungültig. Sicher aufbewahren (z. B. Passwort-Manager).</div>
+</div>
+
+<div class="card">
+  <h2>2 · TICKET_JWK <small>(Geheimnis „TICKET_JWK“)</small></h2>
+  <p class="soft">Privater Signatur-Schlüssel (ECDSA P-256). Damit bestätigt der Server der App, ob PRO gilt. Der öffentliche Teil wird der App automatisch vom Server mitgeteilt.</p>
+  <textarea id="jwk" readonly placeholder="Noch nicht erzeugt"></textarea>
+  <button id="b-jwk">Neu erzeugen</button><button class="sec" data-copy="jwk">Kopieren</button> <span class="ok" id="m-jwk"></span>
+  <p class="soft" style="margin-top:10px">Wird der Schlüssel später ersetzt, werden alle gespeicherten Bestätigungen ungültig; die App holt sich beim nächsten Online-Kontakt neue (Nutzer bleiben angemeldet).</p>
+</div>
+
+<div class="card">
+  <h2>Gleich fertig</h2>
+  <p>Trage beide Werte in Cloudflare ein: <b>Workers &amp; Pages → dein Projekt → Settings → Variables and Secrets</b>, jeweils als <b>Secret</b> mit den Namen <code>PEPPER</code> und <code>TICKET_JWK</code> (für Produktion und – mit eigenen Werten – für die Vorschau/Staging). Danach das Projekt neu bereitstellen.</p>
+</div>
+</main>
+<script>
+(function(){
+  function b64u(bytes){ var s = ""; for(var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+  function el(id){ return document.getElementById(id); }
+  function genPepper(){ var b = new Uint8Array(48); crypto.getRandomValues(b); el("pepper").value = b64u(b); el("m-pepper").textContent = "✓ erzeugt"; }
+  async function genJwk(){
+    var kp = await crypto.subtle.generateKey({ name:"ECDSA", namedCurve:"P-256" }, true, ["sign", "verify"]);
+    var j = await crypto.subtle.exportKey("jwk", kp.privateKey);
+    el("jwk").value = JSON.stringify({ kty:j.kty, crv:j.crv, x:j.x, y:j.y, d:j.d });
+    el("m-jwk").textContent = "✓ erzeugt";
+  }
+  el("b-pepper").onclick = genPepper; el("b-jwk").onclick = function(){ genJwk().catch(function(e){ el("m-jwk").textContent = "Fehler: " + e.message; }); };
+  Array.prototype.forEach.call(document.querySelectorAll("[data-copy]"), function(b){
+    b.onclick = async function(){
+      var t = el(b.getAttribute("data-copy")); if(!t.value) return;
+      try{ await navigator.clipboard.writeText(t.value); b.textContent = "Kopiert ✓"; }
+      catch(e){ t.select(); document.execCommand && document.execCommand("copy"); b.textContent = "Kopiert ✓"; }
+      setTimeout(function(){ b.textContent = "Kopieren"; }, 1800);
+    };
+  });
+  if(!(window.crypto && crypto.subtle)){ el("m-jwk").textContent = "Dieser Browser/Zugriff unterstützt die nötige Verschlüsselung nicht (bitte über https oder lokal öffnen)."; }
+  genPepper(); genJwk().catch(function(){});
+})();
+</script>
+</body>
+</html>

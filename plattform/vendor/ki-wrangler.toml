@@ -1,0 +1,22 @@
+name = "stundennachweis-ki"
+main = "worker.js"
+compatibility_date = "2025-09-01"
+
+# GRATIS-KI von Cloudflare (Workers AI): Dieses Binding schaltet sie ein. Kein Schlüssel, kein Guthaben nötig.
+[ai]
+binding = "AI"
+
+[vars]
+# Adresse deiner App (nur Domain, ohne Pfad). Mehrere Adressen mit Komma trennen; "*" erlaubt jede Adresse.
+ALLOWED_ORIGIN = "https://sipe99.github.io"
+# Optional: Weg fest vorgeben ("cloudflare" = gratis, "openai" = kostenpflichtig). Ohne Angabe wählt der Worker selbst:
+# Ist das Binding "AI" da, läuft die Gratis-KI, sonst OpenAI (wenn ein Schlüssel hinterlegt ist).
+# KI_ANBIETER = "cloudflare"
+# Optional: ein bestimmtes Gratis-Modell bzw. OpenAI-Modell festlegen (sonst wird automatisch das passende aktuelle Modell genutzt)
+# CF_MODEL = "@cf/google/gemma-4-26b-a4b-it"
+# OPENAI_MODEL = "gpt-6-luna"
+
+# Geheimnisse stehen NIE im Code. Nur falls du OpenAI statt der Gratis-KI nutzt, einmalig setzen:
+#   wrangler secret put OPENAI_API_KEY        (dein OpenAI-API-Schlüssel, sk-…)
+# Optional in beiden Fällen:
+#   wrangler secret put ACCESS_CODE           (eigener Zugangscode, schützt vor fremder Nutzung)

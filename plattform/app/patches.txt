@@ -1,0 +1,374 @@
+@@ NAME version
+@@ ANCHOR
+  const APP_VERSION = "0.7"; // Prototyp-Versionierung: bei jeder neuen Datei um 0.1 erhöhen (0.2, 0.3, 0.4, ...)
+@@ REPLACE
+  const APP_VERSION = "0.8"; // Prototyp-Versionierung: bei jeder neuen Datei um 0.1 erhöhen (0.2, 0.3, 0.4, ...)
+  var __pf = null;           // Plattform-Modul (Konten, Testphase, PRO). Bleibt null, bis es unten angelegt ist – ohne Plattform-Server wirkt es nicht.
+@@ END
+
+@@ NAME css
+@@ ANCHOR
+</style>
+</head>
+<body>
+<div class="device">
+@@ REPLACE
+@@CSS@@
+</style>
+</head>
+<body>
+<div class="device">
+@@ END
+
+@@ NAME overlay
+@@ ANCHOR
+  <div class="toast" id="toast"></div>
+@@ REPLACE
+  <div class="toast" id="toast"></div>
+
+@@OVERLAY@@
+@@ END
+
+@@ NAME module-and-init-start
+@@ ANCHOR
+  (async function init(){
+    const splash = document.getElementById("splash-screen");
+@@ REPLACE
+@@HELPERS@@
+
+  /* ================================================================================================================
+     Plattform (ab Version 0.8): Konten, 7 Tage PRO testen, PRO-Sperre, Upgrade, Code-Eingabe, Konto, Admin-Zugang.
+     Alles Folgende ist wirkungslos, solange kein Plattform-Server antwortet (z. B. auf GitHub Pages): dann verhält sich die App wie 0.7.
+     ================================================================================================================ */
+  const Platform = (function(){
+@@MODULE@@
+  })();
+  __pf = Platform;
+  try{ window.__pfDebug = ()=>__pf.debug(); }catch(e){}     // nur lesender Zustand, für Tests
+
+  (async function init(){
+    await __appInit();
+  })();
+  async function __appInit(){
+    const splash = document.getElementById("splash-screen");
+@@ END
+
+@@ NAME init-boot-local
+@@ ANCHOR
+    applyAppSettings();
+    loadPlanChecks();
+@@ REPLACE
+    applyAppSettings();
+    await __pf.bootLocal();      // gespeicherten Konto-/PRO-Stand laden, bevor irgendetwas synchronisiert wird
+    loadPlanChecks();
+@@ END
+
+@@ NAME init-boot-remote
+@@ ANCHOR
+    await restoreFromLocalCache();
+    if(await checkDropboxRedirect()){
+@@ REPLACE
+    await restoreFromLocalCache();
+    __pf.bootRemote();           // Plattform-Server fragen (läuft parallel; fängt eigene Fehler ab)
+    if(await checkDropboxRedirect()){
+@@ END
+
+@@ NAME init-end
+@@ ANCHOR
+      MENU_ACTIONS.openDeployPanel();
+    }
+  })();
+})();
+
+if("serviceWorker" in navigator){
+@@ REPLACE
+      MENU_ACTIONS.openDeployPanel();
+    }
+  }
+})();
+
+if("serviceWorker" in navigator){
+@@ END
+
+@@ NAME menu-structure
+@@ ANCHOR
+    body.innerHTML = MENU_STRUCTURE.map(cat=>`
+@@ REPLACE
+    body.innerHTML = __pfMenu().map(cat=>`
+@@ END
+
+@@ NAME menu-computes-status
+@@ ANCHOR
+    syncStatus: ()=> formatSyncTime() + (hasUnsavedChanges ? " · ungespeicherte Änderungen" : ""),
+    aiWorkerStatus: ()=>{
+      if(!APP_SETTINGS.aiWorkerUrl){
+@@ REPLACE
+    pfStatus: ()=> __pf ? __pf.statusText() : "",
+    syncStatus: ()=> (__pfSyncPaused() ? "Pausiert – PRO nötig · " : "") + formatSyncTime() + (hasUnsavedChanges ? " · ungespeicherte Änderungen" : ""),
+    aiWorkerStatus: ()=>{
+      const pfAi = __pf && __pf.aiStatusText(); if(pfAi) return pfAi;
+      if(!APP_SETTINGS.aiWorkerUrl){
+@@ END
+
+@@ NAME menu-actions-start
+@@ ANCHOR
+  const MENU_ACTIONS = {
+    openCloudBackups: async ()=>{
+      if(!isDropboxConnected()){
+@@ REPLACE
+  const MENU_ACTIONS = {
+    pfAuth: ()=>{ closeMenu(); __pf.openAuth("login"); },
+    pfPro: ()=>{ closeMenu(); __pf.openPro(); },
+    pfRedeem: ()=>{ closeMenu(); __pf.openRedeem(); },
+    pfAccount: ()=>{ closeMenu(); __pf.openAccount(); },
+    pfAdmin: ()=>{ __pf.openAdmin(); },
+    pfLogout: ()=>{ closeMenu(); __pf.logout(); },
+    openCloudBackups: async ()=>{
+      if(!__pfGate("backups")) return;
+      if(!isDropboxConnected()){
+@@ END
+
+@@ NAME ai-panel
+@@ ANCHOR
+    openAiPanel: ()=>{ aiwOpen(); },
+@@ REPLACE
+    openAiPanel: ()=>{ if(__pf && __pf.openAiPanel()) return; aiwOpen(); },
+@@ END
+
+@@ NAME export-pdf
+@@ ANCHOR
+  function exportMonthPdf(monthCursor){
+    const now = monthCursor || new Date();
+@@ REPLACE
+  function exportMonthPdf(monthCursor){
+    if(!__pfGate("pdf")) return;
+    const now = monthCursor || new Date();
+@@ END
+
+@@ NAME export-photo-pdf
+@@ ANCHOR
+  function exportPhotoDocumentationPdf(monthCursor){
+    const now = monthCursor || new Date();
+@@ REPLACE
+  function exportPhotoDocumentationPdf(monthCursor){
+    if(!__pfGate("photopdf")) return;
+    const now = monthCursor || new Date();
+@@ END
+
+@@ NAME export-excel
+@@ ANCHOR
+    exportExcel: ()=>{
+      const now = monatCursor || new Date();
+@@ REPLACE
+    exportExcel: ()=>{
+      if(!__pfGate("excel")) return;
+      const now = monatCursor || new Date();
+@@ END
+
+@@ NAME ai-configured
+@@ ANCHOR
+  function aiConfigured(){ return !!String(APP_SETTINGS.aiWorkerUrl || "").trim(); }
+@@ REPLACE
+  function aiConfigured(){ return !!String(APP_SETTINGS.aiWorkerUrl || "").trim() || !!(__pf && __pf.aiViaPlatform()); }
+@@ END
+
+@@ NAME ai-explain-error
+@@ ANCHOR
+  function aiExplainError(e, timedOut){
+    if(e && e.name === "AbortError")
+@@ REPLACE
+  function aiExplainError(e, timedOut){
+    if(e && e.aiPf) return { title:e.title, text:e.text };
+    if(e && e.name === "AbortError")
+@@ END
+
+@@ NAME ai-evaluate-call
+@@ ANCHOR
+      const headers = { "Content-Type":"application/json" };
+      const code = aiAccessCode(); if(code) headers["X-Access-Code"] = code;
+      const res = await fetch(String(APP_SETTINGS.aiWorkerUrl).trim(), { method:"POST", headers, body:JSON.stringify(aiBuildRequest(text)), signal:ctrl.signal });
+      let data = null;
+      try{ data = await res.json(); }catch(e){ data = null; }
+      if(!res.ok || !data || data.error) throw { aiHttp:true, status:res.status, data };
+@@ REPLACE
+      let data = null;
+      if(__pf && __pf.aiViaPlatform()){
+        data = await __pf.aiCall(aiBuildRequest(text), ctrl.signal);     // über den Server dieser App (nur mit PRO, auch serverseitig geprüft)
+      }else{
+        const headers = { "Content-Type":"application/json" };
+        const code = aiAccessCode(); if(code) headers["X-Access-Code"] = code;
+        const res = await fetch(String(APP_SETTINGS.aiWorkerUrl).trim(), { method:"POST", headers, body:JSON.stringify(aiBuildRequest(text)), signal:ctrl.signal });
+        try{ data = await res.json(); }catch(e){ data = null; }
+        if(!res.ok || !data || data.error) throw { aiHttp:true, status:res.status, data };
+      }
+@@ END
+
+@@ NAME ai-open-sheet
+@@ ANCHOR
+  function openAiSheet(opts){
+    opts = opts || {};
+@@ REPLACE
+  function openAiSheet(opts){
+    opts = opts || {};
+    if(!__pfGate("ai")) return;
+@@ END
+
+@@ NAME sync-visual
+@@ ANCHOR
+  function syncVisualState(){
+    if(!syncMode || !syncIsConnected()) return "off";
+@@ REPLACE
+  function syncVisualState(){
+    if(!syncMode || !syncIsConnected()) return "off";
+    if(__pfSyncPaused()) return "offline";
+@@ END
+
+@@ NAME sync-popup-status
+@@ ANCHOR
+  function syncPopupStatus(){
+    if(syncMode==="dropbox"){
+@@ REPLACE
+  function syncPopupStatus(){
+    const pfBlocked = __pfSyncPaused() ? __pf.syncBlockedStatus() : null;
+    if(pfBlocked) return pfBlocked;
+    if(syncMode==="dropbox"){
+@@ END
+
+@@ NAME sync-login-popup
+@@ ANCHOR
+  function showSyncLoginPopup(opts){
+    opts = opts || {};
+@@ REPLACE
+  function showSyncLoginPopup(opts){
+    opts = opts || {};
+    if(__pf && !__pf.syncAllowed()){ if(!opts.failed) __pf.gate("sync"); return; }
+@@ END
+
+@@ NAME sync-dbx-cycle
+@@ ANCHOR
+    return queueSync(async ()=>{
+      if(!isDropboxConnected()) return { ok:false, reason:"not-connected" };
+@@ REPLACE
+    return queueSync(async ()=>{
+      if(!isDropboxConnected()) return { ok:false, reason:"not-connected" };
+      if(__pf && !__pf.syncAllowed()){ updateSyncStatusUI(); return { ok:false, reason:"pro-required" }; }
+@@ END
+
+@@ NAME sync-dropbox-now
+@@ ANCHOR
+  async function dropboxSyncNow(){
+@@ REPLACE
+  async function dropboxSyncNow(){
+    if(!__pfGate("sync")) return { ok:false, reason:"pro-required" };
+@@ END
+
+@@ NAME sync-google-now
+@@ ANCHOR
+  async function googleSyncNow(){
+@@ REPLACE
+  async function googleSyncNow(){
+    if(!__pfGate("sync")) return;
+@@ END
+
+@@ NAME sync-onedrive-now
+@@ ANCHOR
+  async function onedriveSyncNow(){
+@@ REPLACE
+  async function onedriveSyncNow(){
+    if(!__pfGate("sync")) return;
+@@ END
+
+@@ NAME sync-google-save
+@@ ANCHOR
+  async function googleSaveNew(){
+@@ REPLACE
+  async function googleSaveNew(){
+    if(__pfSyncPaused()) return;
+@@ END
+
+@@ NAME sync-onedrive-save
+@@ ANCHOR
+  async function onedriveSaveNew(){
+@@ REPLACE
+  async function onedriveSaveNew(){
+    if(__pfSyncPaused()) return;
+@@ END
+
+@@ NAME payslip-locked
+@@ ANCHOR
+    try{
+      const hit = await payslipFind(cursor);
+      if(hit === null){
+@@ REPLACE
+    if(__pfLockedHint(area, "Die Lohnzettel-Ablage gehört zu PRO.", "payslip")) return;
+    try{
+      const hit = await payslipFind(cursor);
+      if(hit === null){
+@@ END
+
+@@ NAME pdf-archive-locked
+@@ ANCHOR
+    const strip = document.getElementById("pdf-archive-strip");
+    if(!strip) return;
+    try{
+@@ REPLACE
+    const strip = document.getElementById("pdf-archive-strip");
+    if(!strip) return;
+    if(__pfLockedHint(strip, "Die Cloud-Ablage der PDF-Nachweise gehört zu PRO.", "pdf")) return;
+    try{
+@@ END
+
+@@ NAME cache-write-guard
+@@ ANCHOR
+  async function cacheWrite(rec){
+    try{
+@@ REPLACE
+  async function cacheWrite(rec){
+    if(window.__pfWiping) return false;      // beim Entfernen der Daten eines anderen Kontos darf nichts zurückgeschrieben werden
+    try{
+@@ END
+
+@@ NAME static-page-legal
+@@ ANCHOR
+  function openStaticPage(page){
+    const p = STATIC_PAGES[page];
+@@ REPLACE
+  function openStaticPage(page){
+    if(__pf && __pf.legalRedirect(page)) return;
+    const p = STATIC_PAGES[page];
+@@ END
+
+@@ NAME img-error-1
+@@ ANCHOR
+loading="lazy" onerror="this.parentElement.classList.add('img-fail'); this.remove();" />` : ''}</div>
+@@ REPLACE
+loading="lazy" data-imgfail="hide" />` : ''}</div>
+@@ END
+
+@@ NAME img-error-2
+@@ ANCHOR
+loading="lazy" onerror="this.parentElement.classList.add('img-fail'); this.remove();"/></div>`).join("")}
+@@ REPLACE
+loading="lazy" data-imgfail="hide"/></div>`).join("")}
+@@ END
+
+@@ NAME img-error-3
+@@ ANCHOR
+    holder.innerHTML = `<img src="${ex.img}" alt="${ex.name}" onerror="this.parentElement.innerHTML='<div style=\\'color:var(--text-soft);font-size:12px;padding:30px;text-align:center\\'>Bild konnte nicht geladen werden</div>';" />`;
+@@ REPLACE
+    holder.innerHTML = `<img src="${ex.img}" alt="${ex.name}" data-imgfail="msg" />`;
+@@ END
+
+@@ NAME changelog
+@@ ANCHOR
+    changelog: { title:"Changelog", html:`<p><b>0.7</b>
+@@ REPLACE
+    changelog: { title:"Changelog", html:`<p><b>0.8</b> – Neu: <b>Konto &amp; PRO</b>. Registrierung und Anmeldung mit E-Mail und Passwort (Bestätigung per Link), danach <b>7 Tage PRO kostenlos</b> – die Zeit läuft nur auf dem Server und lässt sich nicht durch Uhr, Cookies oder Neuinstallation verlängern. Danach PRO per PayPal-Abo (3,49 € im Monat oder 34,90 € im Jahr) oder mit einem Aktivierungscode. PRO umfasst Cloud-Sync, KI Einfüllen, PDF-/Excel-Export und die Lohnzettel-Ablage; alles andere bleibt kostenlos nutzbar, und nach Ablauf bleiben alle Daten erhalten. Neu außerdem: Konto-Bereich (Passwort, Zwei-Faktor-Anmeldung, Geräte, Datenexport, Konto löschen) und für Administratoren der Admin-Bereich (Nutzer, Lizenzen, Aktivierungscodes, Zahlungen, Testlabor). Ohne Plattform-Server verhält sich die App unverändert wie 0.7.</p><p><b>0.7</b>
+@@ END
+
+@@ NAME import-app-settings
+@@ ANCHOR
+    if(data.appSettings) APP_SETTINGS = Object.assign({}, APP_SETTINGS, data.appSettings);
+@@ REPLACE
+    if(data.appSettings) APP_SETTINGS = Object.assign({}, APP_SETTINGS, (__pf && __pf.importSettings) ? __pf.importSettings(data.appSettings, APP_SETTINGS) : data.appSettings);     // mit Plattform: KI-Adresse nie aus Dateien
+@@ END

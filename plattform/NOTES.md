@@ -1,0 +1,74 @@
+# Stundennachweis Plattform – Entwickler-Notizen (Stand 5.12.2026, App 0.8, Server 1.1.1)
+
+Für alle, die hier weiterarbeiten (auch spätere Claude-Sitzungen). Nutzer-Doku: `docs/EINRICHTUNG.md`, Aufbau: `docs/ARCHITEKTUR.md`, Testergebnis: `docs/TESTBERICHT.md`.
+
+**Lage im Repository:** Dieser Ordner heißt dort `plattform/`; alle Befehle unten werden **in diesem Ordner** ausgeführt. Was Cloudflare ausliefert, liegt eine Ebene höher (Wurzel des Repositorys: `index.html`, `_worker.js`, `sw.js`, …) und wird mit `sh tools/ins-repo.sh` aus den Quellen erzeugt und kopiert. Einstieg für neue Claude-Sitzungen: erst `../CLAUDE.md`, dann dieses Blatt.
+
+## Stand und nächste Schritte (5. 12. 2026)
+Plattform (App 0.8, Server 1.1.1) gebaut und mit 2 046 automatischen Prüfungen getestet; auf Branch `plattform-v08` hochgeladen, Cloudflare-Bau erfolgreich. Die Einrichtung der Test-Umgebung (Staging) ist **nicht** abgeschlossen. Offen, in dieser Reihenfolge (Klickschritte: `docs/EINRICHTUNG.md`):
+1. **Erledigt am 5. 12. 2026:** Datenbank-Markierung der Test-Datenbank korrigiert. In der D1-Konsole von `stundennachweis-staging` (Datenbank war leer) lief `UPDATE settings SET value='staging' WHERE key='environment' AND value='production';`. Seither melden `/api/health` und `/api/config` Server 1.1.1 und Umgebung `staging`.
+2. Schlüssel `PEPPER` und `TICKET_JWK` als Secrets im Bereich **Preview** eintragen (erzeugt die Seite `/entwickler`; Manuel fügt sie selbst ein). Stand 5. 12. 2026 laut `/api/config` (`setup`): `PEPPER` ist gesetzt, `TICKET_JWK` fehlt noch.
+3. `ADMIN_EMAILS` (seine E-Mail-Adresse) eintragen, neu bereitstellen, Prüfliste auf `/entwickler` abwarten.
+4. Resend (E-Mail), Turnstile (Roboter-Schutz), PayPal-Sandbox einrichten.
+5. Admin-Konto registrieren, Zwei-Faktor einrichten.
+6. Weiterleitungs-Adresse für die Dropbox-Anmeldung eintragen.
+7. Rechtstexte (`app/legal/`, derzeit Entwurf) ausfüllen.
+8. Abnahme auf der Test-Adresse mit echten Diensten.
+9. Live stellen: erst nach ausdrücklichem „Stelle live“ von Manuel `plattform-v08` nach `main`; Production-Variablen/-Secrets mit **neuen** Schlüsseln, eigene Produktions-Datenbank, GitHub Pages abschalten; danach Repository auf „privat“ stellen.
+Nach jeder Aufgabe diesen Abschnitt aktualisieren.
+
+## Ordner
+| Ordner/Datei | Inhalt |
+|---|---|
+| `src/*.js`, `src/admin/admin.html`, `src/dev/entwickler.html` | Server-Module; `node build.mjs` setzt sie zu `dist/_worker.js` zusammen (eine Datei, kein `import`) |
+| `src/dev/login.json`, `tools/dev-login.mjs` | Zugang zur Entwickler-Seite: nur der **Prüfwert** (PBKDF2); `node tools/dev-login.mjs` erzeugt ein neues Passwort (einmalige Ausgabe) + neuen Prüfwert. Danach `node build.mjs` und `_worker.js` ins Repository |
+| `app/index.v07.html` | **unveränderte** Basis (Version 0.7) |
+| `app/client/*`, `app/patches.txt`, `app/build_app.mjs` | Plattform-Modul + 36 exakt verankerte Änderungen; `node --no-warnings app/build_app.mjs` erzeugt `app/index.html` (**nie von Hand bearbeiten**) |
+| `app/sw.js`, `app/manifest.webmanifest`, `app/icons`, `app/legal` | Service Worker, Installierbarkeit, Rechtstexte (Entwurf) |
+| `tests/` | Server-Tests: `harness.mjs` (Nachbau von D1 über `node:sqlite`, PayPal, Resend, Turnstile, steuerbare Uhr) + `s01…s06_*.mjs` |
+| `e2e/` | Browser-Tests (Playwright/Chromium) gegen `dev/server.mjs` |
+| `dev/server.mjs` | Lokaler Server mit demselben Server-Code, SQLite-Datenbank und Nachbauten (`PORT`, `FAKE_AI=1`, `/__dev/*` nur hier) |
+| `setup/Schluessel-Generator.html` | erzeugt `PEPPER` und `TICKET_JWK` im Browser (Offline-Alternative zum Entwickler-Modus `/entwickler`) |
+| `run_all.sh` | **alle** Tests nacheinander; Ergebnis in `tests/ergebnis.txt` |
+| `tools/ins-repo.sh` | baut alles und kopiert `_worker.js`, `index.html`, `sw.js`, `manifest.webmanifest`, `robots.txt`, `legal/` in die Wurzel des Repositorys |
+| `vendor/` | KI-Worker (Cloudflare Workers AI) und seine Konfiguration |
+| `archiv/` | alte Regressionssuiten (Archiv, siehe oben) |
+
+## Wichtige Regeln
+- `app/index.html` und `dist/_worker.js` sind **erzeugte** Dateien. Änderungen immer in `app/client/*`, `app/patches.txt` bzw. `src/*` machen und neu bauen. Schlägt ein Anker in `patches.txt` nicht an, bricht der Bau ab (Absicht).
+- Der „App-Update / GitHub“-Knopf (in `index.v07.html`) ersetzt nur `index.html` auf `Sipe99/asdfasdf`, Branch `main`. Dafür muss die Datei weiter `<!doctype html>`, `const APP_VERSION = "…"`, `id="splash-screen"`, „Stundennachweis“, `</html>` am Ende enthalten und darf keine Geheimnis-Muster enthalten (`ghCheckSource`).
+- Die Content-Security-Policy wird zur Laufzeit aus dem SHA-256 der Inline-Skripte von `index.html` berechnet – ein App-Update braucht **keinen** neuen Server.
+- Plattform-Modul: nach außen nur `window.__pfDebug()` (für Tests). Ohne Plattform-Server (`/api/config` ist kein Plattform-JSON, GitHub Pages, `file://`) ist es komplett aus; bei `file://` wird gar nicht erst gefragt.
+- Es gibt **keine Abhängigkeiten** außer Node 22 (`node:sqlite`) und Playwright/Chromium für die Browser-Tests (in der Arbeitsumgebung vorhanden; Bash dort hat meist kein Netz für npm/pip).
+- Statische Dateien kommen über `env.ASSETS` (Cloudflare-Pages-Asset-Server). Der leitet `/index.html` → `/` und `/seite.html` → `/seite` um und liefert für Unbekanntes die Startseite (Einzelseiten-Modus). `serveStatic` (`src/90_router.js`) folgt diesen Weiterleitungen **selbst** (sonst Endlosschleife!), gibt dem Asset-Server keine Cookies/Bedingungs-Kopfzeilen mit und macht die 304-Prüfung mit eigenem ETag (Datei + Sicherheitsrichtlinie). `tests/pages_assets.mjs` bildet das nach (Harness **und** Dev-Server). Neue öffentliche Dateien/Seiten in `PUBLIC_PATHS` bzw. `PUBLIC_FILE_RE` ergänzen.
+- Zeitfenster der Ratenbegrenzung sind **fest** (15 Minuten / 1 Stunde, an der Uhr ausgerichtet). Tests, die eine Sperre erwarten, müssen sie gezielt auslösen (siehe `client2.e2e.mjs`, „Konto löschen“) und vorher `rate_limits` leeren.
+- Test-Admin im Dev-Server: `boss@example.com` (siehe `e2e/client.lib.mjs`, `getAdminCtx`); sein TOTP-Geheimnis liegt in `shots/.admin-secret.json` und wird bei frischem Dev-Server neu angelegt.
+
+- **Entwickler-Seite `/entwickler`** (`src/dev/entwickler.html`): nur bei `ENVIRONMENT` staging/test, sonst 404; kommt ohne Datenbank/Geheimnisse aus (muss vor der Einrichtung laufen). Das Login ist ein reiner **Sichtschutz im Browser** (Prüfwert eingebettet, nichts Geheimes in der Seite) – nie Geheimes in diese Seite legen und nie eine „echte“ Berechtigung daran hängen. Der Prüfwert wird von `build.mjs` zwischen `/*DEVLOGIN*/`-Markierungen eingesetzt; die **Testfassung** (`worker.test.mjs`) hat einen eigenen Test-Zugang (Passwort `TEST-ZUGANG-NUR-FUER-TESTS`), die echte (`_worker.js`) den echten – `tests/s06_entwickler.mjs` prüft, dass sie nicht verwechselt werden. Der Build bricht ab, wenn `src/dev/login.json` fehlt oder ungültig ist.
+- `/api/config` enthält außerhalb der Produktion den Block `setup` (nur Ja/Nein, Zähler, eigene `APP_ORIGIN`); neue Felder dort **nie** mit geheimen Werten füllen (Test „kein einziges Geheimnis“).
+- Auf der Entwickler-Seite zählt **Scrollen nicht als Bedienung** (Layout-Sprünge lösen auch `scroll` aus und hielten den Tab sonst ewig „aktiv“); die Prüfliste zeichnet nur bei Änderungen neu (`setHtml`). Zeitgesteuerte Browser-Tests dort nicht mit `waitForFunction` zusammen mit `page.clock` mischen.
+
+- **Datenbank-Kennung:** Die erste Anfrage stempelt `settings.environment` mit der Umgebung des Servers (`INSERT OR IGNORE`). `ENVIRONMENT` muss also gelten, **bevor** die Adresse zum ersten Mal aufgerufen wird; sonst steht die neue Test-Datenbank fälschlich auf „production“ (`503 environment_mismatch`, so geschehen am 5. 12. 2026). Reparatur nur bei leerer Test-Datenbank: `UPDATE settings SET value='staging' WHERE key='environment';` – steht in der Anleitung und im Hinweistext der Entwickler-Seite.
+
+## Tests ausführen
+```
+node build.mjs && node --no-warnings app/build_app.mjs
+node --no-warnings tests/run.mjs            # Server-Tests (schnell, etwa 1 Minute)
+sh run_all.sh                               # alles (Server, Browser, Sichtprüfung, Rechtstexte, Schlüssel-Generator, Entwickler-Seite)
+PORT=8787 node --no-warnings dev/server.mjs # eigener Dev-Server; Browser-Tests einzeln: node --no-warnings e2e/client2.e2e.mjs "Konto"
+```
+Die alten Regressionssuiten (Version 0.5–0.7: Diäten, Uhr, Sync, Cloud-Update, KI-Assistent, Layout, Kontrast) liegen nur als **Archiv** vor (`archiv/regression-v05-v07.tar.gz`, siehe `archiv/README.md`): feste Pfade, noch nicht portabel; ihre Ergebnisse gegen 0.8 stehen im Testbericht. Der Berichts-Generator und die Paketierung (`make_report.mjs`, `package.sh`) liegen **nicht** im Repository (der Testbericht in `docs/` ist ein Schnappschuss vom 5. 12. 2026).
+
+## Bewusste Entscheidungen
+- Testphase startet mit der E-Mail-Bestätigung, 168 h, einmal je normalisierter Adresse (`trial_ledger`, nur HMAC-Prüfwert).
+- Passwörter: PBKDF2-SHA256 100.000 Runden (Maximum bei Cloudflare) + Pepper; Argon2id wäre besser, ist in Workers ohne Paket nicht verfügbar. Format ist versioniert (spätere Umstellung möglich).
+- PRO-Sperren in der App sind „weich“ (Datei läuft im Browser des Nutzers); hart durchgesetzt wird nur, was über den Server läuft (KI-Proxy).
+- Dropbox-/Cloud-Tokens bleiben auf dem Gerät (bestehende Architektur, datensparsam). Der Server kennt nur Status (verbunden/seit/zuletzt gesehen/freiwillige Kennung).
+- FREE bleibt: Stunden, Baustellen, Kategorien, Ansichten, Diäten, Lohn, Kollegen, CSV, Sicherung als Datei. PRO: Cloud-Sync, Cloud-Sicherungen, KI, PDF, Foto-PDF, Excel, Lohnzettel-Ablage.
+
+## Offen / Ideen (nach dem ersten Echtbetrieb)
+- Abnahme in Staging mit echten Diensten (Cloudflare, PayPal-Sandbox, Resend, Turnstile) – bisher nur Nachbauten getestet.
+- Schriften (Google Fonts) selbst hosten (Datenschutz); `connect-src`/`img-src` der CSP enger fassen, sobald die Zielserver der Cloud-Anbindungen festliegen.
+- Zwei-Faktor mit QR-Code (braucht eine kleine QR-Bibliothek; derzeit Schlüssel + `otpauth://`-Link).
+- KI-Worker-Adresse: mit aktivem Plattform-Konto wird sie **nie** aus Dateien übernommen (`importSettings`, getestet); ohne Plattform bleibt es wie in 0.7 (Adresse wandert mit der Datei – eine veränderte Cloud-Datei könnte sie dort umsetzen). Ideal wäre eine Rückfrage statt stillem Ignorieren.
+- Ratenbegrenzung mit gleitendem statt festem Fenster.

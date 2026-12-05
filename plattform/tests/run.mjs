@@ -1,0 +1,11 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { runAll } from "./harness.mjs";
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const only = process.argv[2] || "";
+const files = fs.readdirSync(HERE).filter((f) => /^s\d+_.*\.mjs$/.test(f)).sort();
+for (const f of files) await import("./" + f);
+const out = await runAll(only);
+fs.writeFileSync(path.join(HERE, "results.json"), JSON.stringify({ at: new Date().toISOString(), pass: out.pass, fail: out.fail, results: out.results, notTested: out.notTested }, null, 2));
+process.exit(out.fail ? 1 : 0);
