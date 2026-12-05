@@ -455,6 +455,85 @@ section("Offline-Start und Service Worker", async () => {
 });
 
 /* ============================================================================================================ */
+section("Offline-Start unter einem Unterpfad (GitHub Pages)", async () => {
+  // Die echte Seite (GitHub Pages) liegt unter /asdfasdf/ und hat keinen Plattform-Server. Dort muss die App – wie in Version 0.7 – auch ohne Internet starten (Baustelle!).
+  // Nachbildung von GitHub Pages: Dateien gibt es nur unter /asdfasdf/, alles andere ist 404. Erst liegt die alte Version 0.7 (so ist das Handy heute), dann die neue 0.8 (das Update).
+  const PREFIX = "/asdfasdf/", PORT = 8792, URL0 = "http://localhost:" + PORT + PREFIX;
+  const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".webmanifest": "application/manifest+json", ".png": "image/png", ".ico": "image/x-icon", ".txt": "text/plain" };
+  const st = { v: "0.7", miss: [] };
+  const pick = (rel) => {
+    if (rel === "" || rel === "index.html") return path.join(APP, st.v === "0.7" ? "index.v07.html" : "index.html");
+    if (rel === "sw.js") return path.join(APP, st.v === "0.7" ? "sw.v07.js" : "sw.js");
+    const f = path.join(APP, rel);
+    return f.startsWith(APP + path.sep) && fs.existsSync(f) && fs.statSync(f).isFile() ? f : null;
+  };
+  const start = () => new Promise((resolve) => {
+    const s = http.createServer((req, res) => {
+      const p = decodeURIComponent(new URL(req.url, "http://x").pathname);
+      if (p === PREFIX.slice(0, -1)) { res.writeHead(301, { location: PREFIX }); res.end(); return; }      // GitHub: /asdfasdf → /asdfasdf/
+      const f = p.startsWith(PREFIX) ? pick(p.slice(PREFIX.length)) : null;
+      if (!f) { st.miss.push(p); res.writeHead(404, { "content-type": "text/html; charset=utf-8" }); res.end("<h1>404 Not Found</h1>"); return; }
+      res.writeHead(200, { "content-type": TYPES[path.extname(f)] || "application/octet-stream", "cache-control": "no-cache" }); res.end(fs.readFileSync(f));
+    }).listen(PORT, () => resolve(s));
+  });
+  let srv = await start();
+  const ctx = await newContext(browser, Object.assign({}, MOBILE));
+  await ctx.route((u) => /^https?:$/.test(u.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(u.hostname), (r) => r.abort("blockedbyclient"));
+  const page = await ctx.newPage(); const log = watch(page);
+  const swState = () => page.evaluate(async () => {
+    const reg = await navigator.serviceWorker.getRegistration();
+    const out = {}; for (const k of await caches.keys()) { const c = await caches.open(k); out[k] = (await c.keys()).map((r) => new URL(r.url).pathname).sort(); }
+    return { scope: reg && new URL(reg.scope).pathname, script: reg && reg.active && new URL(reg.active.scriptURL).pathname, controlled: !!navigator.serviceWorker.controller, caches: out };
+  });
+  const booted = (ms) => page.waitForFunction(() => typeof window.__pfDebug === "function", null, { timeout: ms }).then(() => true, () => false);
+
+  // ---- 1) Heute: Version 0.7 auf dem Handy ----
+  await page.goto(URL0, { waitUntil: "load" });
+  await page.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, null, { timeout: 15000 }).catch(() => {});
+  await sleep(800);
+  await page.evaluate(() => localStorage.setItem("__e2e_marker", "ja"));
+  const s0 = await swState();
+  check(s0.script === PREFIX + "sw.js" && s0.scope === PREFIX && s0.controlled, "Ausgangslage: Service Worker der Version 0.7 liegt unter " + PREFIX + " und steuert die Seite");
+  check(Object.keys(s0.caches).join() === "stundennachweis-cache-v1" && s0.caches["stundennachweis-cache-v1"].includes(PREFIX + "index.html"), "Ausgangslage: Version 0.7 hat die App unter " + PREFIX + "index.html zwischengespeichert");
+
+  // ---- 2) Update: Version 0.8 wird auf dieselbe Adresse hochgeladen ----
+  st.miss = []; st.v = "0.8";
+  await page.reload({ waitUntil: "load" });
+  await booted(15000);
+  await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r && r.update()).catch(() => {}));      // der Browser sucht von selbst nach einer neuen sw.js – hier sofort
+  await page.waitForFunction(async () => (await caches.keys()).join() === "stundennachweis-shell-v2", null, { timeout: 15000 }).catch(() => {});     // neuer Service Worker hat übernommen und den alten Speicher entfernt
+  await sleep(1800);                                                                                                  // Zeit zum Vorladen der App-Hülle
+  const d1 = await dbg(page);
+  check(!!d1 && d1.active === false && d1.user === null, "nach dem Update: Version 0.8 läuft ohne Plattform – wie 0.7 (keine Konten, keine Sperren)");
+  const s1 = await swState();
+  check(s1.script === PREFIX + "sw.js" && s1.scope === PREFIX && s1.controlled, "nach dem Update: Service Worker liegt weiter unter " + PREFIX + " und steuert die Seite");
+  check(Object.keys(s1.caches).join() === "stundennachweis-shell-v2", "nach dem Update: nur noch der neue Zwischenspeicher (der alte von 0.7 ist weg; gefunden: " + Object.keys(s1.caches).join(", ") + ")");
+  const e1 = s1.caches["stundennachweis-shell-v2"] || [];
+  check(e1.includes(PREFIX + "index.html") && e1.includes(PREFIX + "manifest.webmanifest") && e1.some((e) => e.startsWith(PREFIX + "icons/")), "nach dem Update: App-Hülle, Manifest und Symbole liegen unter " + PREFIX + " im Zwischenspeicher (" + e1.length + " Einträge)");
+  const stray = st.miss.filter((p) => p !== "/api/config" && p !== "/favicon.ico");
+  check(stray.length === 0, "keine Anfragen an Adressen außerhalb von " + PREFIX + " (außer der Plattform-Abfrage /api/config)" + (stray.length ? ": " + [...new Set(stray)].slice(0, 5).join(", ") : ""));
+
+  // ---- 3) Baustelle ohne Internet ----
+  await stopServer(srv); srv = null;
+  const offline = async (url) => {
+    await page.goto(url, { waitUntil: "load" }).catch((e) => console.log("  (offline laden: " + e.message.split("\n")[0] + ")"));
+    return booted(8000);
+  };
+  check(await offline(URL0), "ohne Internet: App startet unter " + PREFIX + " aus dem Zwischenspeicher");
+  await sleep(1200);
+  check((await page.evaluate(() => localStorage.getItem("__e2e_marker")).catch(() => null)) === "ja", "ohne Internet: die lokalen Daten sind unverändert da");
+  check(await offline(URL0 + "index.html"), "ohne Internet: auch " + PREFIX + "index.html startet (Symbol auf dem Home-Bildschirm)");
+
+  // ---- 4) Internet wieder da ----
+  srv = await start();
+  let ok = false;      // Chrome meldet direkt nach einer Fehlerseite manchmal „unterbrochen“ – ein zweiter Versuch (wie erneutes Tippen auf „Neu laden“) klappt
+  for (let i = 0; i < 3 && !ok; i++) { try { await page.goto(URL0, { waitUntil: "load" }); ok = true; } catch (e) { await sleep(1000); } }
+  check(ok && (await booted(15000)), "Internet wieder da: App lässt sich normal laden");
+  check(relevantErrors(log).filter((e) => !/status of 404|\/api\/config|Unexpected token|is not valid JSON|ERR_FAILED|ERR_CONNECTION_REFUSED|Failed to fetch|net::/.test(e)).length === 0, "keine unerwarteten Skript-Fehler");
+  await ctx.close(); await stopServer(srv);
+});
+
+/* ============================================================================================================ */
 section("KI über die Plattform", async () => {
   const anon = await newContext(browser);
   const cfg = (await get(anon, "/api/config")).json;

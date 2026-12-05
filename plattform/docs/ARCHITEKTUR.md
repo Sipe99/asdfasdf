@@ -100,7 +100,7 @@ Typen: LIFETIME PRO, ONE YEAR PRO, 30 DAYS PRO, FRIEND LICENSE, BETA TESTER (fre
 ## 6. Die App (v0.8) und der „One-Click-Update“
 - `index.html` entsteht aus der **unveränderten** v0.7-Datei durch `app/build_app.mjs`: 36 exakt verankerte Änderungen plus die Module in `app/client/*`. Schlägt ein Anker nicht an, bricht der Bau ab – es wird nie „irgendwo“ eingefügt. Damit sind bestehende Funktionen, Berechnungen und Design nachweislich dieselben.
 - Das Plattform-Modul ist eine einzige abgeschlossene Funktion; nach außen ist nur `window.__pfDebug()` sichtbar (für Tests). **Ohne Plattform-Server** (GitHub Pages, lokale Datei) schaltet sich alles selbst ab und die App verhält sich exakt wie 0.7.
-- `sw.js` (Service Worker): legt die App-Hülle ab, startet offline, geht aber bei `/api/*`, `/admin`, `/entwickler` und `/sw.js` **immer** am Zwischenspeicher vorbei.
+- `sw.js` (Service Worker): legt die App-Hülle ab, startet offline, geht aber bei `/api/*`, `/admin`, `/entwickler` und `/sw.js` **immer** am Zwischenspeicher vorbei. Alle Pfade rechnet er relativ zu seinem Geltungsbereich (`self.registration.scope`): bei Cloudflare ist das `/`, auf GitHub Pages `/asdfasdf/`.
 - Der „App-Update / GitHub“-Knopf ersetzt weiterhin nur `index.html` in `Sipe99/asdfasdf` (Branch `main`). Der Server (`_worker.js`) wird nur bei Server-Änderungen ersetzt; die Sicherheitsrichtlinie passt sich dank Hash-Berechnung zur Laufzeit automatisch an die neue `index.html` an.
 
 ## 7. Sicherheitsmaßnahmen (Auswahl)
