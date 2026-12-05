@@ -122,6 +122,7 @@ if("serviceWorker" in navigator){
     pfRedeem: ()=>{ closeMenu(); __pf.openRedeem(); },
     pfAccount: ()=>{ closeMenu(); __pf.openAccount(); },
     pfAdmin: ()=>{ __pf.openAdmin(); },
+    pfDev: ()=>{ __pf.openDev(); },
     pfLogout: ()=>{ closeMenu(); __pf.logout(); },
     openCloudBackups: async ()=>{
       if(!__pfGate("backups")) return;

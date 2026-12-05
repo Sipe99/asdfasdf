@@ -147,7 +147,7 @@ test(GL, "Der echte Server-Bau (dist/_worker.js) trägt den Prüfwert aus src/de
   assert.equal(res.status, 200);
   const L = loginOf(await res.text());
   const file = JSON.parse(fs.readFileSync(path.join(ROOT, "src", "dev", "login.json"), "utf8"));
-  assert.equal(L.user, "entwickler"); assert.equal(L.salt, file.salt); assert.equal(L.hash, file.hash); assert.equal(L.iter, file.iter);
+  assert.equal(L.user, file.user); assert.match(file.user, /^[a-z0-9._-]{3,32}$/); assert.equal(L.salt, file.salt); assert.equal(L.hash, file.hash); assert.equal(L.iter, file.iter);
   assert.ok(L.iter >= 100000, "echter Zugang: mindestens 100.000 Durchläufe");
   assert.equal(unb64(L.salt).length, 16); assert.equal(unb64(L.hash).length, 32);
   const w = await makeWorld(); const T = loginOf((await w.client().get("/entwickler")).text);
@@ -181,6 +181,31 @@ test(GL, "Das Werkzeug tools/dev-login.mjs erzeugt ein starkes, gut tippbares Pa
     assert.equal(out2.includes(L.hash), false, "der Prüfwert wird nicht ausgegeben");
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
+test(GL, "tools/dev-login.mjs: bewusst einfacher Zugang (--benutzer/--passwort) wird richtig gespeichert; fehlerhafte Angaben brechen ab und lassen die vorhandene Datei unberührt", async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "devlogin2-"));
+  try {
+    fs.mkdirSync(path.join(tmp, "tools")); fs.mkdirSync(path.join(tmp, "src", "dev"), { recursive: true });
+    fs.copyFileSync(path.join(ROOT, "tools", "dev-login.mjs"), path.join(tmp, "tools", "dev-login.mjs"));
+    const run = (...args) => spawnSync(process.execPath, [path.join(tmp, "tools", "dev-login.mjs"), ...args], { encoding: "utf8" });
+    const file = () => fs.readFileSync(path.join(tmp, "src", "dev", "login.json"), "utf8");
+    const ok = (L, pw) => crypto.timingSafeEqual(crypto.pbkdf2Sync(norm(pw), unb64(L.salt), L.iter, 32, "sha256"), unb64(L.hash));
+    const r = run("--benutzer", "user", "--passwort", "user"); assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /Benutzername:\s+user\b/); assert.match(r.stdout, /Passwort:\s+user\b/); assert.match(r.stdout, /ACHTUNG: einfacher Zugang/, "Warnhinweis bei einfachem Passwort");
+    const L = JSON.parse(file());
+    assert.equal(L.user, "user"); assert.ok(L.iter >= 100000, "auch der einfache Zugang wird mit voller Rechenzeit geprüft"); assert.equal(unb64(L.salt).length, 16); assert.equal(unb64(L.hash).length, 32);
+    assert.equal(ok(L, "user"), true); assert.equal(ok(L, "USER"), true); assert.equal(ok(L, "u-s e-r"), true, "Groß/Klein, Leerzeichen, Bindestriche egal");
+    assert.equal(ok(L, "user1"), false); assert.equal(ok(L, "users"), false); assert.equal(ok(L, "entwickler"), false);
+    assert.equal(r.stdout.includes(L.hash), false, "der Prüfwert wird nicht ausgegeben");
+    // nur --passwort: der Benutzername bleibt „entwickler“; ein längeres Passwort bekommt keinen Warnhinweis
+    const r2 = run("--passwort", "Sehr-langes-Passwort-2026"); assert.equal(r2.status, 0, r2.stderr); assert.match(r2.stdout, /Benutzername:\s+entwickler/); assert.doesNotMatch(r2.stdout, /ACHTUNG/);
+    const before = file(); assert.equal(JSON.parse(before).user, "entwickler");
+    // Fehlerfälle: Ausgang ungleich 0, Meldung „Fehler“, Datei bleibt, wie sie war
+    for (const args of [["--benutzer", "Ab", "--passwort", "user"], ["--benutzer", "u s", "--passwort", "user"], ["--benutzer", "user"], ["--passwort", "a-"], ["--passwort"], ["--benutzer", "--passwort", "x"], ["--foo"], ["user"]]) {
+      const bad = run(...args); assert.notEqual(bad.status, 0, JSON.stringify(args)); assert.match(bad.stderr, /Fehler/, JSON.stringify(args));
+      assert.equal(file(), before, "Datei unverändert nach " + JSON.stringify(args));
+    }
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+});
 test(GL, "Der Build bricht ab, wenn der Zugang fehlt oder ungültig ist (kein stilles Ausliefern ohne/mit leerem Prüfwert)", async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "buildchk-"));
   try {
@@ -190,7 +215,7 @@ test(GL, "Der Build bricht ab, wenn der Zugang fehlt oder ungültig ist (kein st
     assert.equal(build().status, 0, "mit gültigem Zugang gelingt der Build");
     const good = fs.readFileSync(path.join(tmp, "src", "dev", "login.json"), "utf8");
     fs.rmSync(path.join(tmp, "src", "dev", "login.json")); const r1 = build(); assert.notEqual(r1.status, 0); assert.match(r1.stderr, /login\.json/);
-    for (const bad of [{ user: "entwickler", iter: 1000, salt: "x", hash: "y" }, { user: "entwickler", iter: 300000, salt: "", hash: "" }, { user: "admin", iter: 300000, salt: "A".repeat(22), hash: "A".repeat(43) }]) {
+    for (const bad of [{ user: "entwickler", iter: 1000, salt: "x", hash: "y" }, { user: "entwickler", iter: 300000, salt: "", hash: "" }, { user: "Admin Chef", iter: 300000, salt: "A".repeat(22), hash: "A".repeat(43) }, { user: "ab", iter: 300000, salt: "A".repeat(22), hash: "A".repeat(43) }]) {
       fs.writeFileSync(path.join(tmp, "src", "dev", "login.json"), JSON.stringify(bad)); const r = build(); assert.notEqual(r.status, 0, JSON.stringify(bad)); assert.match(r.stderr, /ungültig/);
     }
     fs.writeFileSync(path.join(tmp, "src", "dev", "login.json"), good); assert.equal(build().status, 0);

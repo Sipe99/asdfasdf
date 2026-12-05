@@ -212,8 +212,36 @@ section("Admin im Menü", async () => {
   await openMenu(up); const uc = await catTitles(up);
   check(!uc.includes("App-Update / GitHub"), "normaler Nutzer: kein Bereich „App-Update / GitHub“");
   await openCategory(up, "konto");
-  check(!/Admin-Bereich/.test(await up.locator('.menu-cat[data-cat="konto"] .menu-cat-inner').innerText()), "normaler Nutzer: kein Eintrag „Admin-Bereich“ im Konto-Menü");
+  const upKonto = await up.locator('.menu-cat[data-cat="konto"] .menu-cat-inner').innerText();
+  check(!/Admin-Bereich/.test(upKonto), "normaler Nutzer: kein Eintrag „Admin-Bereich“ im Konto-Menü");
+  check(/Entwickler-Modus[\s\S]*Abmelden/.test(upKonto), "normaler Nutzer (Testumgebung): „Entwickler-Modus“ steht im Konto-Menü vor „Abmelden“");
   await u.close(); await admin.close();
+});
+
+/* ============================================================================================================ */
+section("Entwickler-Einstieg im Menü", async () => {
+  // „Alles in einer App“: In der Testumgebung führt das Konto-Menü (auch ohne Anmeldung) zur Seite /entwickler; in der Produktion gibt es den Eintrag nicht.
+  const a = await newDevice(browser, {});
+  const { page, log } = await openIn(a, "/"); await sleep(1100); await closeSheet(page);
+  await openMenu(page); await openCategory(page, "konto");
+  const kt = await page.locator('.menu-cat[data-cat="konto"] .menu-cat-inner').innerText();
+  check(/Entwickler-Modus/.test(kt) && /TEST/.test(kt) && /Anmelden/.test(kt), "Testumgebung, nicht angemeldet: Konto-Menü zeigt „Entwickler-Modus“ (Marke TEST) neben „Anmelden“");
+  await page.screenshot({ path: OUT + "/h03-dev-menu.png" });
+  await menuAction(page, "pfDev");
+  await page.waitForURL(/\/entwickler\/?$/, { timeout: 8000 }); await page.waitForLoadState("load"); await sleep(500);
+  check(/\/entwickler\/?$/.test(page.url()) && (await page.locator("#gate:not([hidden])").count()) === 1 && /Entwickler-Modus/.test(await page.title()), "Klick auf „Entwickler-Modus“ öffnet /entwickler mit der Anmeldung (" + page.url() + ")");
+  await Promise.all([page.waitForURL((u) => new URL(u).pathname === "/", { timeout: 8000 }), page.getByText("App öffnen", { exact: true }).first().click()]);
+  await page.waitForLoadState("load"); await waitBoot(page);
+  check(new URL(page.url()).pathname === "/" && (await dbg(page)).user === null, "„App öffnen“ auf der Entwickler-Seite führt zurück in die App");
+  check(relevantErrors(log).length === 0, "keine Skript-Fehler im Browser" + (relevantErrors(log).length ? ": " + relevantErrors(log).join(" | ") : ""));
+  // Produktion: meldet der Server „production“, fehlt der Eintrag – auch wenn auf dem Gerät noch die gespeicherte Konfiguration der Testumgebung liegt
+  const p2 = await a.newPage();
+  await p2.route("**/api/config", async (route) => { const r = await route.fetch(); const j = await r.json(); j.environment = "production"; delete j.setup; await route.fulfill({ response: r, json: j }); });
+  await p2.goto(ORIGIN + "/", { waitUntil: "load" }); await waitBoot(p2); await sleep(1100); await closeSheet(p2);
+  await openMenu(p2); await openCategory(p2, "konto");
+  const kp = await p2.locator('.menu-cat[data-cat="konto"] .menu-cat-inner').innerText();
+  check(!/Entwickler-Modus/.test(kp) && /Anmelden/.test(kp), "Produktion (Server meldet environment = production): kein Eintrag „Entwickler-Modus“ im Konto-Menü");
+  await a.close();
 });
 
 /* ============================================================================================================ */

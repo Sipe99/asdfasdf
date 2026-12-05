@@ -35,7 +35,7 @@ if (devHtml) {
   if (!fs.existsSync(lp)) throw new Error("src/dev/login.json fehlt – mit „node tools/dev-login.mjs“ einen Zugang erzeugen");
   realLogin = JSON.parse(fs.readFileSync(lp, "utf8"));
   const okField = (v, n) => typeof v === "string" && /^[A-Za-z0-9_-]+$/.test(v) && v.length === n;
-  if (realLogin.user !== "entwickler" || !(realLogin.iter >= 100000) || !okField(realLogin.salt, 22) || !okField(realLogin.hash, 43)) throw new Error("src/dev/login.json ist ungültig");
+  if (!/^[a-z0-9._-]{3,32}$/.test(String(realLogin.user)) || !(realLogin.iter >= 100000) || !okField(realLogin.salt, 22) || !okField(realLogin.hash, 43)) throw new Error("src/dev/login.json ist ungültig");
   const salt = crypto.randomBytes(16);
   const norm = DEV_TEST_PASSWORD.toUpperCase().replace(/[^A-Z0-9]/g, "");
   testLogin = { user: "entwickler", iter: 2000, salt: b64url(salt), hash: b64url(crypto.pbkdf2Sync(norm, salt, 2000, 32, "sha256")) };

@@ -20,7 +20,7 @@ Lies zuerst dieses Blatt, dann `plattform/NOTES.md` (Stand, Regeln, Entscheidung
 - `main` = echte Seite (heute GitHub Pages, App 0.7). **Nie ohne ausdrückliches „Stelle live“ ändern.** Der Update-Knopf in der App schreibt direkt auf `main`.
 - `plattform-v08` = Test (Staging): Cloudflare-Pages-Projekt „stundennachweis“, Bereich Preview. Adresse: https://plattform-v08.stundennachweis-dhp.pages.dev, Datenbank: D1 „stundennachweis-staging“.
 - Jeder Push auf `plattform-v08` löst einen Cloudflare-Bau aus (etwa 1 Minute). Prüfen: `gh api repos/Sipe99/asdfasdf/commits/<sha>/check-runs`.
-- Der Server liefert nur freigegebene Dateien aus (`PUBLIC_PATHS` in `plattform/src/90_router.js`). Die Seite `/entwickler` gibt es nur bei `ENVIRONMENT` = staging oder test, sonst 404.
+- Der Server liefert nur freigegebene Dateien aus (`PUBLIC_PATHS` in `plattform/src/90_router.js`). Die Seite `/entwickler` gibt es nur bei `ENVIRONMENT` = staging oder test, sonst 404. In der App führt Menü → Konto & PRO → „Entwickler-Modus“ (Marke TEST) dorthin; der Eintrag erscheint nur, wenn `/api/config` staging oder test meldet.
 
 ## Karte des Repositorys
 - Wurzel = was Cloudflare ausliefert, **erzeugt**: `index.html` (App), `_worker.js` (Server), `sw.js`, `manifest.webmanifest`, `robots.txt`, `icons/`, `legal/`. Nie von Hand ändern.

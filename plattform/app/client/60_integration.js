@@ -12,6 +12,7 @@
       default: return "Konto prüfen";
     }
   }
+  function devEnv(){ return !!(active && cfg && (cfg.environment === "staging" || cfg.environment === "test")); }   // Entwickler-Modus: nur in der Testumgebung, in der Produktion nie
   function accountCategory(){
     const items = [{ id:"pf-status", label:"Status", type:"info", compute:"pfStatus" }];
     if(!me){
@@ -24,8 +25,9 @@
       items.push({ id:"pf-code", label:"Aktivierungscode einlösen", type:"action", action:"pfRedeem" });
       items.push({ id:"pf-account", label:"Konto &amp; Sicherheit", type:"action", action:"pfAccount" });
       if(me.user.role === "admin") items.push({ id:"pf-admin", label:"Admin-Bereich", type:"action", action:"pfAdmin" });
-      items.push({ id:"pf-logout", label:"Abmelden", type:"action", action:"pfLogout", danger:true });
     }
+    if(devEnv()) items.push({ id:"pf-dev", label:'Entwickler-Modus<span class="pf-tag">TEST</span>', type:"action", action:"pfDev" });
+    if(me) items.push({ id:"pf-logout", label:"Abmelden", type:"action", action:"pfLogout", danger:true });
     return { id:"konto", icon:"profil", title:"Konto &amp; PRO", items };
   }
   const PRO_ITEMS = { "da-sync":1, "da-cloudbackups":1, "da-pdf":1, "da-fotopdf":1, "da-excel":1, "ki-open":1 };
@@ -167,6 +169,7 @@
     openRedeem:()=>go(me ? "redeem" : "auth", {}, { root:true }),
     openAccount:()=>go(me ? "account" : "auth", {}, { root:true }),
     openAdmin:()=>openAdmin().catch(e=>toast(e.message)),
+    openDev:()=>{ if(devEnv()) window.location.assign("/entwickler"); },
     logout,
     wipeAllowed:()=>!window.__pfWiping,
     debug:debugState
