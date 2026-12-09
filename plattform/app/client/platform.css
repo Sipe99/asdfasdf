@@ -131,3 +131,10 @@
   .pf-icon-big.warn{ background:color-mix(in srgb, var(--baustellenorange) 20%, transparent); color:var(--baustellenorange); }
   @media (max-width:360px){ .pf-plans{ grid-template-columns:1fr; } }
   @media (prefers-reduced-motion:reduce){ .pf-pill .pf-dot, .pf-spin{ animation:none !important; } .pf-ring .bar{ transition:none; } }
+
+  /* ===== iPhone-Home-Bildschirm-App: Rand oben/unten (v0.8.1) ===== */
+  /* Manche iOS-Versionen melden die Seitenhöhe zu klein (Bildschirm minus oberer Rand): unten bleibt dann ein Streifen mit hartem Rand.
+     Dann setzt helpers.js html.fullh und --app-h = echte Bildschirmhöhe. */
+  html.fullh, html.fullh body, html.fullh .device{ height:var(--app-h); }
+  /* Kopfzeile näher an die Statusleiste (vorher 20px + Rand) */
+  html.is-standalone header.appbar{ padding-top:calc(env(safe-area-inset-top) + 6px); }

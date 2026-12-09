@@ -17,3 +17,22 @@
     if(t.dataset.imgfail === "hide"){ if(p) p.classList.add("img-fail"); t.remove(); }
     else if(t.dataset.imgfail === "msg"){ if(p) p.innerHTML = '<div style="color:var(--text-soft);font-size:12px;padding:30px;text-align:center">Bild konnte nicht geladen werden</div>'; }
   }, true);
+
+  // v0.8.1: Home-Bildschirm-App auf dem iPhone – Seitenhöhe an die echte Bildschirmhöhe anpassen, wenn iOS sie zu klein meldet
+  (function(){
+    const root = document.documentElement;
+    function fit(){
+      try{
+        const sa = !!(navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches));
+        root.classList.toggle("is-standalone", sa);
+        const portrait = window.innerHeight >= window.innerWidth;
+        const sh = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+        const gap = sh - window.innerHeight;
+        if(sa && portrait && gap >= 20 && gap <= 120){ root.style.setProperty("--app-h", sh + "px"); root.classList.add("fullh"); }
+        else { root.classList.remove("fullh"); root.style.removeProperty("--app-h"); }
+      }catch(e){}
+    }
+    fit();
+    window.addEventListener("resize", fit);
+    window.addEventListener("orientationchange", ()=>setTimeout(fit, 250));
+  })();
