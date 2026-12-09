@@ -135,7 +135,7 @@
   /* ===== iPhone-Home-Bildschirm-App: Rand oben/unten (v0.8.2) ===== */
   /* Kopfzeile näher an die Statusleiste, scharf statt verwaschen */
   html.is-standalone header.appbar{
-    padding-top:calc(env(safe-area-inset-top) - 4px);
+    padding-top:calc(env(safe-area-inset-top) + 8px);
     background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none;
   }
   /* iOS meldet die Seitenhöhe teils zu klein: unten bleibt ein Streifen, den die Seite nicht zeichnen kann.
@@ -143,8 +143,8 @@
   html.shortview nav.tabbar{ bottom:12px; }
   html.shortview .fab{ bottom:96px; }
   html.shortview .device::after{
-    content:''; position:absolute; left:0; right:0; bottom:0; height:44px; z-index:8; pointer-events:none;
-    background:linear-gradient(to bottom, transparent, var(--bg));
+    content:''; position:absolute; left:0; right:0; bottom:0; height:84px; z-index:8; pointer-events:none;
+    background:linear-gradient(to bottom, transparent, var(--bg) 62%);
   }
   /* Leiste unten nicht durchscheinend/verwaschen */
   html.is-standalone nav.tabbar{ background:color-mix(in srgb, var(--bg) 97%, transparent); }
