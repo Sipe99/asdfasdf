@@ -132,9 +132,19 @@
   @media (max-width:360px){ .pf-plans{ grid-template-columns:1fr; } }
   @media (prefers-reduced-motion:reduce){ .pf-pill .pf-dot, .pf-spin{ animation:none !important; } .pf-ring .bar{ transition:none; } }
 
-  /* ===== iPhone-Home-Bildschirm-App: Rand oben/unten (v0.8.1) ===== */
-  /* Manche iOS-Versionen melden die Seitenhöhe zu klein (Bildschirm minus oberer Rand): unten bleibt dann ein Streifen mit hartem Rand.
-     Dann setzt helpers.js html.fullh und --app-h = echte Bildschirmhöhe. */
-  html.fullh, html.fullh body, html.fullh .device{ height:var(--app-h); }
-  /* Kopfzeile näher an die Statusleiste (vorher 20px + Rand) */
-  html.is-standalone header.appbar{ padding-top:calc(env(safe-area-inset-top) + 6px); }
+  /* ===== iPhone-Home-Bildschirm-App: Rand oben/unten (v0.8.2) ===== */
+  /* Kopfzeile näher an die Statusleiste, scharf statt verwaschen */
+  html.is-standalone header.appbar{
+    padding-top:calc(env(safe-area-inset-top) - 4px);
+    background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none;
+  }
+  /* iOS meldet die Seitenhöhe teils zu klein: unten bleibt ein Streifen, den die Seite nicht zeichnen kann.
+     Dann (html.shortview) sitzt die Leiste nah am unteren Seitenrand, und der Inhalt läuft unten weich aus. */
+  html.shortview nav.tabbar{ bottom:12px; }
+  html.shortview .fab{ bottom:96px; }
+  html.shortview .device::after{
+    content:''; position:absolute; left:0; right:0; bottom:0; height:44px; z-index:8; pointer-events:none;
+    background:linear-gradient(to bottom, transparent, var(--bg));
+  }
+  /* Leiste unten nicht durchscheinend/verwaschen */
+  html.is-standalone nav.tabbar{ background:color-mix(in srgb, var(--bg) 97%, transparent); }
