@@ -51,8 +51,9 @@
         PL.pre = a; PL.preId = key;
       }
       const st = r.compiled.steps[r.idx];
-      const total = PL.pre[PL.pre.length - 1] || 1;
-      const done = PL.pre[r.idx] + Math.min(stepSec(st), stepElapsed(r, now) / 1000);
+      const ext = isTimed(st) ? stepMs(r, st) / 1000 - stepSec(st) : 0;          // verlängerte Pause
+      const total = (PL.pre[PL.pre.length - 1] || 1) + ext;
+      const done = PL.pre[r.idx] + Math.min(stepSec(st) + ext, stepElapsed(r, now) / 1000);
       return { frac: clamp(done / total, 0, 1), left: Math.max(0, total - done) };
     }
     function plFig(e, anim){ return e ? FIG.render(e, { anim, ghost: !anim, hl: e.fig && e.fig.hl ? e.fig.hl : e.mt.slice(0, 2) }) : ""; }
@@ -180,7 +181,7 @@
       }
       if(isTimed(st)){
         const rem = stepRemaining(r, now);
-        const frac = st.sec > 0 ? clamp(rem / (st.sec * 1000), 0, 1) : 0;
+        const frac = st.sec > 0 ? clamp(rem / stepMs(r, st), 0, 1) : 0;
         const fg = PL.el.querySelector(".fx-ring-fg");
         if(fg) fg.setAttribute("stroke-dashoffset", (RING_C * (1 - frac)).toFixed(2));
         const s = Math.ceil(rem / 1000);

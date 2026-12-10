@@ -288,7 +288,7 @@
     function scopeTypes(scope){ return scope === "yoga" ? ["yoga", "mobil", "dehnung", "atmung"] : ["kraft", "mobil", "dehnung", "yoga", "atmung"]; }
     function libResults(scope){
       const f = UI.lib, types = scopeTypes(scope);
-      const words = f.q.toLowerCase().split(/\s+/).filter(Boolean);
+      const words = searchNorm(f.q).split(/\s+/).filter(Boolean);
       return EXERCISES.filter((e)=>{
         if(!types.includes(e.type)) return false;
         if(f.type && types.includes(f.type) && e.type !== f.type) return false;

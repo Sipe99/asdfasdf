@@ -42,6 +42,7 @@ node --no-warnings e2e/delivery.e2e.mjs > "$LOG/delivery.log" 2>&1;  summ "Brows
 node --no-warnings e2e/legal.e2e.mjs > "$LOG/legal.log" 2>&1;          summ "Browser: Rechtstexte (Entwurf, Handy, hell/dunkel, Kontrast)" "$LOG/legal.log"
 node --no-warnings e2e/keygen.e2e.mjs > "$LOG/keygen.log" 2>&1;      summ "Browser: Schlüssel-Generator (setup/Schluessel-Generator.html)" "$LOG/keygen.log"
 node --no-warnings e2e/dev.e2e.mjs > "$LOG/dev.log" 2>&1;            summ "Browser: Entwickler-Seite (/entwickler: Anmeldung, Prüfliste, Schlüssel, Abmeldung, Layout)" "$LOG/dev.log"
+clr; node --no-warnings e2e/fitness.e2e.mjs > "$LOG/fitness.log" 2>&1; summ "Browser: Fitness & Gesundheit 2.0 (Daten, Timer, Speicherung, Plan, Darstellung, Kontowechsel)" "$LOG/fitness.log"
 pkill -f "dev/server.mjs" 2>/dev/null
 say "Fehlgeschlagene oder abgebrochene Testgruppen: $FAILS"
 exit $FAILS

@@ -91,7 +91,9 @@
     function cur(){ const r = ENG.run; return r ? r.compiled.steps[r.idx] : null; }
     function isTimed(st){ return st && st.k !== "set" && st.k !== "done"; }
     function stepElapsed(r, now){ return Math.max(0, (r.paused ? r.pausedAt : now) - r.stepStart); }
-    function stepRemaining(r, now){ const st = r.compiled.steps[r.idx]; return isTimed(st) ? Math.max(0, st.sec * 1000 - stepElapsed(r, now)) : 0; }
+    // Dauer eines Zeitschritts in ms – eine mit „+15 s“ verlängerte Pause gilt nur für den laufenden Schritt
+    function stepMs(r, st){ return st.sec * 1000 + (r.addMs && r.addIdx === r.idx && st === r.compiled.steps[r.idx] ? r.addMs : 0); }
+    function stepRemaining(r, now){ const st = r.compiled.steps[r.idx]; return isTimed(st) ? Math.max(0, stepMs(r, st) - stepElapsed(r, now)) : 0; }
     function activeMs(r, now){
       const end = r.endedAt || now;
       return Math.max(0, end - r.startedAt - r.pauseTotal - (r.paused && !r.endedAt ? end - r.pausedAt : 0));
@@ -105,7 +107,7 @@
       const now = Date.now();
       ENG.run = { id: uid(), prog: progSnapshot(p), opts: o, compiled, idx: 0, stepStart: now, startedAt: now, pauseTotal: 0,
         paused: false, pausedAt: 0, pauseReason: "", hiddenSince: 0, lastTick: now, lastBeepSec: -1, endedAt: 0, result: null,
-        ex: newExState(compiled), planSec: totalSec(compiled) };
+        ex: newExState(compiled), planSec: totalSec(compiled), addIdx: -1, addMs: 0 };
       audioUnlock();
       wakeOn();
       announce(true);
@@ -135,6 +137,7 @@
       r.idx = Math.min(r.idx + 1, r.compiled.steps.length - 1);
       r.stepStart = at;
       r.lastBeepSec = -1;
+      r.addMs = 0;
     }
     function tick(){
       const r = ENG.run;
@@ -153,7 +156,7 @@
           if(limit - r.stepStart > MANUAL_LIMIT_MS){ pauseAt(r.stepStart + MANUAL_LIMIT_MS, "auto"); }
           break;
         }
-        const end = r.stepStart + st.sec * 1000;
+        const end = r.stepStart + stepMs(r, st);
         if(end > limit) break;
         completeStep(end, true);
         moved++;
@@ -244,6 +247,7 @@
       r.idx = clamp(idx, 0, r.compiled.steps.length - 1);
       r.stepStart = r.paused ? r.pausedAt : now;
       r.lastBeepSec = -1;
+      r.addMs = 0;
       if(cur().k === "done"){ finish("end"); return; }
       announce(!r.paused);
       saveActive(true);
@@ -277,7 +281,7 @@
       if(f < 0) return;
       const x = r.ex[ei];
       x.doneUnits = 0; x.workMs = 0; x.sets = 0; x.reps = 0;
-      r.idx = f; r.stepStart = r.paused ? r.pausedAt : Date.now(); r.lastBeepSec = -1;
+      r.idx = f; r.stepStart = r.paused ? r.pausedAt : Date.now(); r.lastBeepSec = -1; r.addMs = 0;
       announce(!r.paused);
       saveActive(true);
       emit("tick");
@@ -285,7 +289,9 @@
     function addRest(sec){
       const r = ENG.run, st = cur();
       if(!r || !st || !(st.k === "rest" || st.k === "setrest" || st.k === "prep")) return;
-      r.stepStart += sec * 1000;          // verlängert die laufende Pause
+      if(r.addIdx !== r.idx){ r.addIdx = r.idx; r.addMs = 0; }
+      r.addMs = Math.min(r.addMs + sec * 1000, 600000);     // verlängert die laufende Pause (höchstens 10 Min. zusätzlich)
+      saveActive(true);
       emit("tick");
     }
 
@@ -341,7 +347,7 @@
       if(!force && now - ENG.saveAt < 4000) return;
       ENG.saveAt = now;
       const rec = { v: 1, id: r.id, prog: r.prog, opts: r.opts, idx: r.idx, elapsed: stepElapsed(r, now), startedAt: r.startedAt,
-        pauseTotal: r.pauseTotal + (r.paused ? now - r.pausedAt : 0), ex: r.ex, planSec: r.planSec, savedAt: now };
+        pauseTotal: r.pauseTotal + (r.paused ? now - r.pausedAt : 0), ex: r.ex, planSec: r.planSec, add: r.addIdx === r.idx ? r.addMs : 0, savedAt: now };
       lsSet(KEY_ACTIVE, JSON.stringify(rec));
     }
     function clearActive(){ lsDel(KEY_ACTIVE); }
@@ -367,7 +373,8 @@
       const savedAt = rec.savedAt || now;
       ENG.run = { id: rec.id || uid(), prog: rec.prog, opts: rec.opts || compileOpts(), compiled, idx, stepStart: savedAt - (rec.elapsed || 0),
         startedAt: rec.startedAt || savedAt, pauseTotal: rec.pauseTotal || 0, paused: true, pausedAt: savedAt, pauseReason: "restore",
-        hiddenSince: 0, lastTick: now, lastBeepSec: -1, endedAt: 0, result: null, ex, planSec: rec.planSec || totalSec(compiled) };
+        hiddenSince: 0, lastTick: now, lastBeepSec: -1, endedAt: 0, result: null, ex, planSec: rec.planSec || totalSec(compiled),
+        addIdx: idx, addMs: clamp(+rec.add || 0, 0, 600000) };
       if(compiled.steps[idx].k === "done"){ finish("end"); return true; }
       startTicker();
       emit("start");

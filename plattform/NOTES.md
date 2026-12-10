@@ -1,4 +1,4 @@
-# Stundennachweis Plattform – Entwickler-Notizen (Stand 5.12.2026, App 0.8, Server 1.1.1)
+# Stundennachweis Plattform – Entwickler-Notizen (Stand 10.12.2026, App 0.8, Server 1.1.1)
 
 Für alle, die hier weiterarbeiten (auch spätere Claude-Sitzungen). Nutzer-Doku: `docs/EINRICHTUNG.md`, Aufbau: `docs/ARCHITEKTUR.md`, Testergebnis: `docs/TESTBERICHT.md`.
 
@@ -21,13 +21,44 @@ Plattform (App 0.8, Server 1.1.1) gebaut und mit dem vollen Lauf `sh run_all.sh`
 9. Adresse umstellen (vorher Manuel fragen): Production-Variablen/-Secrets in Cloudflare mit **neuen** Schlüsseln, eigene Produktions-Datenbank (D1), dann die Cloudflare-Adresse zur echten Adresse machen und GitHub Pages abschalten (Dropbox-Weiterleitung und das Symbol auf dem Home-Bildschirm müssen dann neu); danach Repository auf „privat“ stellen. Der Code liegt schon auf `main`; die Produktion antwortet bis dahin mit 503 „no_db“.
 Nach jeder Aufgabe diesen Abschnitt aktualisieren.
 
+## Fitness & Gesundheit 2.0 (seit 10. 12. 2026)
+Der Fitness-Reiter der App ist neu gebaut (Auftrag „Master-Auftrag Fitness & Gesundheit 2.0“). Die Startseite hat drei große Knöpfe **Webcams · Training · Yoga**. Darunter liegen Wochenplan, Fortschritt, Einstellungen, Assistent, Baustellen-Modus, Ernährung (bisheriger Teil), Sicherheit und Quellen. Die bisherigen Teile laufen unverändert weiter: Webcams, Studio-Pläne, „Training eintragen“, Trainings-Log, Ernährung und Rezepte.
+- **Quellen:** `app/fitness/`. Die Module `NN_*.js` werden in Zahlenreihenfolge über `@@FIT_MODULE@@` eingesetzt, `fitness.css` über `@@FIT_CSS@@`, `overlay.html` über `@@FIT_OVERLAY@@`. Die Anker dafür stehen in `app/patches.txt` (36 → 39 Änderungen). Alles läuft in einer abgeschlossenen Funktion (`FitnessApp`, in der App `__fit`). Startet sie nicht, zeigt die App den alten Fitness-Bereich (`renderFitnessLegacy`).
+
+| Datei | Inhalt |
+|---|---|
+| `10_base.js` | Helfer, Quellen (`SOURCES`, nur https: NHS, NHS inform, VA/DoD …), Sicherheitstexte (`SAFETY`: Warnzeichen, Notruf 144/112, Gesundheitsnummer 1450), Symbole |
+| `20_figure.js` | eigene Übungs-Figuren: SVG aus Gelenkwinkeln berechnet, keine fremden Bilder |
+| `30_exercises.js`, `31_exercises.js` | Übungsdatenbank: 61 Übungen, jede mit allen Feldern (prüft der Test). Suche mit Synonymen (`EX_SYN`) und `searchNorm` (ä = ae, Groß/klein egal) |
+| `40_programs.js` | 20 Programme: 7 Yoga, 6 Baustelle, 10-Minuten-Programm, 6 Kraft (Rücken, Gesäß und Hüfte, Rumpf, Heben, Ganzkörper, Haltung). Dazu `compileSteps()`: Die angezeigte Dauer wird **daraus berechnet**, nie von Hand eingetragen |
+| `50_store.js` | Zustand, Abgleich nach `id` und `updatedAt` mit Löschmarken, Auswertung. Nur abgeschlossene Einheiten zählen |
+| `60_engine.js` | Ablauf einer Einheit ohne Oberfläche. Die Zeit kommt immer aus `Date.now()`, nie aus Mitzählen |
+| `70_recommend.js` | Assistent: feste Regeln, lokal, mit Begründung |
+| `80_ui.js`, `82_sheets.js`, `90_player.js` | Seiten, Blätter (fahren von unten ein), Vollbild-Player und Mini-Player |
+| `99_api.js` | Schnittstelle zur App: `render`, `collect`, `apply`, `hasLocalData` |
+
+- **Speicherung:** Es gibt einen Datenblock `fitness` in `collectAllData()`. Er liegt wie alle App-Daten im Zwischenspeicher (IndexedDB `stundennachweis-cache`), in der Sicherungsdatei und in der Cloud. Dazu kommen eine Gerätekopie (`localStorage` `stundennachweis_fitness`) und die laufende Einheit (`stundennachweis_fitness_active`). Es gibt keinen eigenen Server-Teil und keine eigene Benutzerverwaltung. Beim Kontowechsel zählt `hasLocalWork()` (`app/client/30_auth.js`) die Fitness-Daten mit. „Löschen“ entfernt sie, weil ihre Schlüssel mit `stundennachweis_` beginnen.
+- **Regeln, die der Test absichert:**
+  - Kommt länger als 3 Minuten kein Takt (Bildschirm gesperrt, App im Hintergrund), hält die Einheit genau am Ende dieser 3 Minuten an (`BG_LIMIT_MS`).
+  - Ein Satz läuft nie von selbst weiter. Nach 15 Minuten ohne „Satz fertig“ hält die Einheit an (`MANUAL_LIMIT_MS`).
+  - Nach dem Neuladen öffnet eine Einheit immer angehalten.
+  - Abgebrochene Einheiten zählen nie.
+  - Keine Inline-Handler (CSP); Klicks laufen über `data-a`.
+  - Schichten: Player 45, eigene Blätter ab 46, Rückfrage der App 60, Meldung 90.
+- **Grenzen:**
+  - Erinnerungen kommen nur, solange die App offen ist (Mitteilung oder Hinweis). Dauerhaft geht es über die Kalenderdatei (`.ics`).
+  - Die Sprachansage hängt von der Gerätestimme ab.
+  - Vibration gibt es nicht auf dem iPhone.
+- **Test:** `node --no-warnings e2e/fitness.e2e.mjs ["Abschnitt"]` startet einen eigenen kleinen Server auf Port 8797. Der Abschnitt „Kontowechsel“ braucht den Dev-Server auf 8787, sonst wird er übersprungen. Der Test läuft in `run_all.sh` mit.
+
 ## Ordner
 | Ordner/Datei | Inhalt |
 |---|---|
 | `src/*.js`, `src/admin/admin.html`, `src/dev/entwickler.html` | Server-Module; `node build.mjs` setzt sie zu `dist/_worker.js` zusammen (eine Datei, kein `import`) |
 | `src/dev/login.json`, `tools/dev-login.mjs` | Zugang zur Entwickler-Seite: nur der **Prüfwert** (PBKDF2); `node tools/dev-login.mjs` erzeugt ein neues Passwort (einmalige Ausgabe) + neuen Prüfwert; mit `--benutzer NAME --passwort TEXT` ein bewusst einfacher Zugang (so gesetzt seit 5. 12. 2026, Manuels Wunsch; die Werte nennt Claude ihm im Chat, sie stehen in keiner Datei). Danach `node build.mjs` und `_worker.js` ins Repository |
 | `app/index.v07.html` | **unveränderte** Basis (Version 0.7) |
-| `app/client/*`, `app/patches.txt`, `app/build_app.mjs` | Plattform-Modul + 36 exakt verankerte Änderungen; `node --no-warnings app/build_app.mjs` erzeugt `app/index.html` (**nie von Hand bearbeiten**) |
+| `app/fitness/*` | Fitness & Gesundheit 2.0 (eigene Module, CSS, Overlay; siehe Abschnitt oben) |
+| `app/client/*`, `app/patches.txt`, `app/build_app.mjs` | Plattform-Modul + 39 exakt verankerte Änderungen; `node --no-warnings app/build_app.mjs` erzeugt `app/index.html` (**nie von Hand bearbeiten**) |
 | `app/sw.js`, `app/manifest.webmanifest`, `app/icons`, `app/legal` | Service Worker, Installierbarkeit, Rechtstexte (Entwurf) |
 | `tests/` | Server-Tests: `harness.mjs` (Nachbau von D1 über `node:sqlite`, PayPal, Resend, Turnstile, steuerbare Uhr) + `s01…s06_*.mjs` |
 | `e2e/` | Browser-Tests (Playwright/Chromium) gegen `dev/server.mjs` |

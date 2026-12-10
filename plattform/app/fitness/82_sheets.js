@@ -362,7 +362,7 @@
     function pickExercise(onPick){
       let q = "";
       const list = ()=>{
-        const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+        const words = searchNorm(q).split(/\s+/).filter(Boolean);
         const res = EXERCISES.filter((e)=> !words.length || words.every((w)=> exSearchText(e).indexOf(w) >= 0));
         return res.length ? res.map((e)=> '<button type="button" class="fx-pick" data-a="pick" data-id="' + e.id + '"><span class="fx-ex-thumb">' + FIG.thumb(e) + "</span><span><b>" + esc(e.name) + "</b><em>" + esc(TYPES[e.type] + " · " + LEVELS[e.level]) + "</em></span></button>").join("") : '<div class="fx-empty">Nichts gefunden.</div>';
       };

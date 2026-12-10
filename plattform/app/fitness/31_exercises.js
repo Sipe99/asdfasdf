@@ -498,6 +498,26 @@
       if(d.mode === "hold") return d.sets + " × " + d.hold + " s halten" + side;
       return fmtSecShort(d.sec) + side;
     }
+    // Weitere gebräuchliche Namen für die Suche (z. B. findet „Brücke“ das Beckenheben)
+    const EX_SYN = {
+      "glute-bridge": "Brücke Gesäßbrücke Schulterbrücke Po heben", "single-leg-bridge": "Brücke einbeinig Gesäßbrücke", "hip-thrust-bench": "Brücke Bank Gesäß",
+      "bird-dog": "Vierfüßlerstand Arm Bein diagonal", "dead-bug": "toter Käfer", "plank": "Brett Planke Stütz", "plank-knee": "Brett Planke Stütz",
+      "side-plank": "seitlicher Unterarmstütz Side Plank", "side-plank-knee": "Seitplanke seitlicher Unterarmstütz", "squat": "Squat Hocke",
+      "split-squat": "Lunge Ausfallschritt", "wall-sit": "Wandsitz Stuhl an der Wand", "wall-pushup": "Liegestütze Push-up", "knee-pushup": "Liegestütze Push-up",
+      "calf-raise": "Zehenstand Calf Raise", "child-pose": "Kindeshaltung Päckchen", "down-dog": "Hund Downward Dog", "savasana": "Totenstellung Entspannung",
+      "belly-breathing": "Atmung Bauchatmung Zwerchfell Atemübung", "hip-flexor-stretch": "Psoas Hüftbeuger", "hamstring-stretch-supine": "Oberschenkelrückseite Ischiocrurale",
+      "quad-stretch": "Quadrizeps", "figure-four": "Piriformis Gesäßdehnung", "thread-needle": "Thread the Needle Drehung", "doorway-stretch": "Brust dehnen Tür",
+      "chin-tuck": "Doppelkinn Nacken", "curl-up": "Crunch Sit-up Bauch", "bracing": "Bauch anspannen", "warrior-1": "Virabhadrasana", "warrior-2": "Virabhadrasana",
+      "tree": "Gleichgewicht Balance", "mountain-breath": "Tadasana Berg", "cat-cow": "Pferderücken", "seated-cat-cow": "Katzenbuckel Pferderücken Stuhl",
+      "ragdoll": "Vorbeuge hängen", "march": "auf der Stelle gehen Aufwärmen", "leg-swings": "Beinschwingen", "knee-hug-single": "Päckchen Knie umarmen", "knee-hug-double": "Päckchen Knie umarmen"
+    };
+    // Suche ohne Rücksicht auf Groß-/Kleinschreibung und Umlaute: „Brücke“, „brucke“ und „bruecke“ finden dasselbe
+    function searchNorm(s){
+      return String(s || "").toLowerCase().replace(/ß/g, "ss").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/([aou])e/g, "$1");
+    }
+    const SEARCH_TEXT = {};
     function exSearchText(e){
-      return [e.name, e.desc, (e.muscles || []).join(" "), (e.areas || []).map((a)=> AREAS[a]).join(" "), TYPES[e.type], (e.mt || []).map((m)=> MUSCLES[m]).join(" ")].join(" ").toLowerCase();
+      if(SEARCH_TEXT[e.id] == null) SEARCH_TEXT[e.id] = searchNorm([e.name, e.desc, (e.muscles || []).join(" "), (e.areas || []).map((a)=> AREAS[a]).join(" "), TYPES[e.type],
+        (e.mt || []).map((m)=> MUSCLES[m]).join(" "), EX_SYN[e.id] || ""].join(" "));
+      return SEARCH_TEXT[e.id];
     }
