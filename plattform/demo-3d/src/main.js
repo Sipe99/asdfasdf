@@ -1,0 +1,526 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   3D-Übungsdemo · main.js – Steuerung
+   Lädt die Figur, verbindet Bühne, Kamera, Übungsbibliothek, Zeitsteuerung,
+   Muskel-Einfärbung, Vergleich richtig/falsch und Oberfläche. Gezeichnet wird
+   nur, wenn sich etwas bewegt (schont Akku). URL-Parameter für Tests:
+   ?ex=deadlift&fault=round&q=hoch&fig=athlete-bare&view=seite&t=2.2&muskeln=1
+   ───────────────────────────────────────────────────────────────────────────── */
+import { Box3, Vector3, Quaternion } from "three";
+import { Stage, TIERS, TIER_ORDER, detectTier } from "./stage.js";
+import { AVATARS, figureFiles, buildFigure } from "./figure.js";
+import { fetchAll, fmtBytes } from "./loader.js";
+import { Poser, clamp } from "./pose.js";
+import { EXERCISES, byId } from "./exercises/index.js";
+import { computeRegions, patchFigure } from "./muscles.js";
+import { makeBarbell, makeDumbbell, placeAlong, fadeSide } from "./equipment.js";
+import { Animator } from "./animator.js";
+import { CameraRig, VIEWS } from "./camera.js";
+import { Markers } from "./markers.js";
+import { UI } from "./ui.js";
+
+const Q = new URLSearchParams(location.search);
+const coarse = matchMedia("(pointer: coarse)").matches;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+/* ── Darsteller: Figur + Poser + Muskel-Einfärbung + Geräte ── */
+class Actor {
+  constructor(scene) { this.scene = scene; this.eq = {}; this.need = []; this.res = null; this.contacts = []; }
+  setFigure(fig) {
+    if (this.fig) this.scene.remove(this.fig.root);
+    this.fig = fig;
+    this.P = new Poser(fig);
+    this.mus = patchFigure(fig);
+    this.scene.add(fig.root);
+  }
+  prepare(ex) {
+    this.need = ex.info.equipment || [];
+    if (this.need.includes("barbell") && !this.eq.barbell) this.scene.add((this.eq.barbell = makeBarbell()));
+    if (this.need.includes("dumbbells") && !this.eq.dumbbells) {
+      this.eq.dumbbells = [makeDumbbell(), makeDumbbell()];
+      for (const d of this.eq.dumbbells) this.scene.add(d);
+    }
+  }
+  pose(ex, t, T, fault) {
+    const r = (this.res = ex.pose(this.P, t, T, fault));
+    const e = r.equip || {};
+    if (e.barbell && this.eq.barbell) placeAlong(this.eq.barbell, e.barbell.pos, e.barbell.axis);
+    if (e.dumbbells && this.eq.dumbbells) e.dumbbells.forEach((d, i) => placeAlong(this.eq.dumbbells[i], d.pos, d.axis, d.up));
+    this.contacts = r.contacts || [];
+    return r;
+  }
+  show(on) {
+    this.fig.root.visible = on;
+    if (this.eq.barbell) this.eq.barbell.visible = on && this.need.includes("barbell");
+    if (this.eq.dumbbells) for (const d of this.eq.dumbbells) d.visible = on && this.need.includes("dumbbells");
+  }
+}
+
+function disposeFigure(fig, shared) {
+  for (const m of Object.values(fig.mats)) {
+    if (shared) for (const k of ["map", "normalMap", "roughnessMap"]) if (m[k]) m[k].dispose();
+    m.dispose();
+  }
+  for (const mesh of fig.meshes) {
+    if (shared) mesh.geometry.dispose();                 // Netz teilen sich Original und Vergleichsfigur
+    if (mesh.skeleton && mesh.skeleton.dispose) mesh.skeleton.dispose();
+  }
+}
+
+/* ── Zustand ── */
+const qParam = TIERS[Q.get("q")] ? Q.get("q") : null;
+const S = {
+  ex: byId(Q.get("ex")),
+  compare: false,
+  fault: null,
+  muscles: Q.get("muskeln") === "1",
+  musK: Q.get("muskeln") === "1" ? 1 : 0,                // eingeblendeter Anteil der Muskelfarbe
+  view: VIEWS[Q.get("view")] ? Q.get("view") : "schraeg",
+  figName: AVATARS[Q.get("fig")] ? Q.get("fig") : "athlete",
+  qChoice: qParam || "auto",
+  tier: qParam || detectTier(false),
+  loop: null,
+  fps: 0,
+  busy: true,
+  camMoved: false,
+  retry: null,
+};
+
+const ui = new UI({
+  onExercise: (id) => setExercise(id),
+  onPlay: () => togglePlay(),
+  onRestart: () => restart(),
+  onSpeed: (v) => { anim.setSpeed(v); ui.setSpeed(v); },
+  onScrubStart: () => { S.wasPlaying = anim.playing || !!anim.loop; stopLoop(); },
+  onScrub: (f) => { anim.scrubTo(f * S.ex.info.duration); },
+  onScrubEnd: () => {
+    const target = anim.scrub;
+    anim.endScrub();
+    if (target != null && Math.abs(target - anim.t) > 0.005) anim.seekTo(target, { direct: true, dur: 0.25 });
+    if (S.wasPlaying) anim.play(); else anim.pause();
+    ui.setPlaying(anim.playing);
+  },
+  onStep: (d) => step(d),
+  onPhase: (i) => loopPhase(i),
+  onStopLoop: () => stopLoop(),
+  onView: (v) => setView(v),
+  onCamReset: () => setView(S.view),
+  onMuscles: (on) => { S.muscles = on; },
+  onCompare: (on) => setCompare(on),
+  onFault: (id) => setCompare(true, id),
+  onFigure: (name) => setFigure(name),
+  onQuality: (v) => setQuality(v),
+  onRetry: () => { if (S.retry) S.retry(); },
+});
+
+const anim = new Animator();
+const markers = new Markers(document.getElementById("markers"));
+const canvas = document.getElementById("c");
+let stage = null, camRig = null, A = null, B = null;
+let views = [], dirty = true, poseDirty = true, needLayout = true, switchTok = 0;
+
+/* ── Laden ── */
+async function loadFigure(name, tier) {
+  const T = TIERS[tier];
+  const title = "Figur wird geladen …";
+  ui.loading(title, 0, 0, fmtBytes);
+  const bufs = await fetchAll(figureFiles(name, T.tex), (l, t) => ui.loading(title, l, t, fmtBytes));
+  ui.loading("Figur wird aufbereitet …");
+  await nextFrame();
+  const fig = await buildFigure(name, bufs, { subdiv: T.subdiv, aniso: stage.maxAniso });
+  computeRegions(fig);                                   // Muskelregionen (für Original und Klone)
+  fig.built = { tex: T.tex, subdiv: T.subdiv };
+  return fig;
+}
+
+async function precompile() {
+  try { await stage.renderer.compileAsync(stage.scene, camRig.cam); } catch { /* ältere Browser: beim ersten Bild */ }
+}
+
+/* ── Bewegungsraum der Übung (für Kamera und Schatten) ── */
+const boundsCache = new Map();
+const _v = new Vector3(), _q = new Quaternion(), _qi = new Quaternion(), _up = new Vector3(), _e = new Vector3();
+function boundsFor(ex, fault) {
+  const key = ex.info.id + "|" + (fault ? fault.id : "") + "|" + A.fig.name;
+  if (boundsCache.has(key)) return boundsCache.get(key);
+  const box = new Box3(), rig = A.fig.rig, bones = Object.values(rig.b).filter(Boolean);
+  const n = 36, D = ex.info.duration;
+  for (let i = 0; i < n; i++) {
+    const r = A.pose(ex, (i / n) * D, 0, fault);
+    for (const b of bones) box.expandByPoint(_v.setFromMatrixPosition(b.matrixWorld));
+    // Scheitel und Gesicht liegen vor bzw. über dem Kopfknochen
+    rig.b.head.getWorldQuaternion(_q).multiply(_qi.copy(rig.rest.head.q).invert());
+    box.expandByPoint(rig.pos("head", _v).add(_up.set(0, 0.22, 0.05).applyQuaternion(_q)));
+    const e = r.equip || {};
+    if (e.barbell) for (const sx of [-0.9, 0.9]) for (const sy of [-0.226, 0.226]) for (const sz of [-0.226, 0.226]) box.expandByPoint(_v.copy(e.barbell.pos).add(_e.set(sx, sy, sz)));
+    if (e.dumbbells) for (const d of e.dumbbells) { box.expandByPoint(_v.copy(d.pos).addScalar(0.15)); box.expandByPoint(_v.copy(d.pos).addScalar(-0.15)); }
+  }
+  box.expandByScalar(0.1);
+  box.min.y = 0;
+  boundsCache.set(key, box);
+  poseDirty = true;
+  return box;
+}
+
+function applyBounds() {
+  const box = boundsFor(S.ex, null).clone();
+  if (S.compare && S.fault) box.union(boundsFor(S.ex, S.fault));
+  camRig.box.copy(box);
+  stage.frame(box);
+}
+
+/* ── Ansichten und Aufteilung ── */
+function viewAngles(v) {
+  const c = S.ex.info.camera;
+  if (v === "schraeg") return [c.az, c.el];
+  if (v === "seite") return [c.az >= 0 ? 90 : -90, VIEWS.seite.el];
+  return [VIEWS[v].az, VIEWS[v].el];
+}
+
+function setView(v, instant = false) {
+  S.view = v;
+  ui.setView(v);
+  const [az, el] = viewAngles(v);
+  camRig.goTo(az, el, instant);
+  dirty = true;
+}
+
+function layout() {
+  stage.resize();
+  const W = stage.width, H = stage.height;
+  if (!S.compare || !B) {
+    views = [{ actor: A, rect: [0, 0, W, H] }];
+    camRig.setAspect(W / H);
+    ui.setSplit("");
+  } else {
+    // nebeneinander oder übereinander – je nachdem, wo die Figuren größer erscheinen
+    const { az, el } = camRig.view, tgt = camRig.target();
+    camRig.setAspect(W / 2 / H);
+    const sx = H / camRig.fitDistance(az, el, tgt);
+    camRig.setAspect((2 * W) / H);
+    const sy = H / 2 / camRig.fitDistance(az, el, tgt);
+    if (sx >= sy) {
+      const w = Math.floor(W / 2);
+      views = [{ actor: A, rect: [0, 0, w, H] }, { actor: B, rect: [W - w, 0, w, H] }];
+      camRig.setAspect(w / H);
+      ui.setSplit("x");
+    } else {
+      const h = Math.floor(H / 2);
+      views = [{ actor: A, rect: [0, 0, W, h] }, { actor: B, rect: [0, H - h, W, h] }];
+      camRig.setAspect(W / h);
+      ui.setSplit("y");
+    }
+  }
+  camRig.refit(true);
+  needLayout = false;
+  dirty = true;
+}
+
+/* ── Übung, Vergleich, Figur, Qualität ── */
+async function setExercise(id, first = false) {
+  const ex = byId(id);
+  if (!first && (ex === S.ex || S.busy)) return;
+  const tok = ++switchTok;
+  if (!first) {
+    ui.fade(true);
+    await wait(170);
+    if (tok !== switchTok) return;
+  }
+  S.ex = ex;
+  S.loop = null;
+  anim.setDuration(ex.info.duration);
+  if (S.compare) S.fault = ex.faults[0];
+  for (const a of [A, B]) if (a) a.prepare(ex);
+  ui.setExercise(ex);
+  ui.setCompare(S.compare, S.fault);
+  markers.set(S.compare && S.fault ? S.fault.marks : []);
+  applyBounds();
+  layout();
+  setView(S.view, true);
+  poseDirty = true;
+  if (!first) {
+    await nextFrame();
+    await nextFrame();
+    if (tok === switchTok) ui.fade(false);
+  }
+}
+
+function setCompare(on, faultId) {
+  if (S.busy) { ui.setCompare(S.compare, S.fault); return; }
+  if (on && !B) {
+    B = new Actor(stage.scene);
+    B.setFigure(A.fig.clone());
+  }
+  if (B) B.prepare(S.ex);
+  S.compare = on;
+  S.fault = on ? S.ex.faults.find((f) => f.id === faultId) || S.fault || S.ex.faults[0] : null;
+  ui.setCompare(on, S.fault);
+  markers.set(on ? S.fault.marks : []);
+  applyBounds();
+  layout();
+  poseDirty = true;
+}
+
+async function setFigure(name, force = false) {
+  if (S.busy || (!force && name === S.figName)) return;
+  S.busy = true;
+  ui.setFigure(name);
+  try {
+    const fig = await loadFigure(name, S.tier);
+    const oldA = A.fig, oldB = B && B.fig;
+    A.setFigure(fig);
+    if (B) B.setFigure(fig.clone());
+    disposeFigure(oldA, true);
+    if (oldB) disposeFigure(oldB, false);
+    S.figName = name;
+    boundsCache.clear();
+    applyBounds();
+    layout();
+    await precompile();
+    ui.loaded();
+  } catch (err) {
+    console.error(err);
+    S.retry = () => { ui.loaded(); S.busy = false; setFigure(name, true); };
+    ui.fail("Figur konnte nicht geladen werden", "Grund: " + (err && err.message ? err.message : err));
+  }
+  ui.setFigure(S.figName);
+  S.busy = false;
+  poseDirty = true;
+}
+
+function setQuality(choice) {
+  S.qChoice = choice;
+  S.tier = choice === "auto" ? detectTier(false) : choice;
+  stage.applyTier(S.tier);
+  perf.warm = 3; perf.t = 0; perf.n = 0;
+  needLayout = true;
+  ui.setQuality(choice, S.tier, S.fps);
+  const T = TIERS[S.tier], b = A && A.fig.built;
+  if (b && (b.tex !== T.tex || b.subdiv !== T.subdiv)) setFigure(S.figName, true);
+}
+
+/* ── Wiedergabe ── */
+function togglePlay() {
+  if (anim.scrub != null) anim.endScrub();
+  anim.toggle();
+  ui.setPlaying(anim.playing);
+}
+function restart() {
+  stopLoop();
+  anim.seekTo(0);
+}
+function step(d) {
+  stopLoop();
+  anim.pause();
+  ui.setPlaying(false);
+  const D = S.ex.info.duration;
+  anim.seekTo(clamp((anim.tween ? anim.tween.from + anim.tween.delta : anim.t) + d, 0, D - 1e-3), { direct: true, dur: 0.22 });
+}
+function loopPhase(i) {
+  if (S.loop === i) { stopLoop(); return; }
+  const ex = S.ex, p = ex.phases[i], half = ex.info.half || 0;
+  const off = half ? Math.min(Math.floor(anim.t / half), Math.round(ex.info.duration / half) - 1) * half : 0;
+  anim.loopPhase(off + p.t0, off + p.t1);
+  S.loop = i;
+  ui.setLoop(i);
+  ui.setPlaying(true);
+}
+function stopLoop() {
+  anim.stopLoop();
+  S.loop = null;
+  ui.setLoop(null);
+}
+
+/* ── Pose, Muskeln, Anzeige ── */
+function poseAll() {
+  const ex = S.ex, D = ex.info.duration, t = Math.min(anim.t, D - 1e-4), T = anim.T;
+  A.pose(ex, t, T, null);
+  if (S.compare && B) B.pose(ex, t, T, S.fault);
+  muscles();
+  ui.setMuscleLevels(ex.muscles(t, null));
+  // Phase und Fortschritt
+  const half = ex.info.half || 0;
+  const hi = half ? Math.min(Math.floor(t / half), Math.round(D / half) - 1) : 0;
+  const u = t - hi * half;
+  let pi = ex.phases.findIndex((p) => u >= p.t0 && u < p.t1);
+  if (pi < 0) pi = ex.phases.length - 1;
+  const p = ex.phases[pi];
+  ui.setTime(anim.t, D, pi, hi, (u - p.t0) / (p.t1 - p.t0));
+}
+function muscles() {
+  const ex = S.ex, t = Math.min(anim.t, ex.info.duration - 1e-4);
+  A.mus.set(ex.muscles(t, null), S.musK);
+  if (B) B.mus.set(ex.muscles(t, S.fault), S.musK);
+}
+
+/** Hantelscheiben auf der Kameraseite durchsichtig, wenn man längs der Stange blickt */
+function updatePlates() {
+  let changed = false;
+  for (const a of [A, B]) {
+    const bar = a && a.eq.barbell;
+    if (!bar) continue;
+    bar.worldToLocal(_v.copy(camRig.cam.position));
+    const k = smooth(0.9, 0.975, Math.abs(_v.x) / _v.length());
+    const near = _v.x >= 0 ? 1 : -1;
+    changed = fadeSide(bar, near, 1 - 0.78 * k) || changed;
+    changed = fadeSide(bar, -near, 1) || changed;
+  }
+  return changed;
+}
+
+function render() {
+  const cam = camRig.cam;
+  stage.render(views.map((v) => ({
+    camera: cam, rect: v.rect,
+    before: () => { for (const a of [A, B]) if (a) a.show(a === v.actor); stage.setBlobs(v.actor.contacts); },
+  })));
+  if (S.compare && B && B.res && views[1]) markers.update(B.res.marks, cam, views[1].rect);
+}
+
+/* ── Bildrate messen, Qualität bei Bedarf senken ── */
+const perf = { warm: 3, t: 0, n: 0 };
+function measure(dt, raw) {
+  if (raw > 0.25 || !(anim.playing || anim.tween)) { perf.t = 0; perf.n = 0; return; }
+  if (perf.warm > 0) { perf.warm -= dt; return; }
+  perf.t += raw;
+  perf.n++;
+  if (perf.t < 3) return;
+  S.fps = perf.n / perf.t;
+  perf.t = 0; perf.n = 0;
+  if (S.qChoice === "auto" && S.fps < 40) {
+    const i = TIER_ORDER.indexOf(S.tier);
+    if (i < TIER_ORDER.length - 1) {
+      S.tier = TIER_ORDER[i + 1];
+      stage.applyTier(S.tier);
+      needLayout = true;
+      perf.warm = 3;
+    }
+  }
+  ui.setQuality(S.qChoice, S.tier, S.fps);
+}
+
+/* ── Bildschleife ── */
+let last = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const raw = last ? (now - last) / 1000 : 1 / 60;
+  const dt = Math.min(0.1, raw);
+  last = now;
+  if (S.busy || !A) return;
+  if (needLayout) layout();
+  const moved = anim.update(dt);
+  if (anim.loop == null && S.loop != null) { S.loop = null; ui.setLoop(null); }
+  const tgt = S.muscles ? 1 : 0;
+  let musChanged = false;
+  if (S.musK !== tgt) {
+    S.musK += (tgt - S.musK) * (1 - Math.exp(-dt * 9));
+    if (Math.abs(S.musK - tgt) < 0.004) S.musK = tgt;
+    musChanged = true;
+  }
+  if (moved || poseDirty) { poseAll(); poseDirty = false; dirty = true; }
+  else if (musChanged) { muscles(); dirty = true; }
+  if (camRig.update(dt)) dirty = true;
+  if (camRig.userMoved !== S.camMoved) { S.camMoved = camRig.userMoved; ui.setCamMoved(S.camMoved); }
+  if (updatePlates()) dirty = true;
+  if (dirty) {
+    render();
+    dirty = false;
+    measure(dt, raw);
+  }
+}
+
+/* ── Farbschema (Hell/Dunkel folgt dem System bzw. der Umgebung) ── */
+function themeNow() {
+  const t = document.documentElement.getAttribute("data-theme");
+  if (t === "dark" || t === "light") return t;
+  return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+function applyTheme() { if (stage) { stage.setTheme(themeNow()); dirty = true; } }
+
+/* ── Start ── */
+async function start() {
+  S.busy = true;
+  try {
+    if (!stage) stage = new Stage(canvas, S.tier);
+  } catch (err) {
+    console.error(err);
+    ui.fail("3D-Darstellung nicht möglich", "Dieser Browser oder dieses Gerät unterstützt kein WebGL 2. Bitte einen aktuellen Browser verwenden (Safari, Chrome, Edge oder Firefox).", false);
+    return;
+  }
+  if (!camRig) {
+    camRig = new CameraRig(canvas);
+    camRig.ctl.addEventListener("start", () => ui.setHint(""));
+    new ResizeObserver(() => { needLayout = true; }).observe(canvas);
+    new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
+    canvas.addEventListener("webglcontextlost", (e) => {
+      e.preventDefault();
+      ui.fail("Die Grafik wurde vom System zurückgesetzt", "Bitte die Seite neu laden.", false);
+    });
+  }
+  applyTheme();
+  ui.setExercises(EXERCISES, S.ex.info.id);
+  ui.setFigures(Object.keys(AVATARS).map((k) => [k, k === "athlete" ? "Sportkleidung" : "Barfuß"]), S.figName);
+  ui.setQuality(S.qChoice, S.tier, 0);
+  const sp = [0.25, 0.5, 0.75, 1].includes(+Q.get("speed")) ? +Q.get("speed") : 1;
+  anim.setSpeed(sp);
+  anim.speed = sp;
+  ui.setSpeed(sp);
+  ui.setMuscles(S.muscles);
+  try {
+    const fig = await loadFigure(S.figName, S.tier);
+    A = new Actor(stage.scene);
+    A.setFigure(fig);
+    await setExercise(S.ex.info.id, true);
+    S.busy = false;
+    if (Q.has("fault") || Q.get("vergleich") === "1") setCompare(true, Q.get("fault"));
+    if (Q.has("t")) { anim.t = clamp(+Q.get("t") || 0, 0, S.ex.info.duration - 1e-3); anim.pause(); }
+    if (Q.get("play") === "0") anim.pause();
+    ui.setPlaying(anim.playing);
+    await precompile();
+    ui.loaded();
+    ui.setHint(coarse ? "Wischen dreht · zwei Finger zoomen" : "Ziehen dreht · Mausrad zoomt · rechte Maustaste verschiebt");
+    setTimeout(() => ui.setHint(""), 9000);
+    poseDirty = true;
+    window.__demo3d.ready = true;
+  } catch (err) {
+    console.error(err);
+    S.retry = () => { S.retry = null; start(); };
+    ui.fail("Laden fehlgeschlagen", "Grund: " + (err && err.message ? err.message : err) + ". Bitte Verbindung prüfen.");
+  }
+}
+
+// Tastatur: Leertaste = Start/Pause, Pfeile = kleine Schritte (nicht in Eingabefeldern und Knöpfen)
+addEventListener("keydown", (ev) => {
+  if (ev.altKey || ev.ctrlKey || ev.metaKey || !A) return;
+  const t = ev.target;
+  if (t && (/^(INPUT|BUTTON|SUMMARY|SELECT|TEXTAREA)$/.test(t.tagName) || (t.getAttribute && t.getAttribute("role") === "slider"))) return;
+  if (ev.key === " ") { ev.preventDefault(); togglePlay(); }
+  else if (ev.key === "ArrowRight") { ev.preventDefault(); step(0.1); }
+  else if (ev.key === "ArrowLeft") { ev.preventDefault(); step(-0.1); }
+});
+document.addEventListener("visibilitychange", () => { perf.warm = 2; last = 0; });
+
+// Prüfschnittstelle für automatische Tests (ändert nichts am Verhalten)
+window.__demo3d = {
+  ready: false,
+  errors: [],
+  get S() { return S; },
+  get A() { return A; },
+  get B() { return B; },
+  get stage() { return stage; },
+  get cam() { return camRig; },
+  get views() { return views; },
+  anim, ui,
+  setExercise: (id) => setExercise(id),
+  setCompare, setView, setFigure, setQuality,
+  setMuscles(on) { S.muscles = on; S.musK = on ? 1 : 0; ui.setMuscles(on); poseDirty = true; },
+  seek(t) { anim.pause(); anim.tween = null; anim.loop = null; anim.scrub = null; anim.t = t; S.loop = null; ui.setLoop(null); ui.setPlaying(false); poseDirty = true; },
+  async frames(n = 3) { for (let i = 0; i < n; i++) await nextFrame(); },
+};
+addEventListener("error", (e) => window.__demo3d.errors.push(String(e.message || e)));
+addEventListener("unhandledrejection", (e) => window.__demo3d.errors.push(String(e.reason && e.reason.message ? e.reason.message : e.reason)));
+
+requestAnimationFrame(frame);
+start();

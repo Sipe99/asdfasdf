@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><base href="../">
+<title>Prüfansicht Figur</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>html,body{margin:0;height:100%;background:#15181d}canvas{width:100%;height:100%;display:block}</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.bundle.min.js"}}</script>
+</head><body><canvas id="c"></canvas>
+<script type="module">
+import { PerspectiveCamera, Box3, Vector3 } from "three";
+import { Stage } from "./src/stage.js";
+import { buildFigure, figureFiles } from "./src/figure.js";
+import { fetchAll } from "./src/loader.js";
+const q = new URLSearchParams(location.search);
+const name = q.get("fig") || "athlete", tier = q.get("q") || "hoch";
+const stage = new Stage(document.getElementById("c"), tier);
+stage.setTheme(q.get("theme") || "dark");
+const T = { hoch: 2, mittel: 1, niedrig: 1 }[tier];
+const bufs = await fetchAll(figureFiles(name, T));
+const fig = await buildFigure(name, bufs, { subdiv: tier === "niedrig" ? 0 : 1, aniso: stage.maxAniso });
+stage.scene.add(fig.root);
+const cam = new PerspectiveCamera(30, 1, 0.05, 50);
+const box = new Box3(new Vector3(-0.7, 0, -0.3), new Vector3(0.7, 1.8, 0.3));
+stage.frame(box);
+window.__look = {
+  fig, stage, cam,
+  view(az, el, dist, ty = 0.9, tx = 0, tz = 0, fov = 30) {
+    stage.resize(); cam.fov = fov; cam.aspect = stage.width / stage.height; cam.updateProjectionMatrix();
+    const a = az * Math.PI / 180, e = el * Math.PI / 180;
+    cam.position.set(tx + Math.sin(a) * Math.cos(e) * dist, ty + Math.sin(e) * dist, tz + Math.cos(a) * Math.cos(e) * dist);
+    cam.lookAt(tx, ty, tz);
+    stage.render([{ camera: cam, rect: [0, 0, stage.width, stage.height] }]);
+  },
+  normal(y) { fig.mats.body.normalScale.y = y; fig.mats.head.normalScale.y = y; },
+  ready: false,
+};
+await import("./test/look2.js");
+window.__look.ready = true;
+</script></body></html>

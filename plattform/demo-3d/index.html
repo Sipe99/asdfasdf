@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>3D-Übungsdemo</title>
+<meta name="claude:search" content="Interaktive 3D-Demo, in der eine realistische Figur fünf Kraftübungen vorführt: Kniebeuge, Kreuzheben, Liegestütz, Bizepscurl und Ausfallschritt. Man kann die Kamera frei drehen und zoomen, das Tempo ändern, einzelne Bewegungsphasen wiederholen, beanspruchte Muskeln einfärben und die richtige Technik neben typischen Fehlern vergleichen. Schlichte Studio-Optik in Hell und Dunkel, ähnlich einer Bewegungsanalyse-Software für Trainer.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="styles.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.bundle.min.js"}}</script>
+<link rel="modulepreload" href="vendor/three/three.bundle.min.js">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="6.5" r="3.2"/><path d="M9 12.5h14l-3.5 1.6-1 7.4 3.4 8h-3l-2.9-6.6-2.9 6.6h-3l3.4-8-1-7.4z"/></svg>
+      <div>
+        <p class="app-name">3D-Übungsdemo</p>
+        <p class="app-sub">Prototyp · noch nicht in der App</p>
+      </div>
+    </div>
+    <nav class="tabs" id="exTabs" aria-label="Übung wählen"></nav>
+  </header>
+
+  <main class="main">
+    <section class="viewer" aria-label="3D-Ansicht">
+      <div class="stage" id="stage" data-split="">
+        <canvas id="c" role="img" aria-label="3D-Figur führt die gewählte Übung vor"></canvas>
+        <div class="split-line" aria-hidden="true"></div>
+        <div class="vlabel vlabel-a" id="labA"><i class="dot ok"></i><span>Richtig</span></div>
+        <div class="vlabel vlabel-b" id="labB"><i class="dot bad"></i><span id="labBText">Fehler</span></div>
+        <div class="markers" id="markers" aria-hidden="true"></div>
+        <div class="ov ov-tl"><p class="now" id="phaseNow" aria-live="polite"></p></div>
+        <div class="ov ov-tr seg seg-glass" id="views" role="group" aria-label="Kameraansicht"></div>
+        <button type="button" class="ov ov-bl chip-btn" id="camReset" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a7 7 0 1 1-6.6 4.7l1.9.7A5 5 0 1 0 12 7v3L7.5 6 12 2z"/></svg>Ansicht zurücksetzen
+        </button>
+        <p class="ov ov-bc hint" id="hint"></p>
+        <div class="loader" id="loader" role="status">
+          <div class="ld-box">
+            <p class="ld-title" id="ldTitle">3D-Programm wird geladen …</p>
+            <div class="ld-bar"><i id="ldBar"></i></div>
+            <p class="ld-sub" id="ldSub">Bitte einen Moment Geduld.</p>
+            <button type="button" class="btn" id="ldRetry" hidden>Erneut versuchen</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="transport">
+        <button type="button" class="ic-btn ic-main" id="btnPlay" aria-label="Pausieren">
+          <svg viewBox="0 0 24 24" aria-hidden="true" class="i-pause"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true" class="i-play"><path d="M8 5.2v13.6L18.6 12z"/></svg>
+        </button>
+        <button type="button" class="ic-btn" id="btnRestart" aria-label="Zurücksetzen: zur Ausgangsposition">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2.4v14H6zM19 5.6v12.8L9.6 12z"/></svg>
+        </button>
+        <div class="prog" id="prog" role="slider" tabindex="0" aria-label="Position im Bewegungsablauf" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="prog-track"><div class="prog-fill" id="progFill"></div><div class="prog-segs" id="progSegs"></div></div>
+          <div class="prog-thumb" id="progThumb"></div>
+          <div class="prog-halves" id="progHalves"></div>
+        </div>
+        <p class="time" id="time">0,0 s</p>
+        <div class="seg speed" id="speed" role="group" aria-label="Tempo"></div>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="Übung und Einstellungen">
+      <section class="card ex-head">
+        <h1 id="exName">Kniebeuge</h1>
+        <p class="ex-sub" id="exSub"></p>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h2>Ablauf</h2><p class="muted" id="halfLabel"></p></div>
+        <ol class="phases" id="phases"></ol>
+        <div class="loopbar" id="loopBar" hidden>
+          <p><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h9.2l-2-2L15.6 3.6 20 8l-4.4 4.4-1.4-1.4 2-2H7a3 3 0 0 0-3 3v1H2v-1a5 5 0 0 1 5-5zm10 10H7.8l2 2-1.4 1.4L4 16l4.4-4.4 1.4 1.4-2 2H17a3 3 0 0 0 3-3v-1h2v1a5 5 0 0 1-5 5z"/></svg>Phase wird wiederholt</p>
+          <button type="button" class="btn btn-sm" id="loopStop">Ganzen Ablauf zeigen</button>
+        </div>
+        <p class="cue" id="cue"></p>
+      </section>
+
+      <section class="card">
+        <div class="card-h">
+          <h2>Muskeln</h2>
+          <label class="switch"><input type="checkbox" id="musOn" role="switch"><span class="sw" aria-hidden="true"></span><span>Einfärben</span></label>
+        </div>
+        <ul class="mus" id="musList"></ul>
+        <div class="scale" aria-hidden="true"><span>wenig</span><i></i><span>stark</span></div>
+        <p class="note">Farbige Körperregionen, kein anatomisches Muskelmodell. Die Aktivität ist ein vereinfachter Richtwert aus Studien.</p>
+      </section>
+
+      <section class="card">
+        <div class="card-h">
+          <h2>Richtig oder falsch</h2>
+          <label class="switch"><input type="checkbox" id="cmpOn" role="switch"><span class="sw" aria-hidden="true"></span><span>Vergleich</span></label>
+        </div>
+        <div class="chips" id="faults" role="radiogroup" aria-label="Typischer Fehler"></div>
+        <p class="fault-text" id="faultText"></p>
+        <p class="note">Jeder Körper ist anders: Beweglichkeit, Körperbau, Verletzungen und Ziel verändern die passende Ausführung. Die Figur zeigt eine typische Technik, keine medizinische Empfehlung.</p>
+      </section>
+
+      <section class="card">
+        <h2>Darstellung</h2>
+        <div class="row"><p class="lbl">Figur</p><div class="seg" id="figSeg" role="group" aria-label="Figur"></div></div>
+        <div class="row"><p class="lbl">Qualität</p><div class="seg" id="qSeg" role="group" aria-label="Qualität"></div></div>
+        <p class="note" id="qInfo"></p>
+      </section>
+
+      <section class="card about">
+        <h2>Über diese Demo</h2>
+        <p>Eigenständiger Prototyp, getrennt von der Stunden-App. Die Bewegungen werden in Echtzeit berechnet (inverse Kinematik und Gleichgewicht), nicht per Motion-Capture aufgenommen.</p>
+        <details>
+          <summary>Technik, Quellen und Lizenzen</summary>
+          <ul class="src">
+            <li><b>3D-Darstellung:</b> three.js r187, MIT-Lizenz, Copyright © 2010–2026 three.js authors.</li>
+            <li><b>Figuren:</b> Microsoft Rocketbox Avatar Library („Sports_Male_04“, „Sports_Male_01“), MIT-Lizenz, Copyright © 2020 Microsoft. Für die Demo nach glTF umgewandelt, Texturen verkleinert.</li>
+            <li><b>Animation, Kamera, Muskel-Einfärbung, Hanteln:</b> eigener Code dieser Demo.</li>
+          </ul>
+          <p class="lic">Beide Bibliotheken stehen unter der MIT-Lizenz: Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p>
+        </details>
+        <p class="note">Tastatur: Leertaste startet oder pausiert, Pfeiltasten gehen in kleinen Schritten vor und zurück.</p>
+      </section>
+    </aside>
+  </main>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
