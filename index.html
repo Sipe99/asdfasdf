@@ -908,7 +908,7 @@
   .cat-chip .dot{ width:9px; height:9px; border-radius:50%; flex-shrink:0; }
   .cat-chip.selected{ border-color:var(--baustellenorange); background: color-mix(in srgb, var(--baustellenorange) 20%, var(--glass-bg)); box-shadow:0 2px 10px color-mix(in srgb, var(--baustellenorange) 25%, transparent); }
   .day-chip{ flex-direction:column; justify-content:center; gap:3px; padding:8px 2px; }
-  /* Urlaub (blau) und Krankenstand (rot) im Eintragsfenster: gleiche Farben wie im Kalender (.vacation-veil / .sick-veil) */
+  /* Urlaub (blau), Krankenstand (rot) und Feiertag (gelb): überall dieselben Farben (Eintragsfenster, Kalender, Monat, Woche, Start) */
   .cat-chip.abs-vac{ border-color:rgba(94,150,214,.65); background:linear-gradient(135deg, rgba(94,150,214,.28), rgba(62,124,191,.10)); }
   .cat-chip.abs-sick{ border-color:rgba(184,74,62,.65); background:linear-gradient(135deg, rgba(184,74,62,.26), rgba(184,74,62,.09)); }
   .cat-chip.abs-vac, .cat-chip.abs-sick{ min-width:max-content; }   /* Spalte wächst mit („Krankenstand“ stößt sonst am Rand an) */
@@ -917,15 +917,60 @@
   .cat-chip.abs-vac.selected{ border-color:#2F6BAE; background:linear-gradient(135deg, #4F8FD0, #2F6BAE); color:#fff; box-shadow:0 3px 12px rgba(62,124,191,.5); }
   .cat-chip.abs-sick.selected{ border-color:#9E3A30; background:linear-gradient(135deg, #C4574A, #A63F34); color:#fff; box-shadow:0 3px 12px rgba(184,74,62,.5); }
   .cat-chip.abs-vac.selected .dot, .cat-chip.abs-sick.selected .dot{ background:#fff !important; }
+  .cat-chip.abs-hol{ border-color:rgba(224,169,46,.75); background:linear-gradient(135deg, rgba(240,190,55,.32), rgba(224,169,46,.11)); }
+  .cat-chip.abs-hol .dot{ background:#E0A92E !important; }
+  .cat-chip.abs-hol.selected{ border-color:#C9921A; background:linear-gradient(135deg, #F5C242, #E0A92E); color:#3B2A00; box-shadow:0 3px 12px rgba(224,169,46,.55); }
+  .cat-chip.abs-hol.selected .dot{ background:#3B2A00 !important; }
   .entry-head.abs-vac{ background:linear-gradient(135deg, rgba(94,150,214,.34), rgba(62,124,191,.16)); border-color:rgba(94,150,214,.6); }
   .entry-head.abs-sick{ background:linear-gradient(135deg, rgba(184,74,62,.34), rgba(184,74,62,.14)); border-color:rgba(184,74,62,.6); }
+  .entry-head.abs-hol{ background:linear-gradient(135deg, rgba(240,190,55,.38), rgba(224,169,46,.16)); border-color:rgba(224,169,46,.65); }
   .entry-head.abs-vac .entry-head-hours-num{ color:#2F6BAE; }
   .entry-head.abs-sick .entry-head-hours-num{ color:#B84A3E; }
+  .entry-head.abs-hol .entry-head-hours-num{ color:#7A5200; }
   body.dark .entry-head.abs-vac .entry-head-hours-num{ color:#8DBBEE; }
   body.dark .entry-head.abs-sick .entry-head-hours-num{ color:#EE8B80; }
+  body.dark .entry-head.abs-hol .entry-head-hours-num{ color:#F2C66A; }
   .entry-head-badge{ display:inline-block; margin-bottom:10px; padding:3px 11px; border-radius:999px; font-size:11px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:#fff; }
   .entry-head.abs-vac .entry-head-badge{ background:#2F6BAE; }
   .entry-head.abs-sick .entry-head-badge{ background:#B84A3E; }
+  .entry-head.abs-hol .entry-head-badge{ background:#F2BE3C; color:#3B2A00; }
+  /* Tageslisten (Monat → Tagesübersicht, Woche, Start → Letzte Einträge): Zeile wie ein Tag im Kalender hinterlegt */
+  .dayov-row.abs-vac, .dayov-row.abs-sick, .dayov-row.abs-hol{ margin:3px -6px; padding:11px 8px; }
+  .week-row-wrap.abs-vac, .week-row-wrap.abs-sick, .week-row-wrap.abs-hol{ margin:3px -6px; padding:0 6px; }
+  .dayov-row.abs-vac, .dayov-row.abs-sick, .dayov-row.abs-hol, .week-row-wrap.abs-vac, .week-row-wrap.abs-sick, .week-row-wrap.abs-hol{ border:1px solid transparent; border-radius:16px; }
+  .dayov-row.abs-vac, .week-row-wrap.abs-vac, .card.abs-vac{ background-image:linear-gradient(135deg, rgba(94,150,214,.32), rgba(62,124,191,.13)); border-color:rgba(94,150,214,.5); }
+  .dayov-row.abs-sick, .week-row-wrap.abs-sick, .card.abs-sick{ background-image:linear-gradient(135deg, rgba(184,74,62,.30), rgba(184,74,62,.12)); border-color:rgba(184,74,62,.5); }
+  .dayov-row.abs-hol, .week-row-wrap.abs-hol, .card.abs-hol{ background-image:linear-gradient(135deg, rgba(240,190,55,.36), rgba(224,169,46,.14)); border-color:rgba(224,169,46,.55); }
+  .abs-vac .week-day-badge{ background:rgba(94,150,214,.24); border-color:rgba(94,150,214,.6); }
+  .abs-sick .week-day-badge{ background:rgba(184,74,62,.22); border-color:rgba(184,74,62,.6); }
+  .abs-hol .week-day-badge{ background:rgba(240,190,55,.30); border-color:rgba(224,169,46,.7); }
+  .abs-vac .week-day-badge .dow, .abs-vac .week-day-badge .dom, .abs-vac .dayov-hours, .abs-vac .week-hours{ color:#2F6BAE; }
+  .abs-sick .week-day-badge .dow, .abs-sick .week-day-badge .dom, .abs-sick .dayov-hours, .abs-sick .week-hours{ color:#B84A3E; }
+  .abs-hol .week-day-badge .dow, .abs-hol .week-day-badge .dom, .abs-hol .dayov-hours, .abs-hol .week-hours{ color:#7A5200; }
+  body.dark .abs-vac .week-day-badge .dow, body.dark .abs-vac .week-day-badge .dom, body.dark .abs-vac .dayov-hours, body.dark .abs-vac .week-hours{ color:#8DBBEE; }
+  body.dark .abs-sick .week-day-badge .dow, body.dark .abs-sick .week-day-badge .dom, body.dark .abs-sick .dayov-hours, body.dark .abs-sick .week-hours{ color:#EE8B80; }
+  body.dark .abs-hol .week-day-badge .dow, body.dark .abs-hol .week-day-badge .dom, body.dark .abs-hol .dayov-hours, body.dark .abs-hol .week-hours{ color:#F2C66A; }
+  .abs-vac .week-bar-fill, .abs-vac .dot{ background:#5E96D6 !important; }
+  .abs-sick .week-bar-fill, .abs-sick .dot{ background:#B84A3E !important; }
+  .abs-hol .week-bar-fill, .abs-hol .dot{ background:#E0A92E !important; }
+  .dayov-abs{ display:inline-block; padding:2px 9px; border-radius:999px; font-size:10.5px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:#fff; white-space:nowrap; }
+  .abs-vac .dayov-abs{ background:#2F6BAE; }
+  .abs-sick .dayov-abs{ background:#B84A3E; }
+  .abs-hol .dayov-abs{ background:#F2BE3C; color:#3B2A00; }
+  span.c-vac{ color:#2F6BAE; }
+  body.dark span.c-vac{ color:#8DBBEE; }
+  /* Feiertag im Kalender und im Wochenraster gelb hinterlegt (wie Urlaub blau und Krankenstand rot); Punkte passend gefärbt */
+  .mini-day.holiday-veil, .cal-cell.holiday-veil{ position:relative; overflow:hidden; }
+  .mini-day.holiday-veil::before, .cal-cell.holiday-veil::before{
+    content:''; position:absolute; inset:0; border-radius:inherit;
+    background:linear-gradient(135deg, rgba(240,190,55,.40), rgba(224,169,46,.18));
+    border:1px solid rgba(224,169,46,.55);
+    box-shadow:inset 0 1px 1px rgba(255,255,255,.35);
+    pointer-events:none;
+  }
+  .vacation-veil .dot, .vacation-veil .mdot{ background:#5E96D6 !important; }
+  .sick-veil .dot, .sick-veil .mdot{ background:#B84A3E !important; }
+  .holiday-veil .dot, .holiday-veil .mdot{ background:#E0A92E !important; }
   .day-dot{ width:5px; height:5px; border-radius:50%; background:var(--baustellenorange); }
   .diet-toggle-row{
     display:flex; align-items:center; justify-content:space-between;
@@ -7230,7 +7275,7 @@ ${escapeHtml(txt)}</textarea></div>
             const isToday = dt===todayStr();
             const isVacation = e && isVacationLabel(e.category);
             const isSick = e && isSickLabel(e.category);
-            return `<div class="mini-day ${other?'other-month':''} ${isToday?'today':''} ${isVacation?'vacation-veil':''} ${isSick?'sick-veil':''}" data-open-day="${dt}" title="${dt.split('-').reverse().join('.')}">
+            return `<div class="mini-day ${other?'other-month':''} ${isToday?'today':''} ${isVacation?'vacation-veil':''} ${isSick?'sick-veil':''} ${(e && isHolidayLabel(e.category))?'holiday-veil':''}" data-open-day="${dt}" title="${dt.split('-').reverse().join('.')}">
               ${d.getDate()}
               ${entryHasContent(e)?`<span class="mdot" style="background:${catColor(e.category)}"></span>`:''}
             </div>`;
@@ -7915,10 +7960,12 @@ ${escapeHtml(txt)}</textarea></div>
           const sitesHtml = siteList.length ? siteList.map(siteChipHtml).join(`<span class="dayov-sep" aria-hidden="true">·</span>`) : escapeHtml(siteLabel(""));
           const br = breakText(e);
           const times = blocksText(e);
-          return `<div class="dayov-row" data-open-day="${dt}">
+          const absCls = absRowCls(e);   // Urlaub / Krankenstand / Feiertag: Zeile wie im Kalender hinterlegt, mit Schild statt „Keine Baustelle“
+          const absBadge = absCls ? `<span class="dayov-abs">${escapeHtml(catLabel(e.category))}</span>` : "";
+          return `<div class="dayov-row${absCls}" data-open-day="${dt}">
             <div class="week-day-badge"><div class="dow">${DOW[(d.getDay()+6)%7]}</div><div class="dom">${d.getDate()}</div></div>
             <div class="dayov-main">
-              <div class="dayov-top"><div class="dayov-site">${sitesHtml}</div><div class="dayov-hours">${fmtH(dayHours(e))} Std.</div></div>
+              <div class="dayov-top"><div class="dayov-site">${absBadge}${(absCls && !siteList.length) ? "" : sitesHtml}</div><div class="dayov-hours">${fmtH(dayHours(e))} Std.</div></div>
               <div class="dayov-times">${catDot(e.category)} ${escapeHtml(catLabel(e.category))}${times ? " · " + escapeHtml(times) : ""}${br ? " · Pause " + escapeHtml(br) : ""}</div>
               ${(e.note || "").trim() ? `<div class="dayov-note">${escapeHtml(e.note)}</div>` : ""}
               ${entryColleagues(e).length ? `<div class="dayov-cols">${colleagueTagsHtml(e)}</div>` : ""}
@@ -7956,7 +8003,7 @@ ${escapeHtml(txt)}</textarea></div>
     const h = dayHours(e);
     const d = new Date(dt+"T00:00:00");
     return `
-      <div class="card" style="margin-bottom:8px;" data-open-day="${dt}">
+      <div class="card${absRowCls(e)}" style="margin-bottom:8px;" data-open-day="${dt}">
         <div class="card-body" style="padding:12px 14px; display:flex; align-items:center; gap:10px;">
           <div class="week-day-badge" style="width:38px;height:38px;">
             <div class="dow">${DOW[(d.getDay()+6)%7]}</div>
@@ -7995,7 +8042,7 @@ ${escapeHtml(txt)}</textarea></div>
       const isVacation = e && isVacationLabel(e.category);
       const isSick = e && isSickLabel(e.category);
       cells += `
-        <div class="cal-cell ${isToday?'today':''} ${isVacation?'vacation-veil':''} ${isSick?'sick-veil':''}" data-open-day="${dt}">
+        <div class="cal-cell ${isToday?'today':''} ${isVacation?'vacation-veil':''} ${isSick?'sick-veil':''} ${(e && isHolidayLabel(e.category))?'holiday-veil':''}" data-open-day="${dt}">
           <div class="d">${day}</div>
           ${entryHasContent(e) ? `<div class="dot" style="background:${catColor(e.category)}"></div><div class="hrs">${fmtH(dayHours(e))}</div>` : ''}
         </div>`;
@@ -8169,7 +8216,7 @@ ${escapeHtml(txt)}</textarea></div>
           const dt = dstr(d); const e = entries[dt]; const h = hoursArr[i];
           const isExpanded = expandedWeekDays.has(dt);
           return `
-          <div class="week-row-wrap">
+          <div class="week-row-wrap${absRowCls(e)}">
             <div class="week-row" data-toggle-day="${dt}" data-has-entry="${e?1:0}">
               <div class="week-day-badge">
                 <div class="dow">${DOW[i]}</div>
@@ -8287,8 +8334,8 @@ ${escapeHtml(txt)}</textarea></div>
         </div>
         ${vacationDaysCount>0 ? `
         <div class="month-vacation-line">
-          <span class="mvl-label">🏖️ Urlaub</span>
-          <span class="mvl-val">${vacationDaysCount} ${vacationDaysCount===1?'Tag':'Tage'} · <span style="color:var(--text-soft);">${fmtH(vacationHours)} Std. (aufs Soll angerechnet)</span></span>
+          <span class="mvl-label c-vac">🏖️ Urlaub</span>
+          <span class="mvl-val c-vac">${vacationDaysCount} ${vacationDaysCount===1?'Tag':'Tage'} · <span style="color:var(--text-soft);">${fmtH(vacationHours)} Std. (aufs Soll angerechnet)</span></span>
         </div>` : ""}
         ${sickDaysCount>0 ? `
         <div class="month-vacation-line">
@@ -10967,8 +11014,11 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
       </div>
     `;
   }
-  // Urlaub / Krankenstand haben im Eintragsfenster eigene Farben (wie im Kalender): „vac“, „sick“ oder ""
-  function absenceKind(label){ return isVacationLabel(label) ? "vac" : (isSickLabel(label) ? "sick" : ""); }
+  // Urlaub, Krankenstand und Feiertag haben überall eigene Farben (blau, rot, gelb – wie im Kalender): „vac“, „sick“, „hol“ oder ""
+  function isHolidayLabel(label){ return !!(CATS.feiertag && normCat(label)===normCat(CATS.feiertag.label)); }
+  function absenceKind(label){ return isVacationLabel(label) ? "vac" : (isSickLabel(label) ? "sick" : (isHolidayLabel(label) ? "hol" : "")); }
+  // Klasse für Tageszeilen (Monat, Woche, Start): " abs-vac" / " abs-sick" / " abs-hol" oder ""
+  function absRowCls(e){ const k = e ? absenceKind(e.category) : ""; return k ? " abs-" + k : ""; }
   // Kopf des Eintragsfensters einfärben und ein Schild mit dem Namen der Kategorie zeigen (nur bei Urlaub/Krankenstand)
   function updateAbsenceHead(){
     const head = sheetBody.querySelector(".entry-head");
@@ -10976,10 +11026,11 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
     const kind = absenceKind(draftCategoryText);
     head.classList.toggle("abs-vac", kind === "vac");
     head.classList.toggle("abs-sick", kind === "sick");
+    head.classList.toggle("abs-hol", kind === "hol");
     let badge = head.querySelector(".entry-head-badge");
     if(!kind){ if(badge) badge.remove(); return; }
     if(!badge){ badge = document.createElement("div"); badge.className = "entry-head-badge"; head.insertBefore(badge, head.firstChild); }
-    badge.textContent = kind === "vac" ? CATS.urlaub.label : CATS.krank.label;
+    badge.textContent = kind === "vac" ? CATS.urlaub.label : (kind === "sick" ? CATS.krank.label : CATS.feiertag.label);
   }
   function renderCatGrid(){
     const g = document.getElementById("cat-grid");
