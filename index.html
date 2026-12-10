@@ -908,6 +908,24 @@
   .cat-chip .dot{ width:9px; height:9px; border-radius:50%; flex-shrink:0; }
   .cat-chip.selected{ border-color:var(--baustellenorange); background: color-mix(in srgb, var(--baustellenorange) 20%, var(--glass-bg)); box-shadow:0 2px 10px color-mix(in srgb, var(--baustellenorange) 25%, transparent); }
   .day-chip{ flex-direction:column; justify-content:center; gap:3px; padding:8px 2px; }
+  /* Urlaub (blau) und Krankenstand (rot) im Eintragsfenster: gleiche Farben wie im Kalender (.vacation-veil / .sick-veil) */
+  .cat-chip.abs-vac{ border-color:rgba(94,150,214,.65); background:linear-gradient(135deg, rgba(94,150,214,.28), rgba(62,124,191,.10)); }
+  .cat-chip.abs-sick{ border-color:rgba(184,74,62,.65); background:linear-gradient(135deg, rgba(184,74,62,.26), rgba(184,74,62,.09)); }
+  .cat-chip.abs-vac, .cat-chip.abs-sick{ min-width:max-content; }   /* Spalte wächst mit („Krankenstand“ stößt sonst am Rand an) */
+  .cat-chip.abs-vac .dot{ background:#5E96D6 !important; }
+  .cat-chip.abs-sick .dot{ background:#B84A3E !important; }
+  .cat-chip.abs-vac.selected{ border-color:#2F6BAE; background:linear-gradient(135deg, #4F8FD0, #2F6BAE); color:#fff; box-shadow:0 3px 12px rgba(62,124,191,.5); }
+  .cat-chip.abs-sick.selected{ border-color:#9E3A30; background:linear-gradient(135deg, #C4574A, #A63F34); color:#fff; box-shadow:0 3px 12px rgba(184,74,62,.5); }
+  .cat-chip.abs-vac.selected .dot, .cat-chip.abs-sick.selected .dot{ background:#fff !important; }
+  .entry-head.abs-vac{ background:linear-gradient(135deg, rgba(94,150,214,.34), rgba(62,124,191,.16)); border-color:rgba(94,150,214,.6); }
+  .entry-head.abs-sick{ background:linear-gradient(135deg, rgba(184,74,62,.34), rgba(184,74,62,.14)); border-color:rgba(184,74,62,.6); }
+  .entry-head.abs-vac .entry-head-hours-num{ color:#2F6BAE; }
+  .entry-head.abs-sick .entry-head-hours-num{ color:#B84A3E; }
+  body.dark .entry-head.abs-vac .entry-head-hours-num{ color:#8DBBEE; }
+  body.dark .entry-head.abs-sick .entry-head-hours-num{ color:#EE8B80; }
+  .entry-head-badge{ display:inline-block; margin-bottom:10px; padding:3px 11px; border-radius:999px; font-size:11px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:#fff; }
+  .entry-head.abs-vac .entry-head-badge{ background:#2F6BAE; }
+  .entry-head.abs-sick .entry-head-badge{ background:#B84A3E; }
   .day-dot{ width:5px; height:5px; border-radius:50%; background:var(--baustellenorange); }
   .diet-toggle-row{
     display:flex; align-items:center; justify-content:space-between;
@@ -10949,13 +10967,28 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
       </div>
     `;
   }
+  // Urlaub / Krankenstand haben im Eintragsfenster eigene Farben (wie im Kalender): „vac“, „sick“ oder ""
+  function absenceKind(label){ return isVacationLabel(label) ? "vac" : (isSickLabel(label) ? "sick" : ""); }
+  // Kopf des Eintragsfensters einfärben und ein Schild mit dem Namen der Kategorie zeigen (nur bei Urlaub/Krankenstand)
+  function updateAbsenceHead(){
+    const head = sheetBody.querySelector(".entry-head");
+    if(!head) return;
+    const kind = absenceKind(draftCategoryText);
+    head.classList.toggle("abs-vac", kind === "vac");
+    head.classList.toggle("abs-sick", kind === "sick");
+    let badge = head.querySelector(".entry-head-badge");
+    if(!kind){ if(badge) badge.remove(); return; }
+    if(!badge){ badge = document.createElement("div"); badge.className = "entry-head-badge"; head.insertBefore(badge, head.firstChild); }
+    badge.textContent = kind === "vac" ? CATS.urlaub.label : CATS.krank.label;
+  }
   function renderCatGrid(){
     const g = document.getElementById("cat-grid");
     g.innerHTML = Object.values(CATS).map(v=>`
-      <div class="cat-chip ${normCat(v.label)===normCat(draftCategoryText)?'selected':''}" data-label="${escapeHtml(v.label)}">
+      <div class="cat-chip ${normCat(v.label)===normCat(draftCategoryText)?'selected':''}${absenceKind(v.label) ? ' abs-' + absenceKind(v.label) : ''}" data-label="${escapeHtml(v.label)}">
         <span class="dot" style="background:${v.color}"></span>${v.label}
       </div>
     `).join("");
+    updateAbsenceHead();
     g.querySelectorAll(".cat-chip").forEach(chip=>{
       chip.onclick = ()=>{
         const isSame = normCat(chip.dataset.label)===normCat(draftCategoryText);
@@ -10984,6 +11017,7 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
     document.querySelectorAll("#cat-grid .cat-chip").forEach(chip=>{
       chip.classList.toggle('selected', normCat(chip.dataset.label)===normCat(draftCategoryText));
     });
+    updateAbsenceHead();
   }
 
   /* ---------- Kategorien & Farben verwalten ---------- */
@@ -13672,6 +13706,12 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
   }
   function showVacationRangePopup(startDate, onConfirm){
     const overlay = document.getElementById("vacation-range-overlay");
+    // Krankenstand fragt „Bis wann bist du im Krankenstand?“ (rot), Urlaub „Bis wann hast du Urlaub?“ (blau) – wie im Kalender
+    const sickRange = isSickLabel(draftCategoryText);
+    const ask = overlay.querySelector(".warning-text"), ico = overlay.querySelector("svg"), okBtn0 = document.getElementById("vacation-range-ok");
+    if(ask) ask.textContent = sickRange ? "Bis wann bist du im Krankenstand?" : "Bis wann hast du Urlaub?";
+    if(ico) ico.setAttribute("stroke", sickRange ? "#B84A3E" : "#3E7CBF");
+    if(okBtn0){ okBtn0.style.background = sickRange ? "linear-gradient(135deg, #C4574A, #A63F34)" : "linear-gradient(135deg, #4F8FD0, #2F6BAE)"; okBtn0.style.boxShadow = "none"; okBtn0.style.color = "#fff"; }
     const endInput = document.getElementById("vacation-range-end");
     endInput.min = startDate;
     endInput.value = startDate;
