@@ -4,7 +4,9 @@ Für alle, die hier weiterarbeiten (auch spätere Claude-Sitzungen). Nutzer-Doku
 
 **Lage im Repository:** Dieser Ordner heißt dort `plattform/`; alle Befehle unten werden **in diesem Ordner** ausgeführt. Was Cloudflare ausliefert, liegt eine Ebene höher (Wurzel des Repositorys: `index.html`, `_worker.js`, `sw.js`, …) und wird mit `sh tools/ins-repo.sh` aus den Quellen erzeugt und kopiert. Einstieg für neue Claude-Sitzungen: erst `../CLAUDE.md`, dann dieses Blatt.
 
-## Stand und nächste Schritte (5. 12. 2026)
+## Stand und nächste Schritte (10. 12. 2026)
+**10. 12. 2026 – Fitness & Gesundheit 2.0** eingebaut (Einzelheiten im eigenen Abschnitt unten). Voller Lauf `sh run_all.sh` am 10. 12. 2026: 17 Gruppen, 977 Prüfungen, 0 Fehler (davon neu: Browser-Test Fitness, 147 Prüfungen; Dauer des ganzen Laufs etwa 14½ Minuten). Danach auf `main` und `plattform-v08` hochgeladen. Nicht geprüft: echte iPhones und iPads (nur Chromium mit Handy- und Tablet-Größen), echte Cloud-Dienste.
+
 **Arbeitsweise seit 5. 12. 2026 (Manuels Ansage „Direkt auf die echte Seite“):** Änderungen gehen ohne Rückfrage direkt auf `main` und danach auf `plattform-v08` (Regeln: `../CLAUDE.md`). Auf `main` liegt GitHub Pages **ohne Server**: App 0.8 läuft dort wie 0.7 (keine Konten, keine Sperren, kein Entwickler-Modus). Konto, PRO, Admin und Entwickler-Modus gibt es nur auf der Cloudflare-Adresse; die Cloudflare-Produktion (Bau von `main`) hat noch keine Datenbank und antwortet auf `/api/…` mit 503 „no_db“.
 
 **Vor dem ersten Hochladen von 0.8 auf `main` gefunden und behoben:** Der neue Service Worker setzte die Wurzel `/` voraus. Unter `/asdfasdf/` (GitHub Pages) hätte er die App-Hülle nicht abgelegt und beim Übernehmen den alten Speicher von 0.7 gelöscht; die App wäre ohne Internet nicht mehr gestartet. Ursache: feste Pfade in `app/sw.js`. Jetzt leitet er den Pfad aus `self.registration.scope` ab (bei Cloudflare unverändert `/`). Absicherung: Browser-Test „Offline-Start unter einem Unterpfad (GitHub Pages)“ in `e2e/client3.e2e.mjs` (12 Prüfungen; bildet GitHub Pages samt Update von 0.7 auf 0.8 nach; vor der Korrektur schlug er fehl).
@@ -90,7 +92,7 @@ Der Fitness-Reiter der App ist neu gebaut (Auftrag „Master-Auftrag Fitness & G
 ```
 node build.mjs && node --no-warnings app/build_app.mjs
 node --no-warnings tests/run.mjs            # Server-Tests (schnell, etwa 1 Minute)
-sh run_all.sh                               # alles (Server, Browser, Sichtprüfung, Rechtstexte, Schlüssel-Generator, Entwickler-Seite)
+sh run_all.sh                               # alles (Server, Browser, Sichtprüfung, Rechtstexte, Schlüssel-Generator, Entwickler-Seite, Fitness), etwa 15 Minuten
 PORT=8787 node --no-warnings dev/server.mjs # eigener Dev-Server; Browser-Tests einzeln: node --no-warnings e2e/client2.e2e.mjs "Konto"
 ```
 Die alten Regressionssuiten (Version 0.5–0.7: Diäten, Uhr, Sync, Cloud-Update, KI-Assistent, Layout, Kontrast) liegen nur als **Archiv** vor (`archiv/regression-v05-v07.tar.gz`, siehe `archiv/README.md`): feste Pfade, noch nicht portabel; ihre Ergebnisse gegen 0.8 stehen im Testbericht. Der Berichts-Generator und die Paketierung (`make_report.mjs`, `package.sh`) liegen **nicht** im Repository (der Testbericht in `docs/` ist ein Schnappschuss vom 5. 12. 2026).
