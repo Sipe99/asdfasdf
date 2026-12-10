@@ -1,0 +1,42 @@
+  /* ================================================================================================================
+     Fitness & Gesundheit 2.0 (app/fitness/fitness.css) – alle Klassen beginnen mit „fx-“.
+     Farben ausschließlich über die App-Variablen (hell/dunkel, Glas-Hintergrund).
+     ================================================================================================================ */
+  :root{
+    --fx-body:#33475C;
+    --fx-body-far:#8C9AAA;
+    --fx-prop:#B9B2A4;
+    --fx-prop-fill:color-mix(in srgb, #B9B2A4 55%, transparent);
+    --fx-accent:var(--baustellenorange);
+    --fx-accent-ink:var(--baustellenorange-dark);
+    --fx-good:#3F7A57;
+    --fx-calm:#4F7C8C;
+    --fx-warn:#B84A3E;
+    --fx-radius:24px;
+  }
+  body.dark{
+    --fx-body:#DCE1E8;
+    --fx-body-far:#7D8794;
+    --fx-prop:#666D78;
+    --fx-prop-fill:color-mix(in srgb, #666D78 60%, transparent);
+    --fx-accent-ink:#F08A5D;
+    --fx-good:#7BC496;
+    --fx-calm:#86B8C7;
+    --fx-warn:#E07A6E;
+  }
+
+  /* ---------- Übungs-Illustration (SVG aus 20_figure.js) ---------- */
+  .fx-fig{ display:block; width:100%; height:auto; overflow:hidden; }
+  .fx-fig .fx-b{ stroke:var(--fx-body); stroke-linecap:round; stroke-linejoin:round; fill:none; }
+  .fx-fig .fx-far{ stroke:var(--fx-body-far); }
+  .fx-fig .fx-fill{ fill:var(--fx-body); }
+  .fx-fig .fx-head{ fill:var(--fx-body); stroke:none; }
+  .fx-fig .fx-hl{ stroke:var(--fx-accent); stroke-linecap:round; fill:none; opacity:.92; }
+  .fx-fig .fx-hl-dot{ fill:var(--fx-accent); stroke:none; opacity:.85; }
+  .fx-fig .fx-mat{ fill:color-mix(in srgb, var(--fx-accent) 20%, transparent); }
+  .fx-fig .fx-floor{ stroke:var(--line); stroke-width:2; stroke-linecap:round; }
+  .fx-fig .fx-prop{ stroke:var(--fx-prop); stroke-width:4; fill:none; stroke-linecap:round; stroke-linejoin:round; }
+  .fx-fig .fx-prop-fill{ fill:var(--fx-prop-fill); stroke-width:1.5; }
+  .fx-fig .fx-wall{ fill:var(--fx-prop-fill); }
+  .fx-fig .fx-ghost{ opacity:.2; }
+  .fx-fig .fx-ghost .fx-far{ stroke:var(--fx-body); }

@@ -12,8 +12,15 @@ const subst = {
   "@@CSS@@": rd("client/platform.css").replace(/\s+$/, ""),
   "@@OVERLAY@@": rd("client/overlay.html").replace(/\s+$/, ""),
   "@@HELPERS@@": rd("client/helpers.js").replace(/\s+$/, ""),
-  "@@MODULE@@": ["10_core.js", "20_ui.js", "30_auth.js", "40_pro.js", "50_account.js", "60_integration.js"].map((f) => rd("client/" + f).replace(/\s+$/, "")).join("\n\n")
+  "@@MODULE@@": ["10_core.js", "20_ui.js", "30_auth.js", "40_pro.js", "50_account.js", "60_integration.js"].map((f) => rd("client/" + f).replace(/\s+$/, "")).join("\n\n"),
+  // Fitness & Gesundheit 2.0 (app/fitness/*): eigene Quelldateien, alle *.js in Namensreihenfolge
+  "@@FIT_CSS@@": rd("fitness/fitness.css").replace(/\s+$/, ""),
+  "@@FIT_OVERLAY@@": rd("fitness/overlay.html").replace(/\s+$/, ""),
+  "@@FIT_MODULE@@": fitModuleFiles().map((f) => rd("fitness/" + f).replace(/\s+$/, "")).join("\n\n")
 };
+function fitModuleFiles() {
+  return fs.readdirSync(path.join(here, "fitness")).filter((f) => /^\d\d_[\w-]+\.js$/.test(f)).sort();
+}
 
 // Patch-Datei lesen
 const patches = [];

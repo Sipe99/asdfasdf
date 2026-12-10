@@ -4,6 +4,8 @@
 @@ REPLACE
   const APP_VERSION = "0.8"; // Prototyp-Versionierung: bei jeder neuen Datei um 0.1 erhöhen (0.2, 0.3, 0.4, ...)
   var __pf = null;           // Plattform-Modul (Konten, Testphase, PRO). Bleibt null, bis es unten angelegt ist – ohne Plattform-Server wirkt es nicht.
+  var __fit = null;          // Fitness & Gesundheit 2.0 (app/fitness/*). Bleibt null, bis es unten angelegt ist.
+  var __fitRaw;              // zuletzt geladene Fitness-Daten im Rohzustand – Sicherheitsnetz, falls das Fitness-Modul nicht startet
 @@ END
 
 @@ NAME css
@@ -14,6 +16,7 @@
 <div class="device">
 @@ REPLACE
 @@CSS@@
+@@FIT_CSS@@
 </style>
 </head>
 <body>
@@ -27,6 +30,8 @@
   <div class="toast" id="toast"></div>
 
 @@OVERLAY@@
+
+@@FIT_OVERLAY@@
 @@ END
 
 @@ NAME module-and-init-start
@@ -35,6 +40,16 @@
     const splash = document.getElementById("splash-screen");
 @@ REPLACE
 @@HELPERS@@
+
+  /* ================================================================================================================
+     Fitness & Gesundheit 2.0 (ab App 0.8): Start mit Webcams · Training · Yoga, geführte Programme mit genauem Timer,
+     Übungs-Datenbank mit eigenen Illustrationen, Assistent, Baustellen-Modus, Wochenplan, Fortschritt.
+     Quellen: app/fitness/*. Die Daten laufen über collectAllData()/applyAllData() unter dem Schlüssel „fitness“.
+     ================================================================================================================ */
+  const FitnessApp = (function(){
+@@FIT_MODULE@@
+  })();
+  __fit = FitnessApp;
 
   /* ================================================================================================================
      Plattform (ab Version 0.8): Konten, 7 Tage PRO testen, PRO-Sperre, Upgrade, Code-Eingabe, Konto, Admin-Zugang.
@@ -372,4 +387,44 @@ loading="lazy" data-imgfail="hide"/></div>`).join("")}
     if(data.appSettings) APP_SETTINGS = Object.assign({}, APP_SETTINGS, data.appSettings);
 @@ REPLACE
     if(data.appSettings) APP_SETTINGS = Object.assign({}, APP_SETTINGS, (__pf && __pf.importSettings) ? __pf.importSettings(data.appSettings, APP_SETTINGS) : data.appSettings);     // mit Plattform: KI-Adresse nie aus Dateien
+@@ END
+
+@@ NAME fitness-router
+@@ ANCHOR
+  function renderFitness(){
+    headerTitle.textContent = "Ernährung & Fitness";
+@@ REPLACE
+  // Fitness & Gesundheit 2.0: neuer Bereich (Start mit Webcams · Training · Yoga). Fällt bei einem Fehler auf die bisherige Seite zurück.
+  function renderFitness(){
+    if(__fit){
+      try{ return __fit.render(); }
+      catch(e){ console.error("Fitness-Bereich konnte nicht angezeigt werden – zeige die bisherige Seite", e); }
+    }
+    return renderFitnessLegacy();
+  }
+  // Bisherige Seite „Ernährung & Fitness“ (unverändert). Ihre Teile werden im neuen Bereich weiterverwendet.
+  function renderFitnessLegacy(){
+    headerTitle.textContent = "Ernährung & Fitness";
+@@ END
+
+@@ NAME fitness-collect
+@@ ANCHOR
+      webcamPrefs:{ visible:WEBCAM_VISIBLE, favorites:WEBCAM_FAVORITES, order:WEBCAM_ORDER }, savedAt:new Date().toISOString()
+@@ REPLACE
+      webcamPrefs:{ visible:WEBCAM_VISIBLE, favorites:WEBCAM_FAVORITES, order:WEBCAM_ORDER },
+      fitness:(__fit ? __fit.collect() : __fitRaw),
+      savedAt:new Date().toISOString()
+@@ END
+
+@@ NAME fitness-apply
+@@ ANCHOR
+    lastSyncTime = data.savedAt || new Date().toISOString();
+    hasUnsavedChanges = false;
+@@ REPLACE
+    if(data.fitness !== undefined){
+      __fitRaw = data.fitness;
+      if(__fit){ try{ __fit.apply(data.fitness); }catch(e){ console.error("Fitness-Daten konnten nicht übernommen werden", e); } }
+    }
+    lastSyncTime = data.savedAt || new Date().toISOString();
+    hasUnsavedChanges = false;
 @@ END
