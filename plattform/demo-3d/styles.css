@@ -58,6 +58,7 @@ svg{fill:currentColor}
 .now small{display:block;font-weight:450;color:var(--muted);font-size:13px}
 .hint{padding:7px 12px;border-radius:999px;background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:13px;color:var(--muted);white-space:nowrap;transition:opacity .4s;pointer-events:none}
 .hint.off{opacity:0}
+.stage.cmp .hint{display:none}
 .chip-btn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:14px;font-weight:560;cursor:pointer}
 .chip-btn svg{width:18px;height:18px}
 
@@ -197,7 +198,7 @@ html,body{height:auto}
 .stage{height:clamp(300px,54svh,620px)}
 .transport{flex-wrap:wrap;row-gap:4px;padding:8px 12px;border-top:0}
 .prog{flex:1 1 200px}
-.time{order:4;width:auto;text-align:left;flex:1}
+.time{order:4;width:auto;text-align:left;flex:1 1 auto}
 .speed{order:5}
 .panel{overflow:visible}
 .ex-head h1{font-size:30px}

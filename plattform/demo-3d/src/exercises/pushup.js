@@ -7,7 +7,7 @@
    gleiten unten zusammen und oben auseinander.
    ───────────────────────────────────────────────────────────────────────────── */
 import { Quaternion } from "three";
-import { V, AX, qa, DEG, clamp, lerp, mj, ramp, wobble, blink, headQ, sideSign } from "./common.js";
+import { V, AX, qa, DEG, clamp, lerp, mj, ramp, wobble, blink, headQ, sideSign, smoothSteps } from "./common.js";
 import { frameRot } from "../pose.js";
 
 const DUR = 3.8;
@@ -81,7 +81,7 @@ function setup(P) {
     const beta = 90 - a;
     const balls = {}, ankles = {};
     for (const s of ["L", "R"]) {
-      balls[s] = V(sideSign(s) * bx + sideSign(s) * 0.03, 0.0, zB);
+      balls[s] = V(sideSign(s) * bx + sideSign(s) * 0.03, P.m[s].ball.y, zB);      // Zehengrundgelenk in Ruhehöhe: Zehen liegen flach auf
       ankles[s] = P.footXform(s, { at: balls[s], out: 6, pitch: beta - pf }).ankle;
     }
     const A = ankles.L;
@@ -96,13 +96,14 @@ function setup(P) {
   const aBottom = (lo + hi) / 2;
   const SB = body(aBottom).shoulder;
   const zHand = SB.z - 0.035, hxBase = 0.262;
+  const lift = 0.011;                                 // Griffpunkt liegt in der Hand: Haut der Handfläche ~1 cm tiefer
   const handDir = (s) => V(sideSign(s) * Math.sin(12 * DEG), 0, Math.cos(12 * DEG));
   const palm = V(0, -1, 0);
   const grip = {};
   for (const s of ["L", "R"]) grip[s] = P.m[s].grip.clone().applyQuaternion(frameRot(P.m[s].hand0, P.m[s].palm0, handDir(s), palm));
   // Oben: Arme fast gestreckt (Reichweite Schulter → Handgelenk)
   const reach = 0.975 * (rig.len.armL + rig.len.foreL);
-  const wristL = V(hxBase, 0, zHand).sub(grip.L);
+  const wristL = V(hxBase, lift, zHand).sub(grip.L);
   lo = aBottom; hi = 45;
   for (let i = 0; i < 40; i++) {
     const m = (lo + hi) / 2;
@@ -110,7 +111,7 @@ function setup(P) {
     if (S.distanceTo(wristL) > reach) hi = m; else lo = m;
   }
   const aTop = (lo + hi) / 2;
-  return (cache = { P, body, aBottom, aTop, zHand, hxBase, handDir, palm, grip, pf, r });
+  return (cache = { P, body, aBottom, aTop, zHand, hxBase, lift, handDir, palm, grip, pf, r });
 }
 
 export function pose(P, t, T, fault) {
@@ -138,7 +139,7 @@ export function pose(P, t, T, fault) {
   const arms = {};
   for (const sd of ["L", "R"]) {
     const sg = sideSign(sd);
-    const contact = V(sg * (C.hxBase + prm.wide), 0.0, C.zHand + prm.wide * 0.6);
+    const contact = V(sg * (C.hxBase + prm.wide), C.lift, C.zHand + prm.wide * 0.6);
     arms[sd] = { bar: contact, dir: C.handDir(sd), palm: C.palm, pole: V(sg * Math.sin(flare), 0.25, -Math.cos(flare)) };
   }
   const breath = t < 1.8 ? ramp(t, 0.5, 1.8) : t < 2.1 ? 1 : t < 3.2 ? 1 - ramp(t, 2.1, 3.2) : 0;
@@ -177,7 +178,7 @@ export function pose(P, t, T, fault) {
 
 export function muscles(t, fault) {
   const s = depthAt(t) * ((fault && fault.p.depth) || 1);
-  const up = t >= 2.1 && t < 3.2 ? 1 : 0.8;
+  const up = smoothSteps(t, [[0, 0.8], [2.1, 1], [3.2, 0.8]]);
   return {
     chest: 0.25 + 0.75 * s * up, triceps: 0.3 + 0.6 * s * up, delts: 0.3 + 0.55 * s * up, core: 0.6 + 0.15 * s,
     glutes: 0.3, quads: 0.35, upback: 0.2 + 0.15 * s, forearms: 0.25, lowback: 0.15, hams: 0.12, calves: 0.15, biceps: 0.1,

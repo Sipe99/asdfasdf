@@ -7,8 +7,9 @@
 import {
   WebGLRenderer, Scene, DirectionalLight, HemisphereLight, PMREMGenerator, Object3D, Mesh, PlaneGeometry,
   CircleGeometry, ShadowMaterial, MeshBasicMaterial, CanvasTexture, Color, NeutralToneMapping, PCFShadowMap,
-  SRGBColorSpace, Vector3, RoomEnvironment,
+  SRGBColorSpace, Vector3,
 } from "three";
+import { RoomEnvironment } from "three-addons";
 
 // Qualitätsstufen: Texturauflösung (2 = 2048², 1 = 1024²), Glättung des Netzes, Schatten, Pixeldichte
 export const TIERS = {

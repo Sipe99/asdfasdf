@@ -22,7 +22,6 @@ const Q = new URLSearchParams(location.search);
 const coarse = matchMedia("(pointer: coarse)").matches;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
-const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
 /* ── Darsteller: Figur + Poser + Muskel-Einfärbung + Geräte ── */
 class Actor {
@@ -144,30 +143,33 @@ const _v = new Vector3(), _q = new Quaternion(), _qi = new Quaternion(), _up = n
 function boundsFor(ex, fault) {
   const key = ex.info.id + "|" + (fault ? fault.id : "") + "|" + A.fig.name;
   if (boundsCache.has(key)) return boundsCache.get(key);
-  const box = new Box3(), rig = A.fig.rig, bones = Object.values(rig.b).filter(Boolean);
+  const body = new Box3(), eq = new Box3(), rig = A.fig.rig, bones = Object.values(rig.b).filter(Boolean);
   const n = 36, D = ex.info.duration;
   for (let i = 0; i < n; i++) {
     const r = A.pose(ex, (i / n) * D, 0, fault);
-    for (const b of bones) box.expandByPoint(_v.setFromMatrixPosition(b.matrixWorld));
+    for (const b of bones) body.expandByPoint(_v.setFromMatrixPosition(b.matrixWorld));
     // Scheitel und Gesicht liegen vor bzw. über dem Kopfknochen
     rig.b.head.getWorldQuaternion(_q).multiply(_qi.copy(rig.rest.head.q).invert());
-    box.expandByPoint(rig.pos("head", _v).add(_up.set(0, 0.22, 0.05).applyQuaternion(_q)));
+    body.expandByPoint(rig.pos("head", _v).add(_up.set(0, 0.22, 0.05).applyQuaternion(_q)));
     const e = r.equip || {};
-    if (e.barbell) for (const sx of [-0.9, 0.9]) for (const sy of [-0.226, 0.226]) for (const sz of [-0.226, 0.226]) box.expandByPoint(_v.copy(e.barbell.pos).add(_e.set(sx, sy, sz)));
-    if (e.dumbbells) for (const d of e.dumbbells) { box.expandByPoint(_v.copy(d.pos).addScalar(0.15)); box.expandByPoint(_v.copy(d.pos).addScalar(-0.15)); }
+    if (e.barbell) for (const sx of [-0.9, 0.9]) for (const sy of [-0.226, 0.226]) for (const sz of [-0.226, 0.226]) eq.expandByPoint(_v.copy(e.barbell.pos).add(_e.set(sx, sy, sz)));
+    if (e.dumbbells) for (const d of e.dumbbells) { eq.expandByPoint(_v.copy(d.pos).addScalar(0.15)); eq.expandByPoint(_v.copy(d.pos).addScalar(-0.15)); }
   }
-  box.expandByScalar(0.1);
-  box.min.y = 0;
-  boundsCache.set(key, box);
+  body.expandByScalar(0.1);
+  body.min.y = 0;
+  const res = { body, eq: eq.isEmpty() ? null : eq };
+  boundsCache.set(key, res);
   poseDirty = true;
-  return box;
+  return res;
 }
 
 function applyBounds() {
-  const box = boundsFor(S.ex, null).clone();
-  if (S.compare && S.fault) box.union(boundsFor(S.ex, S.fault));
-  camRig.box.copy(box);
-  stage.frame(box);
+  const a = boundsFor(S.ex, null), b = S.compare && S.fault ? boundsFor(S.ex, S.fault) : null;
+  const body = a.body.clone(), eq = a.eq ? a.eq.clone() : null;
+  if (b) { body.union(b.body); if (eq && b.eq) eq.union(b.eq); }
+  camRig.box.copy(body);
+  camRig.boxEq = eq;
+  stage.frame(eq ? body.clone().union(eq) : body);
 }
 
 /* ── Ansichten und Aufteilung ── */
@@ -354,17 +356,38 @@ function muscles() {
   if (B) B.mus.set(ex.muscles(t, S.fault), S.musK);
 }
 
-/** Hantelscheiben auf der Kameraseite durchsichtig, wenn man längs der Stange blickt */
-function updatePlates() {
+/** Hantelscheiben werden durchsichtig, solange sie Teile des Körpers verdecken (Strahl Kamera → Gelenk
+    schneidet die Scheibe). So bleiben Beine und Stangenweg auch in der Seitenansicht sichtbar. */
+const OCC = ["calfL", "calfR", "footL", "footR", "toeL", "toeR", "thighL", "thighR", "pelvis", "spine1", "spine2", "foreL", "foreR", "handL", "handR"];
+const _c = new Vector3(), _n = new Vector3(), _d = new Vector3(), _h = new Vector3();
+const PTS = Array.from({ length: OCC.length + 4 }, () => new Vector3());
+function plateHides(a, sx) {
+  const bar = a.eq.barbell, o = camRig.cam.position, rig = a.fig.rig;
+  bar.localToWorld(_c.set(sx * 0.755, 0, 0));
+  _n.set(1, 0, 0).applyQuaternion(bar.quaternion);
+  OCC.forEach((k, i) => rig.pos(k, PTS[i]));
+  [[0, 2], [1, 3], [0, 6], [1, 7]].forEach(([i, j], k) => PTS[OCC.length + k].copy(PTS[i]).add(PTS[j]).multiplyScalar(0.5));   // Schienbein- und Oberschenkelmitte
+  for (const p of PTS) {
+    _d.copy(p).sub(o);
+    const den = _d.dot(_n);
+    if (Math.abs(den) < 1e-6) continue;
+    const t = _h.copy(_c).sub(o).dot(_n) / den;
+    if (t <= 0 || t >= 1) continue;
+    if (_h.copy(o).addScaledVector(_d, t).distanceTo(_c) < 0.235) return true;
+  }
+  return false;
+}
+function updatePlates(dt) {
   let changed = false;
   for (const a of [A, B]) {
     const bar = a && a.eq.barbell;
-    if (!bar) continue;
-    bar.worldToLocal(_v.copy(camRig.cam.position));
-    const k = smooth(0.9, 0.975, Math.abs(_v.x) / _v.length());
-    const near = _v.x >= 0 ? 1 : -1;
-    changed = fadeSide(bar, near, 1 - 0.78 * k) || changed;
-    changed = fadeSide(bar, -near, 1) || changed;
+    if (!bar || (a === B && !S.compare)) continue;
+    for (const sx of [-1, 1]) {
+      const cur = bar.userData.side[sx].a, target = a.need.includes("barbell") && plateHides(a, sx) ? 0.22 : 1;
+      let v = cur + (target - cur) * (1 - Math.exp(-dt * 9));
+      if (Math.abs(v - target) < 0.01) v = target;
+      changed = fadeSide(bar, sx, v) || changed;
+    }
   }
   return changed;
 }
@@ -422,7 +445,7 @@ function frame(now) {
   else if (musChanged) { muscles(); dirty = true; }
   if (camRig.update(dt)) dirty = true;
   if (camRig.userMoved !== S.camMoved) { S.camMoved = camRig.userMoved; ui.setCamMoved(S.camMoved); }
-  if (updatePlates()) dirty = true;
+  if (updatePlates(dt)) dirty = true;
   if (dirty) {
     render();
     dirty = false;
@@ -487,7 +510,7 @@ async function start() {
   } catch (err) {
     console.error(err);
     S.retry = () => { S.retry = null; start(); };
-    ui.fail("Laden fehlgeschlagen", "Grund: " + (err && err.message ? err.message : err) + ". Bitte Verbindung prüfen.");
+    ui.fail("Laden fehlgeschlagen", "Grund: " + (err && err.message ? err.message : err));
   }
 }
 

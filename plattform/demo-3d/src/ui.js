@@ -145,7 +145,7 @@ export class UI {
         m.style.left = (((r * span + p.t0) / D) * 100).toFixed(3) + "%";
         e.progSegs.appendChild(m);
       });
-      if (half && I.halves) e.progHalves.appendChild(el("span", null, I.halves[r] || ""));
+      if (half && I.halves) e.progHalves.appendChild(el("span", null, (I.halvesShort || I.halves)[r] || ""));
     }
     e.prog.setAttribute("aria-valuemax", num(D));
     // Muskeln: Haupt- und Hilfsmuskeln

@@ -6,7 +6,7 @@
    der Schrittfuß setzt mit der Ferse auf, rollt ab und drückt sich beim Zurück-
    gehen über den Ballen ab. Hände an der Hüfte.
    ───────────────────────────────────────────────────────────────────────────── */
-import { V, AX, qa, DEG, clamp, lerp, mj, ramp, stance, footBlobs, wobble, blink, headQ, sideSign } from "./common.js";
+import { V, AX, qa, DEG, clamp, lerp, mj, ramp, stance, footBlobs, wobble, blink, headQ, sideSign, smoothSteps } from "./common.js";
 import { twoBone } from "../pose.js";
 
 const HALF = 4.0, DUR = 8.0;
@@ -19,6 +19,7 @@ export const info = {
   duration: DUR,
   half: HALF,
   halves: ["rechtes Bein vorn", "linkes Bein vorn"],
+  halvesShort: ["rechts", "links"],                 // Beschriftung unter der Fortschrittsleiste
   camera: { az: -72, el: 6 },
   primary: ["quads", "glutes"],
   secondary: ["hams", "calves", "core"],
@@ -58,7 +59,7 @@ export function progressAt(u) {
   if (u < 0.4) return 0;
   if (u < 2.0) return mj((u - 0.4) / 1.6);
   if (u < 2.3) return 1;
-  if (u < 3.6) return 1 - mj((u - 2.3) / 1.3);
+  if (u < 3.85) return 1 - mj((u - 2.3) / 1.55);
   return 0;
 }
 
@@ -111,24 +112,25 @@ export function pose(P, t, T, fault) {
   const pelvisPos = V(wobble(T, 5) * 0.003 * still, lerp(G.y0, G.pelvis1.y, yq), lerp(G.z0, G.pelvis1.z, zq));
   const lam = prm.lean * q;
   const qp = qa(AX.X, lam * 0.8), qc = qa(AX.X, lam);
-  // Schrittfuß
-  const qL = prm.qLand;
+  // Schrittfuß: hin setzt er bei qLand auf, zurück löst er sich schon bei qR (Abdruck über den Ballen)
+  const qL = prm.qLand, qR = 0.55, q0 = back ? qR : qL;
   const ff = { out: 8 };
-  if (q >= qL) {
+  if (q >= q0) {
     ff.at = G.ballF.clone();
-    ff.pitch = back ? 22 * (1 - ramp(q, qL, qL + 0.22)) : -14 * (1 - ramp(q, qL, qL + 0.18));
+    ff.pitch = back ? 22 * (1 - ramp(q, qR, qR + 0.22)) : -14 * (1 - ramp(q, qL, qL + 0.18));
   } else {
-    const k = q / qL;
-    ff.at = G.startF.clone().lerp(G.ballF, mj(k));
+    const k = q / q0;
+    ff.at = G.startF.clone().lerp(G.ballF, back ? k * k * (3 - 2 * k) : mj(k));
     ff.at.y += 0.075 * Math.pow(Math.sin(Math.PI * k), 1.1);
     ff.pitch = back ? 22 * ramp(k, 0.45, 1) : 18 * Math.sin(Math.PI * Math.min(k / 0.45, 1)) - 14 * ramp(k, 0.5, 1);
   }
-  const fdir = V(0, 0, 1).applyAxisAngle(AX.Y, sideSign(F) * 8 * DEG);
-  ff.pole = fdir.clone().applyAxisAngle(AX.Y, -sideSign(F) * prm.valgus * q * DEG);
+  // Kniezielrichtung: im Stand für beide Beine gleich (Fußrichtung), damit der Seitenwechsel nicht springt
+  const neutral = (s) => V(0, 0, 1).applyAxisAngle(AX.Y, sideSign(s) * 8 * DEG);
+  ff.pole = neutral(F).applyAxisAngle(AX.Y, -sideSign(F) * prm.valgus * q * DEG);
   // Hinterer Fuß: Ferse hebt sich so weit wie geplant bzw. wie nötig, damit das Bein reicht
   const hipB = pelvisPos.clone().add(V(sideSign(Bk) * rig.rest.thighL.p.x, 0, 0));
   let beta = prm.backHeel * ramp(q, 0.12, 1);
-  const reach = 0.992 * (G.L1 + G.L2);
+  const reach = 0.995 * (G.L1 + G.L2);                              // > Standlänge (0,993): im Stand keine Fersenhebung
   const fb = (b) => P.footXform(Bk, { ...G.feet0[Bk], pitch: b }).ankle;
   if (hipB.distanceTo(fb(beta)) > reach) {
     let lo = beta, hi = 85;
@@ -137,7 +139,7 @@ export function pose(P, t, T, fault) {
   }
   const feet = {
     [F]: ff,
-    [Bk]: { ...G.feet0[Bk], pitch: beta, pole: V(0, -0.45, 1) },
+    [Bk]: { ...G.feet0[Bk], pitch: beta, pole: neutral(Bk).lerp(V(0, -0.45, 1), ramp(q, 0, 0.2)) },
   };
   // Hände an der Hüfte (Beckenkamm), Finger nach vorn
   const arms = {};
@@ -173,7 +175,7 @@ export function pose(P, t, T, fault) {
 
 export function muscles(t) {
   const u = t % HALF, q = progressAt(u);
-  const up = u >= 2.3 && u < 3.6 ? 1 : 0.8;
+  const up = smoothSteps(u, [[0, 0.8], [2.3, 1], [3.85, 0.8]]);
   return {
     quads: 0.15 + 0.85 * q * up, glutes: 0.1 + 0.85 * Math.pow(q, 1.2) * up, hams: 0.1 + 0.35 * q, calves: 0.2 + 0.3 * q,
     core: 0.35 + 0.2 * q, lowback: 0.2 + 0.15 * q, delts: 0.12, upback: 0.12, forearms: 0.08, biceps: 0.05, triceps: 0.06, chest: 0.04,

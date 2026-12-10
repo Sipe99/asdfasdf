@@ -93,4 +93,11 @@ export function headQ(qc, follow, nodDeg = 0) {
 }
 
 /** Atemkurve: +1 eingeatmet, −1 ausgeatmet (Phase 0…1 je Wiederholung) */
+/** Stufenwerte mit weichen Übergängen (kein Sprung in Farbe oder Balken): knots [[t, wert], …], w = Übergangsdauer */
+export function smoothSteps(t, knots, w = 0.3) {
+  let v = knots[0][1];
+  for (let i = 1; i < knots.length; i++) v += (knots[i][1] - knots[i - 1][1]) * ramp(t, knots[i][0] - w / 2, knots[i][0] + w / 2);
+  return v;
+}
+
 export const breathCurve = (p) => Math.cos(p * Math.PI * 2);

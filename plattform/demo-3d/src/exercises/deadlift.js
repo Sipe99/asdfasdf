@@ -8,7 +8,7 @@
    Unterschenkel–Oberschenkel–Rumpf).
    ───────────────────────────────────────────────────────────────────────────── */
 import { Quaternion } from "three";
-import { V, AX, qa, DEG, clamp, lerp, mj, ramp, stance, midfoot, footBlobs, wobble, blink, headQ, sideSign } from "./common.js";
+import { V, AX, qa, DEG, clamp, lerp, mj, ramp, stance, midfoot, footBlobs, wobble, blink, headQ, sideSign, smoothSteps } from "./common.js";
 import { twoBone, frameRot } from "../pose.js";
 import { BAR } from "../equipment.js";
 
@@ -190,8 +190,8 @@ export function pose(P, t, T, fault) {
 
 export function muscles(t) {
   const p = liftAt(t);
-  const lifting = t >= 0.7 && t < 2.2, lowering = t >= 2.8 && t < 4.4;
-  const eff = lifting ? 1 : lowering ? 0.8 : t >= 2.2 && t < 2.8 ? 0.45 : 0.55;
+  // Anstrengung: Heben 1, oben 0,45, Absenken 0,8, unten 0,55 – mit weichen Übergängen
+  const eff = smoothSteps(t, [[0, 0.55], [0.7, 1], [2.2, 0.45], [2.8, 0.8], [4.4, 0.55]]);
   return {
     glutes: (0.3 + 0.6 * Math.sin(Math.PI * clamp(p * 0.9 + 0.1, 0, 1))) * eff + 0.1,
     hams: (0.55 + 0.35 * (1 - Math.abs(p - 0.45) * 1.5)) * eff,

@@ -5,7 +5,7 @@
    Hüftgelenk in der Tiefe knapp unter Kniehöhe; Rumpfneigung ergibt sich aus
    dem Gleichgewicht (Körperschwerpunkt über der Fußmitte); Fersen bleiben am Boden.
    ───────────────────────────────────────────────────────────────────────────── */
-import { V, AX, qa, DEG, clamp, lerp, mj, ramp, stance, midfoot, balance, footBlobs, wobble, blink, headQ, blendGrip, sideSign } from "./common.js";
+import { V, AX, qa, DEG, clamp, lerp, mj, ramp, stance, midfoot, balance, footBlobs, wobble, blink, headQ, blendGrip, sideSign, smoothSteps } from "./common.js";
 
 const DUR = 4.6;
 
@@ -142,8 +142,7 @@ export function pose(P, t, T, fault) {
 /** Muskelaktivität 0…1 je Gruppe (Richtwerte nach EMG-Studien, vereinfacht) */
 export function muscles(t, fault) {
   const s = depthAt(t) * ((fault && fault.p.depth) || 1);
-  const up = t >= 2.6 && t < 3.8 ? 1 : 0;
-  const k = up ? 1 : 0.8;
+  const k = smoothSteps(t, [[0, 0.8], [2.6, 1], [3.8, 0.8]]);            // Aufwärtsphase (konzentrisch) etwas stärker
   return {
     quads: 0.12 + 0.88 * s * k, glutes: 0.08 + 0.9 * Math.pow(s, 1.3) * k, hams: 0.08 + 0.42 * s * k,
     calves: 0.12 + 0.2 * s, core: 0.4 + 0.3 * s, lowback: 0.2 + 0.45 * s, delts: 0.08 + 0.3 * ramp(s, 0.05, 0.75),

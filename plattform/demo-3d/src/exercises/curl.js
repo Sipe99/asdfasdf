@@ -6,7 +6,7 @@
    Schwerpunkt nach vorn – der Körper gleicht über die Sprunggelenke minimal aus.
    ───────────────────────────────────────────────────────────────────────────── */
 import { Quaternion } from "three";
-import { V, AX, qa, DEG, clamp, lerp, mj, ramp, stance, midfoot, balance, footBlobs, wobble, blink, headQ, sideSign } from "./common.js";
+import { V, AX, qa, DEG, clamp, lerp, mj, ramp, stance, midfoot, balance, footBlobs, wobble, blink, headQ, sideSign, smoothSteps } from "./common.js";
 
 const DUR = 4.2;
 
@@ -129,10 +129,11 @@ export function handGrip(P, sd) {
 
 export function muscles(t, fault) {
   const f = flexAt(t);
-  const up = t >= 0.5 && t < 2.1 ? 1 : 0.75;
+  const lift = smoothSteps(t, [[0, 0], [0.5, 1], [2.1, 0]]);              // 1 beim Heben (konzentrisch)
+  const load = Math.sin(Math.PI * clamp(f, 0, 1));                          // Drehmoment am Ellbogen, am größten bei 90°
   const sw = fault && fault.id === "swing";
   return {
-    biceps: 0.2 + 0.8 * Math.sin(Math.PI * clamp(f * 0.85 + 0.1, 0, 1)) * up, forearms: 0.45 + 0.3 * f,
+    biceps: 0.2 + 0.4 * f + 0.4 * load * (0.8 + 0.2 * lift), forearms: 0.45 + 0.3 * f,
     delts: 0.12 + 0.18 * f + (fault && fault.id === "elbows" ? 0.4 * f : 0), core: 0.3, upback: 0.15, triceps: 0.06,
     lowback: sw ? 0.6 * f + 0.2 : 0.18, chest: 0.05, glutes: sw ? 0.4 : 0.1, quads: 0.12, hams: 0.1, calves: 0.12,
   };

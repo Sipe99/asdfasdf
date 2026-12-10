@@ -13,6 +13,7 @@ Was passiert:
        *_color   -> Farbe (sRGB)
        *_normal  -> Normalen (linear, hohe Qualität)
        *_specular-> Rauheit (roughness = Glanz umgedreht, Werte aus der Glanzkarte abgeleitet)
+  3. assets/manifest.json mit den Dateigrößen (für die Fortschrittsanzeige beim Laden)
 Benötigt Python 3 mit Pillow (WebP-Unterstützung).
 """
 import os
@@ -57,7 +58,21 @@ def main():
                     q = 92 if kind == "normal" else 88
                     img.save(dst, "WEBP", quality=q, method=6)
                     print("  ", os.path.relpath(dst, out), os.path.getsize(dst) // 1024, "KB")
+    write_manifest(out)
     print("fertig:", out)
+
+
+def write_manifest(out):
+    """assets/manifest.json: erwartete Dateigrößen für die Ladeanzeige (Bytes), auch ohne Content-Length vom Server."""
+    import json
+    sizes = {}
+    for root, _dirs, files in os.walk(out):
+        for f in files:
+            if f.endswith((".glb", ".webp")):
+                full = os.path.join(root, f)
+                sizes["assets/" + os.path.relpath(full, out).replace(os.sep, "/")] = os.path.getsize(full)
+    with open(os.path.join(out, "manifest.json"), "w") as fh:
+        fh.write("{\n" + ",\n".join('"%s": %d' % (k, sizes[k]) for k in sorted(sizes)) + "\n}\n")
 
 
 if __name__ == "__main__":

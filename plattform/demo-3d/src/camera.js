@@ -5,7 +5,8 @@
    Berechnung: der gesamte Bewegungsraum der Übung passt immer ins Bild –
    abhängig von Blickrichtung und Seitenverhältnis (Hoch-/Querformat).
    ───────────────────────────────────────────────────────────────────────────── */
-import { PerspectiveCamera, Vector3, Box3, OrbitControls } from "three";
+import { PerspectiveCamera, Vector3, Box3 } from "three";
+import { OrbitControls } from "three-addons";
 import { mj } from "./pose.js";
 
 const DEG = Math.PI / 180;
@@ -25,7 +26,8 @@ export class CameraRig {
       minDistance: 0.8, maxDistance: 16, minPolarAngle: 0.1, maxPolarAngle: Math.PI / 2 - 0.01, screenSpacePanning: true,
       zoomToCursor: true,                             // Zoom zur Mausposition: Nahaufnahmen von Füßen oder Händen
     });
-    this.box = new Box3(new Vector3(-0.5, 0, -0.5), new Vector3(0.5, 1.8, 0.5));
+    this.box = new Box3(new Vector3(-0.5, 0, -0.5), new Vector3(0.5, 1.8, 0.5));   // Körper über den ganzen Ablauf
+    this.boxEq = null;                                                              // Geräte (optional)
     this.aspect = 1;
     this.view = { az: 35, el: 8 };
     this.anim = null;
@@ -36,20 +38,25 @@ export class CameraRig {
 
   setAspect(a) { this.aspect = a; this.cam.aspect = a; this.cam.updateProjectionMatrix(); }
 
-  /** Abstand, bei dem die Box aus dieser Richtung vollständig ins Bild passt (mit Rand) */
-  fitDistance(az, el, target, margin = 1.1) {
+  /** Abstand, bei dem die Box aus dieser Richtung vollständig ins Bild passt (mit Rand).
+      boxEq (Geräte, z. B. Langhantel) zählt nur seitlich: liegt ein Hantelende näher zur Kamera als der
+      Körper, rückt die Kamera dafür nicht zurück (das Ende darf dann aus dem Bild ragen). */
+  fitDistance(az, el, target, margin = 1.12) {
     const dir = new Vector3(Math.sin(az * DEG) * Math.cos(el * DEG), Math.sin(el * DEG), Math.cos(az * DEG) * Math.cos(el * DEG));
     const f = dir.clone().negate();
     const r = new Vector3().crossVectors(f, new Vector3(0, 1, 0)).normalize();
     const u = new Vector3().crossVectors(r, f);
     const tv = Math.tan((this.cam.fov * DEG) / 2) / margin, th = tv * this.aspect;
-    let d = 0;
-    const b = this.box, c = new Vector3();
-    for (let i = 0; i < 8; i++) {
-      c.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).sub(target);
-      const x = c.dot(r), y = c.dot(u), z = c.dot(dir);
-      d = Math.max(d, z + Math.abs(x) / th, z + Math.abs(y) / tv);
-    }
+    let d = 0, zMax = -Infinity;
+    const c = new Vector3();
+    const corners = (b, fn) => {
+      for (let i = 0; i < 8; i++) {
+        c.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).sub(target);
+        fn(c.dot(r), c.dot(u), c.dot(dir));
+      }
+    };
+    corners(this.box, (x, y, z) => { zMax = Math.max(zMax, z); d = Math.max(d, z + Math.abs(x) / th, z + Math.abs(y) / tv); });
+    if (this.boxEq) corners(this.boxEq, (x, y, z) => { z = Math.min(z, zMax); d = Math.max(d, z + Math.abs(x) / th, z + Math.abs(y) / tv); });
     return d;
   }
 

@@ -4,15 +4,38 @@
    setzt physikalisch basierte Materialien (Haut/Stoff) und liefert das Rig.
    ───────────────────────────────────────────────────────────────────────────── */
 import {
-  GLTFLoader, MeshPhysicalMaterial, Texture, SRGBColorSpace, NoColorSpace, Color, LinearMipmapLinearFilter, Vector3, cloneSkinned,
+  MeshPhysicalMaterial, Texture, SRGBColorSpace, NoColorSpace, Color, LinearMipmapLinearFilter, Vector3,
 } from "three";
+import { GLTFLoader, cloneSkinned } from "three-addons";
 import { weldedNormals, subdivideOnce } from "./subdivide.js";
 import { Rig } from "./rig.js";
 
+// Modellformat: normal GLB; die Vorschau als claude.ai-Artefakt liefert kein .glb aus und nutzt
+// dieselben Daten als glTF-JSON (Puffer als Base64), erkennbar an <meta name="demo3d-model" content="gltf-json">
+const MODEL_EXT = document.querySelector('meta[name="demo3d-model"]')?.content === "gltf-json" ? ".gltf.json" : ".glb";
+
 export const AVATARS = {
-  athlete: { glb: "assets/athlete.glb", code: "m026", label: "Sportkleidung" },
-  "athlete-bare": { glb: "assets/athlete-bare.glb", code: "m021", label: "Barfuß, Oberkörper frei" },
+  athlete: { model: "assets/athlete" + MODEL_EXT, code: "m026", label: "Sportkleidung" },
+  "athlete-bare": { model: "assets/athlete-bare" + MODEL_EXT, code: "m021", label: "Barfuß, Oberkörper frei" },
 };
+
+/** glTF-JSON mit eingebettetem Puffer (data:…;base64) → GLB im Speicher (ohne weiteren Abruf) */
+function glbFromGltfJson(buf) {
+  const json = JSON.parse(new TextDecoder().decode(buf));
+  const uri = json.buffers[0].uri;
+  const bin = Uint8Array.from(atob(uri.slice(uri.indexOf(",") + 1)), (c) => c.charCodeAt(0));
+  delete json.buffers[0].uri;
+  const js = new TextEncoder().encode(JSON.stringify(json));
+  const jsLen = Math.ceil(js.length / 4) * 4, binLen = Math.ceil(bin.length / 4) * 4;
+  const total = 12 + 8 + jsLen + 8 + binLen;
+  const out = new ArrayBuffer(total), dv = new DataView(out), u8 = new Uint8Array(out);
+  dv.setUint32(0, 0x46546c67, true); dv.setUint32(4, 2, true); dv.setUint32(8, total, true);   // "glTF", Version 2
+  dv.setUint32(12, jsLen, true); dv.setUint32(16, 0x4e4f534a, true);                          // Abschnitt JSON
+  u8.set(js, 20); u8.fill(0x20, 20 + js.length, 20 + jsLen);
+  dv.setUint32(20 + jsLen, binLen, true); dv.setUint32(24 + jsLen, 0x004e4942, true);         // Abschnitt BIN
+  u8.set(bin, 28 + jsLen);
+  return out;
+}
 
 export function figureFiles(name, texLevel) {
   const A = AVATARS[name];
@@ -22,7 +45,7 @@ export function figureFiles(name, texLevel) {
     const lvl = part === "head" && kind !== "color" ? 1 : texLevel;
     tex.push(`assets/tex/${A.code}_${part}_${kind}_${lvl}.webp`);
   }
-  return [A.glb, ...tex];
+  return [A.model, ...tex];
 }
 
 async function toTexture(buf, srgb, aniso) {
@@ -54,7 +77,9 @@ async function toTexture(buf, srgb, aniso) {
  * opts: { subdiv: 0|1, aniso }
  */
 export async function buildFigure(name, buffers, opts) {
-  const gltf = await new GLTFLoader().parseAsync(buffers[0], "");
+  const head = new Uint8Array(buffers[0], 0, 4);
+  const isGlb = head[0] === 0x67 && head[1] === 0x6c && head[2] === 0x54 && head[3] === 0x46;   // "glTF"
+  const gltf = await new GLTFLoader().parseAsync(isGlb ? buffers[0] : glbFromGltfJson(buffers[0]), "");
   const root = gltf.scene;
   root.name = "Figur";
   const meshes = [];
@@ -110,7 +135,8 @@ export class Figure {
   _measure() {
     const rig = this.rig;
     rig.reset();
-    const body = this.meshes[0], _p = new Vector3();
+    // Körpernetz über das Material finden (die Reihenfolge der Netze unterscheidet sich je Modell)
+    const body = this.meshes.find((m) => m.material === this.mats.body) || this.meshes[0], _p = new Vector3();
     body.updateMatrixWorld(true);
     const g = body.geometry, P = g.attributes.position, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight;
     const bones = body.skeleton.bones;
