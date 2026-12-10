@@ -431,3 +431,197 @@ loading="lazy" data-imgfail="hide"/></div>`).join("")}
     lastSyncTime = data.savedAt || new Date().toISOString();
     hasUnsavedChanges = false;
 @@ END
+
+@@ NAME file-import
+@@ ANCHOR
+  function uploadDataFile(){
+    const input = document.createElement("input");
+    input.type = "file"; input.accept = "application/json";
+    input.onchange = async ()=>{
+      const file = input.files[0];
+      if(!file) return;
+      try{
+        const text = await file.text();
+        applyAllData(JSON.parse(text));
+        render();
+        updateSyncStatusUI();
+        showToast("Daten geladen");
+      }catch(err){ showToast("Datei konnte nicht gelesen werden"); }
+    };
+    input.click();
+  }
+@@ REPLACE
+  /* ---- Sicherung laden / sichern (ab 0.8) ----
+     Früher: „Daten hochladen“ setzte die Einträge nur in den Arbeitsspeicher und meldete „alles gesichert“. Nach dem Schließen der App waren sie weg,
+     und die Abmelden-Frage hielt sie für „in der Cloud“. Jetzt: Datei prüfen, bei vorhandenen Einträgen nachfragen, sofort auf dem Gerät sichern,
+     als „noch nicht in der Cloud“ vormerken und den Cloud-Abgleich anstoßen. */
+  let lastFileBackupSeq = -1;     // Änderungsstand, zu dem zuletzt eine Sicherungsdatei geladen wurde
+  function countEntryDays(en){
+    try{ return Object.keys(en || {}).filter(dt=>entryHasContent(en[dt])).length; }catch(e){ return 0; }
+  }
+  function stableJson(v){
+    return JSON.stringify(v, (k, x)=> (x && typeof x === "object" && !Array.isArray(x)) ? Object.keys(x).sort().reduce((o, key)=>{ o[key] = x[key]; return o; }, {}) : x);
+  }
+  // Würde das Übernehmen dieses Cloud-Stands Einträge von diesem Gerät überschreiben oder entfernen?
+  // (applyAllData ersetzt nur Bereiche, die in der Cloud-Datei vorkommen – nur diese werden geprüft)
+  function remoteWouldLoseLocal(rem){
+    try{
+      if(!rem || typeof rem !== "object") return false;
+      if(rem.entries && typeof rem.entries === "object"){
+        for(const dt of Object.keys(entries || {})){
+          if(!entryHasContent(entries[dt])) continue;
+          if(stableJson(rem.entries[dt]) !== stableJson(entries[dt])) return true;
+        }
+      }
+      if(rem.weekPlans && typeof rem.weekPlans === "object" && !Array.isArray(rem.weekPlans)){
+        for(const k of Object.keys(WEEK_PLANS || {})){
+          if(typeof WEEK_PLANS[k] === "string" && WEEK_PLANS[k].trim() !== "" && rem.weekPlans[k] !== WEEK_PLANS[k]) return true;
+        }
+      }
+      if(Array.isArray(rem.colleagues)){
+        const nm = (c)=> String(c && typeof c === "object" ? c.name : c || "").trim().toLowerCase();
+        const names = new Set(rem.colleagues.map(nm));
+        if((COLLEAGUES || []).some(c=>!names.has(nm(c)))) return true;
+      }
+    }catch(e){ return true; }
+    return false;
+  }
+  async function importDataText(text){
+    let parsed;
+    try{ parsed = JSON.parse(text); }catch(e){ showToast("Datei konnte nicht gelesen werden"); return false; }
+    if(!isPlausibleCloudData(parsed) || !parsed.entries){ showToast("Das ist keine Sicherungsdatei dieser App"); return false; }
+    const nNew = countEntryDays(parsed.entries);
+    if(!isDemoData && !localIsPristine()){
+      const choice = await showChoicePopup({
+        title:"Einträge ersetzen?",
+        html:`In der Datei sind <b>${nNew}</b> Tage mit Einträgen, auf diesem Gerät <b>${countEntryDays(entries)}</b>.<br><br>Wenn du weitermachst, werden die Einträge auf diesem Gerät durch die aus der Datei ersetzt.`,
+        buttons:[ { label:"Datei laden", value:"load", primary:true }, { label:"Abbrechen", value:"cancel" } ]
+      });
+      if(choice !== "load") return false;
+    }
+    applyAllData(parsed);                                  // meldet „alles gesichert“ – für eine Datei stimmt das nicht
+    render();
+    const cloud = persistDataImmediate();                  // als „noch nicht in der Cloud“ vormerken, Zwischenspeicher anstoßen, Cloud-Abgleich starten
+    await cacheFlushNow();                                 // und den Zwischenspeicher WIRKLICH abwarten, bevor „geladen“ gemeldet wird
+    updateSyncStatusUI();
+    showToast(`Daten geladen: ${nNew} Tage mit Einträgen. Auf diesem Gerät gesichert.`, 6000);
+    cloud.catch(e=>console.error("Cloud-Abgleich nach dem Laden", e));
+    return true;
+  }
+  function uploadDataFile(){
+    const input = document.createElement("input");
+    input.type = "file"; input.accept = ".json,application/json";
+    input.style.display = "none";
+    document.body.appendChild(input);                      // iOS vergisst sonst manchmal die Auswahl (Eingabefeld nicht in der Seite)
+    input.addEventListener("cancel", ()=>input.remove());
+    input.onchange = async ()=>{
+      const file = input.files && input.files[0];
+      input.remove();
+      if(!file) return;
+      let text = "";
+      try{ text = await file.text(); }catch(err){ showToast("Datei konnte nicht gelesen werden"); return; }
+      closeMenu();
+      await new Promise(r=>setTimeout(r, 280));            // Menü erst zugleiten lassen, sonst liegt die Rückfrage dahinter
+      try{ await importDataText(text); }
+      catch(err){ console.error("Datei laden fehlgeschlagen", err); showToast("Datei konnte nicht geladen werden"); }
+    };
+    input.click();
+  }
+@@ END
+
+@@ NAME file-export
+@@ ANCHOR
+    setTimeout(()=>URL.revokeObjectURL(url), 10000);
+    lastSyncTime = data.savedAt;
+    hasUnsavedChanges = false;
+    updateSyncStatusUI();
+    showToast("Datei wird heruntergeladen");
+@@ REPLACE
+    setTimeout(()=>URL.revokeObjectURL(url), 10000);
+    lastFileBackupSeq = localChangeSeq;      // Datei geladen – das ist KEINE Cloud-Sicherung: „noch nicht in der Cloud“ bleibt bestehen
+    updateSyncStatusUI();
+    showToast("Datei wird heruntergeladen");
+@@ END
+
+@@ NAME logout-flow
+@@ ANCHOR
+  function doLogoutFlow(){
+    if(!syncMode){ showToast("Es ist gerade keine Cloud-Anmeldung aktiv"); return; }
+    const dirty = hasUnsavedChanges;
+@@ REPLACE
+  // Liegt der aktuelle Stand dieses Geräts nachweislich in der Cloud? (Sonst gehen beim Abmelden Einträge verloren.)
+  function localStateIsInCloud(){
+    if(hasUnsavedChanges) return false;
+    if(syncMode === "dropbox") return !!dbxBase.rev;
+    return !!lastSyncTime;
+  }
+  async function doLogoutFlow(){
+    if(!syncMode){ showToast("Es ist gerade keine Cloud-Anmeldung aktiv"); return; }
+    if(!isDemoData && !localIsPristine() && !localStateIsInCloud() && lastFileBackupSeq !== localChangeSeq){
+      const choice = await showChoicePopup({
+        title:"Einträge nicht in der Cloud",
+        html:`Auf diesem Gerät gibt es <b>${countEntryDays(entries)}</b> Tage mit Einträgen, die noch <b>nicht</b> in der Cloud gesichert sind. Beim Abmelden werden sie von diesem Gerät gelöscht.<br><br>Lade am besten zuerst eine Sicherungsdatei.`,
+        buttons:[ { label:"Sicherungsdatei laden", value:"backup", primary:true }, { label:"Trotzdem abmelden", value:"logout" }, { label:"Abbrechen", value:"cancel" } ]
+      });
+      if(choice === "backup"){ downloadDataFile(); return; }      // bleibt angemeldet – danach noch einmal abmelden
+      if(choice !== "logout") return;
+      clearSyncCredentials(); showToast("Abgemeldet"); return;
+    }
+    const dirty = hasUnsavedChanges;
+@@ END
+
+@@ NAME pull-guard-main
+@@ ANCHOR
+    const remote = { rev:meta.rev, server_modified:meta.server_modified, name:meta.name || DBX_NAME_CURRENT };
+    const dirty = (hasUnsavedChanges || localChangeSeq !== seq0) && !localIsPristine();
+@@ REPLACE
+    const remote = { rev:meta.rev, server_modified:meta.server_modified, name:meta.name || DBX_NAME_CURRENT };
+    // Ohne bekannte Basis (erster Kontakt mit dieser Dropbox, z. B. neue Dropbox-App oder frisch angemeldet) darf der Cloud-Stand Einträge dieses Geräts nie still überschreiben
+    const dirty = (hasUnsavedChanges || localChangeSeq !== seq0 || (!dbxBase.rev && remoteWouldLoseLocal(parsed))) && !localIsPristine();
+@@ END
+
+@@ NAME pull-guard-legacy
+@@ ANCHOR
+      const remote = { rev:null, server_modified:latest.modified, name:latest.name, legacyKey };
+      const dirty = (hasUnsavedChanges || localChangeSeq !== seq0) && !localIsPristine();
+@@ REPLACE
+      const remote = { rev:null, server_modified:latest.modified, name:latest.name, legacyKey };
+      const dirty = (hasUnsavedChanges || localChangeSeq !== seq0 || (!dbxBase.legacy && remoteWouldLoseLocal(parsed))) && !localIsPristine();
+@@ END
+
+@@ NAME dropbox-fresh-login
+@@ ANCHOR
+      if(data.access_token){
+        dropboxToken = data.access_token;
+        syncMode = "dropbox";
+@@ REPLACE
+      if(data.access_token){
+        dropboxToken = data.access_token;
+        syncMode = "dropbox";
+        dbxBase = { rev:null, modified:null, legacy:null };   // frische Anmeldung: die Version des früheren Abgleichs gilt hier nicht (z. B. neue Dropbox-App = anderer Ordner)
+@@ END
+
+@@ NAME init-redirect-splash
+@@ ANCHOR
+      await dropboxSyncNow();
+      showToast("Mit Dropbox verbunden");
+    }else if(await checkGoogleRedirect()){
+      await googleSyncNow();
+      showToast("Mit Google Drive verbunden");
+    }else if(checkOnedriveRedirect()){
+      await onedriveSyncNow();
+      showToast("Mit OneDrive verbunden");
+@@ REPLACE
+      // Startbild zuerst weg: der Abgleich kann eine Rückfrage zeigen („Zwei verschiedene Stände“), die sonst hinter dem Startbild festhängt
+      render(); if(splash) splash.classList.add("hidden");
+      await dropboxSyncNow();
+      showToast("Mit Dropbox verbunden");
+    }else if(await checkGoogleRedirect()){
+      render(); if(splash) splash.classList.add("hidden");
+      await googleSyncNow();
+      showToast("Mit Google Drive verbunden");
+    }else if(checkOnedriveRedirect()){
+      render(); if(splash) splash.classList.add("hidden");
+      await onedriveSyncNow();
+      showToast("Mit OneDrive verbunden");
+@@ END

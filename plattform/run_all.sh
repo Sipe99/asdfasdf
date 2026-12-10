@@ -22,6 +22,7 @@ node build.mjs > "$LOG/build.log" 2>&1 || { say "Server-Build FEHLGESCHLAGEN"; e
 node --no-warnings app/build_app.mjs > "$LOG/build_app.log" 2>&1 || { say "App-Build FEHLGESCHLAGEN"; exit 1; }
 say "Build: $(tail -1 "$LOG/build.log") | $(tail -1 "$LOG/build_app.log")"
 node --no-warnings tests/run.mjs > "$LOG/server.log" 2>&1;           summ "Server-Tests (Konten, Zahlungen, Codes, Sicherheit, Admin, Testlabor)" "$LOG/server.log"
+node tests/sync-engine.cjs > "$LOG/sync.log" 2>&1;                    summ "Abgleich-Engine (Dropbox-Nachbau, ohne Browser: Speichern, Konflikte, erster Kontakt, Aufräumen)" "$LOG/sync.log"
 pkill -f "dev/server.mjs" 2>/dev/null; sleep 1
 (PORT=8787 nohup node --no-warnings dev/server.mjs > "$LOG/dev1.log" 2>&1 &)
 (PORT=8788 FAKE_AI=1 nohup node --no-warnings dev/server.mjs > "$LOG/dev2.log" 2>&1 &)
@@ -36,6 +37,7 @@ clr; node --no-warnings e2e/client3.e2e.mjs "Manipulierte" > "$LOG/client3f.log"
 clr; node --no-warnings e2e/client3.e2e.mjs "Lizenz nach" > "$LOG/client3g.log" 2>&1; summ "Browser: Lizenz nach Gerätewechsel (Szenario 15)" "$LOG/client3g.log"
 clr; node --no-warnings e2e/client3.e2e.mjs "Ohne Plattform" > "$LOG/client3c.log" 2>&1; summ "Browser: App ohne Plattform-Server" "$LOG/client3c.log"
 node --no-warnings e2e/client3.e2e.mjs "Offline" > "$LOG/client3d.log" 2>&1;      summ "Browser: Offline-Start / Service Worker" "$LOG/client3d.log"
+node --no-warnings e2e/backup.e2e.mjs > "$LOG/backup.log" 2>&1;            summ "Browser: Sicherung (Daten hochladen, neue Dropbox, Abmelden-Warnung)" "$LOG/backup.log"
 clr; ORIGIN=http://localhost:8788 node --no-warnings e2e/client3.e2e.mjs "KI" > "$LOG/client3e.log" 2>&1; summ "Browser: KI über die Plattform (Attrappen-KI)" "$LOG/client3e.log"
 clr; node --no-warnings e2e/visual.mjs > "$LOG/visual.log" 2>&1;          summ "Browser: Sichtprüfung (Layout, Hell/Dunkel, 320–1280 px)" "$LOG/visual.log"
 node --no-warnings e2e/delivery.e2e.mjs > "$LOG/delivery.log" 2>&1;  summ "Browser: Auslieferung der Dateien (Pages-Nachbau: keine Schleife, 304, nur freigegebene Dateien)" "$LOG/delivery.log"
