@@ -218,12 +218,12 @@
       saveActive(true);
       emit("resume");
     }
-    // Satz bestätigen (oder bei Zeitschritten: vorzeitig weiter)
-    function next(){
+    // Satz bestätigen (oder bei Zeitschritten: vorzeitig weiter). skip = Satz überspringen, ohne ihn zu zählen
+    function next(skip){
       const r = ENG.run, st = cur();
       if(!r || !st || st.k === "done" || r.endedAt) return;
       const now = r.paused ? r.pausedAt : Date.now();
-      completeStep(now, st.k === "set");
+      completeStep(now, st.k === "set" && !skip);
       if(r.paused){ r.pausedAt = now; }
       if(cur().k === "done"){ finish("end"); return; }
       announce(!r.paused);

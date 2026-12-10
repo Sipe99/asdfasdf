@@ -47,7 +47,11 @@
      Quellen: app/fitness/*. Die Daten laufen über collectAllData()/applyAllData() unter dem Schlüssel „fitness“.
      ================================================================================================================ */
   const FitnessApp = (function(){
+    try{
+      return (function(){
 @@FIT_MODULE@@
+      })();
+    }catch(e){ console.error("Fitness-Modul konnte nicht starten – die bisherige Fitness-Seite bleibt aktiv", e); return null; }
   })();
   __fit = FitnessApp;
 
@@ -421,10 +425,9 @@ loading="lazy" data-imgfail="hide"/></div>`).join("")}
     lastSyncTime = data.savedAt || new Date().toISOString();
     hasUnsavedChanges = false;
 @@ REPLACE
-    if(data.fitness !== undefined){
-      __fitRaw = data.fitness;
-      if(__fit){ try{ __fit.apply(data.fitness); }catch(e){ console.error("Fitness-Daten konnten nicht übernommen werden", e); } }
-    }
+    if(data.fitness !== undefined) __fitRaw = data.fitness;
+    // auch ohne Fitness-Teil (ältere Datei): dann bleibt der Gerätestand und wird beim nächsten Speichern mitgeschickt
+    if(__fit){ try{ __fit.apply(data.fitness); }catch(e){ console.error("Fitness-Daten konnten nicht übernommen werden", e); } }
     lastSyncTime = data.savedAt || new Date().toISOString();
     hasUnsavedChanges = false;
 @@ END

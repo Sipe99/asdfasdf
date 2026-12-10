@@ -229,6 +229,7 @@
   function hasLocalWork(){
     try{ if(typeof entries === "object" && entries && !isDemoData && Object.keys(entries).some(dt=>entryHasContent(entries[dt]))) return true; }catch(e){}
     try{ if(typeof rememberedSyncProvider === "function" && rememberedSyncProvider()) return true; }catch(e){}
+    try{ if(__fit && typeof __fit.hasLocalData === "function" && __fit.hasLocalData()) return true; }catch(e){}   // Fitness-Einheiten, eigene Programme
     return false;
   }
   async function wipeLocalData(){
