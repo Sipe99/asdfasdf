@@ -971,6 +971,14 @@
   .vacation-veil .dot, .vacation-veil .mdot{ background:#5E96D6 !important; }
   .sick-veil .dot, .sick-veil .mdot{ background:#B84A3E !important; }
   .holiday-veil .dot, .holiday-veil .mdot{ background:#E0A92E !important; }
+  /* Feiertag: gelbe Zeilen in der Monatsbilanz, Schild „Feiertag · Zuschlag“ in der Tagesübersicht, Hinweis im Eintragsfenster */
+  span.c-hol{ color:#7A5200; }
+  body.dark span.c-hol{ color:#F2C66A; }
+  .month-vacation-line .mvl-label{ white-space:nowrap; margin-right:10px; }
+  .dayov-hol-work{ display:inline-block; padding:2px 9px; border-radius:999px; font-size:10.5px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; background:#F2BE3C; color:#3B2A00; white-space:nowrap; }
+  .entry-holiday-note{ margin-top:10px; padding:8px 11px; border-radius:12px; background:rgba(240,190,55,.22); border:1px solid rgba(224,169,46,.6); color:#7A5200; font-size:12px; line-height:1.4; display:flex; flex-direction:column; gap:2px; }
+  .entry-holiday-note b{ font-weight:800; }
+  body.dark .entry-holiday-note{ color:#F2C66A; }
   .day-dot{ width:5px; height:5px; border-radius:50%; background:var(--baustellenorange); }
   .diet-toggle-row{
     display:flex; align-items:center; justify-content:space-between;
@@ -7246,7 +7254,7 @@ ${escapeHtml(txt)}</textarea></div>
       </div>
       ${weeks.map(w=>{
         // Gearbeitete und Urlaubsstunden der Woche getrennt (nur Tage im Monat)
-        let workedW = 0, vacW = 0, sickW = 0;
+        let workedW = 0, vacW = 0, sickW = 0, holW = 0;
         w.days.forEach(d=>{
           if(d.getMonth()!==curMonth) return;
           const e = entries[dstr(d)];
@@ -7254,12 +7262,13 @@ ${escapeHtml(txt)}</textarea></div>
           const h = dayHours(e);
           if(isVacationLabel(e.category)) vacW += h;
           else if(isSickLabel(e.category)) sickW += h;
+          else if(isHolidayLabel(e.category)) holW += h;
           else if(!isNonWorkCategory(e.category)) workedW += h;
         });
         const wTotal = workedW; // "Std."-Spalte = nur gearbeitet
         const fullyInMonth = w.days.every(d=> d.getMonth()===curMonth);
         // Für "bis Ziel": Urlaub UND Krankenstand zählen aufs Soll
-        const rest = weeklyTarget - (workedW + vacW + sickW);
+        const rest = weeklyTarget - (workedW + vacW + sickW + holW);
         const restCell = showRest
           ? (fullyInMonth
               ? `<div class="mini-week-rest ${rest<=0?'done':'todo'}">${rest<=0 ? (rest===0?'✓':'+'+fmtH(-rest)) : fmtH(rest)}</div>`
@@ -7962,10 +7971,12 @@ ${escapeHtml(txt)}</textarea></div>
           const times = blocksText(e);
           const absCls = absRowCls(e);   // Urlaub / Krankenstand / Feiertag: Zeile wie im Kalender hinterlegt, mit Schild statt „Keine Baustelle“
           const absBadge = absCls ? `<span class="dayov-abs">${escapeHtml(catLabel(e.category))}</span>` : "";
+          const holInfo = holidayInfoAT(dt);   // gearbeitet an einem gesetzlichen Feiertag: gelbes Schild, Zuschlag prüfen
+          const holPill = (!absCls && holInfo && holInfo.statutory && dayHours(e) > 0) ? `<span class="dayov-hol-work" title="${escapeHtml(holInfo.name)}: Zuschlag prüfen">Feiertag · Zuschlag</span>` : "";
           return `<div class="dayov-row${absCls}" data-open-day="${dt}">
             <div class="week-day-badge"><div class="dow">${DOW[(d.getDay()+6)%7]}</div><div class="dom">${d.getDate()}</div></div>
             <div class="dayov-main">
-              <div class="dayov-top"><div class="dayov-site">${absBadge}${(absCls && !siteList.length) ? "" : sitesHtml}</div><div class="dayov-hours">${fmtH(dayHours(e))} Std.</div></div>
+              <div class="dayov-top"><div class="dayov-site">${absBadge}${holPill}${(absCls && !siteList.length) ? "" : sitesHtml}</div><div class="dayov-hours">${fmtH(dayHours(e))} Std.</div></div>
               <div class="dayov-times">${catDot(e.category)} ${escapeHtml(catLabel(e.category))}${times ? " · " + escapeHtml(times) : ""}${br ? " · Pause " + escapeHtml(br) : ""}</div>
               ${(e.note || "").trim() ? `<div class="dayov-note">${escapeHtml(e.note)}</div>` : ""}
               ${entryColleagues(e).length ? `<div class="dayov-cols">${colleagueTagsHtml(e)}</div>` : ""}
@@ -8295,13 +8306,21 @@ ${escapeHtml(txt)}</textarea></div>
     const vacationDaysCount = list.filter(([,e])=>isVacationLabel(e.category) && dayHours(e)>0).length;
     const sickHours = list.reduce((a,[,e])=> a + (isSickLabel(e.category) ? dayHours(e) : 0), 0);
     const sickDaysCount = list.filter(([,e])=>isSickLabel(e.category) && dayHours(e)>0).length;
+    // Feiertag (bezahlt, nicht gearbeitet): Stunden laut Eintrag. Ein neuer Eintrag bekommt die Stunden des Wochentags aus den Standard-Arbeitszeiten.
+    const holidayHours = list.reduce((a,[,e])=> a + (isHolidayLabel(e.category) ? dayHours(e) : 0), 0);
+    const holidayDaysCount = list.filter(([,e])=>isHolidayLabel(e.category) && dayHours(e)>0).length;
+    // Gearbeitet an einem gesetzlichen Feiertag: die Stunden zählen normal als gearbeitet, dazu ein Hinweis auf den Zuschlag
+    const holidayWorked = list.filter(([dt,e])=>{ const h = holidayInfoAT(dt); return !!(h && h.statutory) && !isNonWorkCategory(e.category) && dayHours(e) > 0; });
+    const holidayWorkedDays = holidayWorked.length;
+    const holidayWorkedHours = holidayWorked.reduce((a,[,e])=>a + dayHours(e), 0);
     const workdays = list.filter(([,e])=>!isNonWorkCategory(e.category) && dayHours(e)>0).length;
     const weeklyHours = TRADES[selectedTrade]?.hours || 39;
     const daysInThisMonth = new Date(y, m+1, 0).getDate();
     const soll = monthlyTargetHours(y, m);
     // Bilanz: gearbeitete + Urlaubs- + Krankenstunden decken zusammen das Soll.
     // (Urlaub und Krankenstand zählen als erfüllte Sollzeit, aber NICHT als geleistete Arbeit.)
-    const overtime = (workedHours + vacationHours + sickHours) - soll;
+    // Ein bezahlter Feiertag deckt das Soll wie ein Urlaubstag (Feiertagsentgelt für die ausgefallene Arbeitszeit, Arbeitsruhegesetz § 9)
+    const overtime = (workedHours + vacationHours + sickHours + holidayHours) - soll;
     const avg = workdays ? workedHours/workdays : 0;
 
     // Wochen-Balken für den Monat
@@ -8342,6 +8361,17 @@ ${escapeHtml(txt)}</textarea></div>
           <span class="mvl-label" style="color:var(--cat-krank);">🤒 Krankenstand</span>
           <span class="mvl-val" style="color:var(--cat-krank);">${sickDaysCount} ${sickDaysCount===1?'Tag':'Tage'} · <span style="color:var(--text-soft);">${fmtH(sickHours)} Std. (aufs Soll angerechnet)</span></span>
         </div>` : ""}
+        ${holidayDaysCount>0 ? `
+        <div class="month-vacation-line">
+          <span class="mvl-label c-hol">🎉 Feiertag</span>
+          <span class="mvl-val c-hol">${holidayDaysCount} ${holidayDaysCount===1?'Tag':'Tage'} · <span style="color:var(--text-soft);">${fmtH(holidayHours)} Std. (aufs Soll angerechnet)</span></span>
+        </div>` : ""}
+        ${holidayWorkedDays>0 ? `
+        <div class="month-vacation-line" style="flex-wrap:wrap; row-gap:3px;">
+          <span class="mvl-label c-hol">⭐ Feiertag gearbeitet</span>
+          <span class="mvl-val c-hol">${holidayWorkedDays} ${holidayWorkedDays===1?'Tag':'Tage'} · ${fmtH(holidayWorkedHours)} Std.</span>
+          <span style="flex-basis:100%; text-align:right; font-size:11px; color:var(--text-soft);">Zuschlag laut KV prüfen</span>
+        </div>` : ""}
       </div></div>
 
       <div class="section-title">Verdienst</div>
@@ -8368,6 +8398,11 @@ ${escapeHtml(txt)}</textarea></div>
             <span class="mms-label">Krankenstand (${sickDaysCount} ${sickDaysCount===1?'Tag':'Tage'})</span>
             <span class="mms-val" style="color:var(--text-soft); font-weight:300;">+ ${fmtH(sickHours)} Std.</span>
           </div>` : ""}
+          ${holidayDaysCount>0 ? `
+          <div class="mms-row">
+            <span class="mms-label">Feiertag (${holidayDaysCount} ${holidayDaysCount===1?'Tag':'Tage'})</span>
+            <span class="mms-val" style="color:var(--text-soft); font-weight:300;">+ ${fmtH(holidayHours)} Std.</span>
+          </div>` : ""}
           <div class="mms-row">
             <span class="mms-label">Soll (${escapeHtml(TRADES[selectedTrade]?.label || "Baugewerbe")})</span>
             <span class="mms-val" style="color:var(--text-soft); font-weight:300;">${fmtH(soll)} Std.</span>
@@ -8376,7 +8411,7 @@ ${escapeHtml(txt)}</textarea></div>
             <span class="mms-label">${overtime>=0 ? 'Plusstunden' : 'Minusstunden'}</span>
             <span class="mms-val" style="color:${overtime>=0?'var(--cat-urlaub)':'var(--cat-krank)'};">${overtime>=0?'+':''}${fmtH(overtime)} Std.</span>
           </div>
-          ${(vacationDaysCount>0||sickDaysCount>0) ? `<div class="mms-hint" style="font-size:10.5px;">Urlaub und Krankenstand zählen nicht als geleistete Arbeit, decken aber dein Soll – deshalb hier extra ausgewiesen.</div>` : ""}
+          ${(vacationDaysCount>0||sickDaysCount>0||holidayDaysCount>0) ? `<div class="mms-hint" style="font-size:10.5px;">Urlaub, Krankenstand und Feiertage zählen nicht als geleistete Arbeit, decken aber dein Soll – deshalb hier extra ausgewiesen.</div>` : ""}
           ${overtime<0 ? `<div class="mms-hint">Dir fehlen noch <b>${fmtH(-overtime)} Std.</b> auf dein Monatssoll.</div>` : (overtime>0 ? `<div class="mms-hint">Du bist <b>${fmtH(overtime)} Std.</b> über dem Soll. Stark!</div>` : `<div class="mms-hint">Du bist genau auf Soll. ✓</div>`)}
         </div>
       </div></div>
@@ -11016,13 +11051,72 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
   }
   // Urlaub, Krankenstand und Feiertag haben überall eigene Farben (blau, rot, gelb – wie im Kalender): „vac“, „sick“, „hol“ oder ""
   function isHolidayLabel(label){ return !!(CATS.feiertag && normCat(label)===normCat(CATS.feiertag.label)); }
+  /*HOLIDAYS-BEGIN*/
+  // Österreichische Feiertage nach Datum. Gesetzlich laut KV Bau § 3 Z 5 (Karfreitag gilt nur für Evangelische, ist deshalb nicht dabei).
+  // 24. und 31. Dezember sind keine gesetzlichen Feiertage, laut KV Bau § 2 Z 6 aber arbeitsfrei bei Fortzahlung des Entgelts.
+  function easterSundayAT(y){
+    // Gregorianische Osterformel (Meeus/Jones/Butcher)
+    const a = y % 19, b = Math.floor(y/100), c = y % 100, d = Math.floor(b/4), e = b % 4, f = Math.floor((b+8)/25);
+    const g = Math.floor((b-f+1)/3), h = (19*a + b - d - g + 15) % 30, i = Math.floor(c/4), k = c % 4;
+    const l = (32 + 2*e + 2*i - h - k) % 7, m = Math.floor((a + 11*h + 22*l)/451);
+    const month = Math.floor((h + l - 7*m + 114)/31), day = ((h + l - 7*m + 114) % 31) + 1;
+    return new Date(y, month-1, day);
+  }
+  function holidayMapAT(y){
+    holidayMapAT.cache = holidayMapAT.cache || {};
+    if(holidayMapAT.cache[y]) return holidayMapAT.cache[y];
+    const map = {};
+    const add = (d, name, statutory)=>{ map[dstr(d)] = { name:name, statutory:statutory }; };
+    const E = easterSundayAT(y);
+    const fromEaster = n => new Date(E.getFullYear(), E.getMonth(), E.getDate()+n);
+    add(new Date(y,0,1), "Neujahr", true);
+    add(new Date(y,0,6), "Heilige Drei Könige", true);
+    add(fromEaster(1), "Ostermontag", true);
+    add(new Date(y,4,1), "Staatsfeiertag", true);
+    add(fromEaster(39), "Christi Himmelfahrt", true);
+    add(fromEaster(50), "Pfingstmontag", true);
+    add(fromEaster(60), "Fronleichnam", true);
+    add(new Date(y,7,15), "Mariä Himmelfahrt", true);
+    add(new Date(y,9,26), "Nationalfeiertag", true);
+    add(new Date(y,10,1), "Allerheiligen", true);
+    add(new Date(y,11,8), "Mariä Empfängnis", true);
+    add(new Date(y,11,25), "Christtag", true);
+    add(new Date(y,11,26), "Stefanitag", true);
+    add(new Date(y,11,24), "Heiliger Abend", false);
+    add(new Date(y,11,31), "Silvester", false);
+    holidayMapAT.cache[y] = map;
+    return map;
+  }
+  function holidayInfoAT(dt){
+    const y = Number(String(dt || "").slice(0,4));
+    return (y >= 1900 && y <= 2200) ? (holidayMapAT(y)[dt] || null) : null;
+  }
+  /*HOLIDAYS-END*/
   function absenceKind(label){ return isVacationLabel(label) ? "vac" : (isSickLabel(label) ? "sick" : (isHolidayLabel(label) ? "hol" : "")); }
   // Klasse für Tageszeilen (Monat, Woche, Start): " abs-vac" / " abs-sick" / " abs-hol" oder ""
   function absRowCls(e){ const k = e ? absenceKind(e.category) : ""; return k ? " abs-" + k : ""; }
   // Kopf des Eintragsfensters einfärben und ein Schild mit dem Namen der Kategorie zeigen (nur bei Urlaub/Krankenstand)
+  // Gelber Hinweis im Kopf des Eintragsfensters, wenn das Datum ein Feiertag ist (mit Zuschlag laut KV Bau)
+  function updateHolidayNote(head){
+    const di = head.querySelector("#date-input");
+    if(di && !di._holNote){ di._holNote = true; di.addEventListener("change", ()=>updateHolidayNote(head)); }
+    const dt = (di && di.value) || editingDate;
+    const info = holidayInfoAT(dt);
+    let note = head.querySelector(".entry-holiday-note");
+    const wd = (new Date(dt+"T00:00:00").getDay()+6)%7;   // Montag = 0
+    const regular = !!(DEFAULT_HOURS[wd] && DEFAULT_HOURS[wd].blocks && DEFAULT_HOURS[wd].blocks.length);   // normaler Arbeitstag laut Standard-Arbeitszeiten
+    if(!info || (!info.statutory && !regular)){ if(note) note.remove(); return; }
+    if(!note){ note = document.createElement("div"); note.className = "entry-holiday-note"; head.appendChild(note); }
+    note.innerHTML = info.statutory
+      ? `<b>🎉 Feiertag: ${escapeHtml(info.name)}</b><span>${regular
+          ? "Nicht gearbeitet: unten „Feiertag“ antippen, dann ist der Tag bezahlt. Gearbeitet: ganz normal eintragen, dazu gibt es den Zuschlag laut KV Bau (50 %)."
+          : "Das ist bei dir ein freier Tag, es gibt kein Feiertagsentgelt. Gearbeitet: ganz normal eintragen, dazu gibt es den Zuschlag laut KV Bau (100 %)."}</span>`
+      : `<b>🎉 ${escapeHtml(info.name)}: arbeitsfrei</b><span>Laut KV Bau ist der Tag bei vollem Lohn frei. Nicht gearbeitet: unten „Feiertag“ antippen.</span>`;
+  }
   function updateAbsenceHead(){
     const head = sheetBody.querySelector(".entry-head");
     if(!head) return;
+    updateHolidayNote(head);
     const kind = absenceKind(draftCategoryText);
     head.classList.toggle("abs-vac", kind === "vac");
     head.classList.toggle("abs-sick", kind === "sick");
