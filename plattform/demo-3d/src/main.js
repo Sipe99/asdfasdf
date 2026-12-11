@@ -17,6 +17,7 @@ import { Animator } from "./animator.js";
 import { CameraRig, VIEWS } from "./camera.js";
 import { Markers } from "./markers.js";
 import { UI } from "./ui.js";
+import { ActorPhysics } from "./physics/world.js";
 
 const Q = new URLSearchParams(location.search);
 const coarse = matchMedia("(pointer: coarse)").matches;
@@ -32,6 +33,7 @@ class Actor {
     this.P = new Poser(fig);
     this.mus = patchFigure(fig);
     this.scene.add(fig.root);
+    this.phys = null;                                    // Physik (Haut, Kleidung, Kollisionsprüfung) – beim ersten Bild angelegt
   }
   prepare(ex) {
     this.need = ex.info.equipment || [];
@@ -231,6 +233,7 @@ async function setExercise(id, first = false) {
   }
   S.ex = ex;
   S.loop = null;
+  phys.jump = true;
   anim.setDuration(ex.info.duration);
   if (S.compare) S.fault = ex.faults[0];
   for (const a of [A, B]) if (a) a.prepare(ex);
@@ -257,6 +260,7 @@ function setCompare(on, faultId) {
   if (B) B.prepare(S.ex);
   S.compare = on;
   S.fault = on ? S.ex.faults.find((f) => f.id === faultId) || S.fault || S.ex.faults[0] : null;
+  phys.jump = true;
   ui.setCompare(on, S.fault);
   markers.set(on ? S.fault.marks : []);
   applyBounds();
@@ -276,6 +280,7 @@ async function setFigure(name, force = false) {
     disposeFigure(oldA, true);
     if (oldB) disposeFigure(oldB, false);
     S.figName = name;
+    phys.jump = true;
     boundsCache.clear();
     applyBounds();
     layout();
@@ -334,11 +339,28 @@ function stopLoop() {
   ui.setLoop(null);
 }
 
+/* ── Physik: läuft in Animationszeit (Zeitlupe = langsamere Physik, Pause = Stillstand) ── */
+const phys = { lastT: null, jump: true };
+function physStep() {
+  const D = S.ex.info.duration;
+  let dt = 0;
+  if (phys.lastT != null) { let d = anim.t - phys.lastT; if (d < -D / 2) d += D; if (d > D / 2) d -= D; dt = Math.abs(d); }
+  phys.lastT = anim.t;
+  for (const a of [A, B]) {
+    if (!a || (a === B && !S.compare)) continue;
+    if (!a.phys) a.phys = new ActorPhysics(a);
+    if (phys.jump || dt > 0.3) a.phys.reset();
+    a.phys.step(dt);
+  }
+  phys.jump = false;
+}
+
 /* ── Pose, Muskeln, Anzeige ── */
 function poseAll() {
   const ex = S.ex, D = ex.info.duration, t = Math.min(anim.t, D - 1e-4), T = anim.T;
   A.pose(ex, t, T, null);
   if (S.compare && B) B.pose(ex, t, T, S.fault);
+  physStep();
   muscles();
   ui.setMuscleLevels(ex.muscles(t, null));
   // Phase und Fortschritt
@@ -540,6 +562,8 @@ window.__demo3d = {
   setCompare, setView, setFigure, setQuality,
   setMuscles(on) { S.muscles = on; S.musK = on ? 1 : 0; ui.setMuscles(on); poseDirty = true; },
   seek(t) { anim.pause(); anim.tween = null; anim.loop = null; anim.scrub = null; anim.t = t; S.loop = null; ui.setLoop(null); ui.setPlaying(false); poseDirty = true; },
+  /** Zeit um dt weiterlaufen lassen und Pose samt Physik rechnen (ohne Zeichnen; für Prüfungen) */
+  advance(dt) { anim.pause(); anim.tween = null; anim.loop = null; anim.t = anim.wrap(anim.t + dt); poseAll(); dirty = true; },
   async frames(n = 3) { for (let i = 0; i < n; i++) await nextFrame(); },
 };
 addEventListener("error", (e) => window.__demo3d.errors.push(String(e.message || e)));

@@ -19,7 +19,8 @@ export const qa = (axis, deg) => new Quaternion().setFromAxisAngle(axis, deg * D
 export const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 export const lerp = (a, b, t) => a + (b - a) * t;
 /** Minimal-Ruck-Verlauf 0→1 (Flash & Hogan 1985): glatte Geschwindigkeit und Beschleunigung an beiden Enden */
-export const mj = (t) => { t = clamp(t, 0, 1); return t * t * t * (t * (t * 6 - 15) + 10); };
+// Ergebnis auf [0, 1] begrenzt: kurz vor 1 liefert die Formel durch Rundung sonst 1 + 2e-16 (→ (1 − x)^a = NaN)
+export const mj = (t) => { t = clamp(t, 0, 1); return Math.min(1, t * t * t * (t * (t * 6 - 15) + 10)); };
 /** Übergang zwischen zwei Zeitpunkten */
 export const ramp = (t, a, b) => mj((t - a) / (b - a));
 export const sideSign = (s) => (s === "L" ? 1 : -1);

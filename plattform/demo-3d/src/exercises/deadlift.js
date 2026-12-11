@@ -7,7 +7,7 @@
    folgen geometrisch aus Kniestellung und Schulterziel (Zwei-Glieder-Kette
    Unterschenkel–Oberschenkel–Rumpf).
    ───────────────────────────────────────────────────────────────────────────── */
-import { Quaternion } from "three";
+import { Quaternion, Vector3 } from "three";
 import { V, AX, qa, DEG, clamp, lerp, mj, ramp, stance, midfoot, footBlobs, wobble, blink, headQ, sideSign, smoothSteps } from "./common.js";
 import { twoBone, frameRot } from "../pose.js";
 import { BAR } from "../equipment.js";
@@ -37,6 +37,15 @@ export const phases = [
 ];
 
 const BASE = { th0: 12, knee: 0.42, lead: 7, drift: 0, wink: 0, lumbar: 0, lock: 0, headUp: 0 };
+
+/**
+ * Testfall für die Kollisionsprüfung (Schalter „Test: Kollision erzwingen“): absichtlich falsche Stangenbahn
+ * 5 cm zu nah am Körper, ohne die Anlage-Korrektur – die Stange fährt durch Schienbeine und Oberschenkel.
+ */
+export const testFault = {
+  id: "test", name: "Test: Stangenbahn durch die Beine", p: { drift: -0.05 }, test: true, marks: [],
+  cause: "Testfall „Kollision erzwingen“: Die Stangenbahn ist absichtlich 5 cm zu nah am Körper programmiert.",
+};
 
 export const faults = [
   {
@@ -85,7 +94,7 @@ function setup(P) {
   const rig = P.rig, R = rig.rest;
   const feet = stance(P, { x: 0.105, z: -0.07, out: 10 });
   const zBar = midfoot(P, feet, 0.62) + 0.017;                       // Stange über der Fußmitte, Schienbein berührt sie gerade
-  const gw = 0.255;                                                  // Griffbreite je Seite (Hände knapp außerhalb der Beine)
+  const gw = 0.265;                                                  // Griffbreite je Seite (Hände knapp außerhalb der Beine, Unterarme streifen die Knie)
   const handDir = V(0, -1, -0.06).normalize(), palm = V(0, 0, -1);   // Obergriff: Handrücken nach vorn
   // Griffpunkt in der Hand (Stange liegt in den Fingern über den Grundgelenken, Hautkontakt siehe hand.js)
   const off = { L: P.cyl("L", "stange").off, R: P.cyl("R", "stange").off };
@@ -95,25 +104,136 @@ function setup(P) {
   const r = shoulderMid.clone().sub(R.pelvis.p);                    // Rumpfvektor Hüfte → Schulter (Ruhe)
   const ankle = {};
   for (const s of ["L", "R"]) ankle[s] = P.footXform(s, feet[s]).ankle;
-  return (cache = { P, feet, zBar, gw, handDir, palm, grip, off, reach, r, rLen: r.length(), psi0: Math.atan2(r.z, r.y), ankle });
+  return (cache = { P, feet, zBar, gw, handDir, palm, grip, off, reach, r, rLen: r.length(), psi0: Math.atan2(r.z, r.y), ankle, front: thighFront(P) });
 }
+
+/**
+ * Haut der Oberschenkel-Vorderseite und des Schritts (gezeichnetes Netz): an ihr liegt die Stange oben an.
+ * Geprüft werden Dreiecke, nicht nur Punkte – die Stange (28 mm) ist dünner als manches Hautdreieck.
+ */
+function thighFront(P) {
+  const fig = P.fig, body = fig.meshes.find((m) => m.material === fig.mats.body) || fig.meshes[0];
+  const g = body.geometry, Pos = g.attributes.position, Nrm = g.attributes.normal, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight;
+  const bones = body.skeleton.bones, R = P.rig.rest;
+  const arm = bones.map((b) => /(UpperArm|Forearm|Hand|Finger)/.test(b.name));
+  const sel = new Uint8Array(Pos.count), v = new Vector3(), n = new Vector3();
+  body.updateMatrixWorld(true);
+  for (let i = 0; i < Pos.count; i++) {
+    let w = 0;
+    for (let k = 0; k < 4; k++) if (arm[SI.getComponent(i, k)]) w += SW.getComponent(i, k);
+    if (w > 0.05) continue;                              // Hände und Arme halten die Stange – nicht mitzählen
+    v.fromBufferAttribute(Pos, i).applyMatrix4(body.matrixWorld);
+    n.fromBufferAttribute(Nrm, i).transformDirection(body.matrixWorld);
+    if (n.z > -0.25 && v.y > R.calfL.p.y + 0.03 && v.y < R.thighL.p.y + 0.02 && Math.abs(v.x) < 0.22) sel[i] = 1;
+  }
+  // Dreiecke mit mindestens einem gewählten Punkt; ihre Punkte werden je Bild mitgerechnet
+  const I = g.index.array, local = new Int32Array(Pos.count).fill(-1), ids = [], tris = [];
+  for (let t = 0; t < I.length; t += 3) {
+    if (!sel[I[t]] && !sel[I[t + 1]] && !sel[I[t + 2]]) continue;
+    for (let e = 0; e < 3; e++) { const i = I[t + e]; if (local[i] < 0) { local[i] = ids.length; ids.push(i); } tris.push(local[i]); }
+  }
+  return { body, ids, tris: Int32Array.from(tris) };
+}
+
+/** Diese Haut in der aktuellen Pose (Höhe y und Tiefe z je Punkt) */
+const _sv = new Vector3();
+function frontYZ(F) {
+  const body = F.body, out = F.yz || (F.yz = new Float64Array(F.ids.length * 2));
+  F.ids.forEach((i, k) => { body.getVertexPosition(i, _sv).applyMatrix4(body.matrixWorld); out[k * 2] = _sv.y; out[k * 2 + 1] = _sv.z; });
+  return out;
+}
+const dSeg2 = (py, pz, ay, az, by, bz) => {
+  const dy = by - ay, dz = bz - az, l = dy * dy + dz * dz;
+  let t = l ? ((py - ay) * dy + (pz - az) * dz) / l : 0;
+  t = t < 0 ? 0 : t > 1 ? 1 : t;
+  return Math.hypot(py - ay - dy * t, pz - az - dz * t);
+};
+/**
+ * Wie tief die Stange (waagrecht, entlang x) in diese Haut ragt (m, > 0 = Überlappung). Die Stange ist eine
+ * Gerade entlang x: Sie schneidet ein Hautdreieck genau dann, wenn ihr Punkt (y, z) in dessen Projektion liegt.
+ */
+function overlapYZ(F, yz, by, bz) {
+  const T = F.tris, r = BAR.gripR;
+  let best = -1;
+  for (let k = 0; k < T.length; k += 3) {
+    const a = T[k] * 2, b = T[k + 1] * 2, c = T[k + 2] * 2;
+    const ay = yz[a], az = yz[a + 1], yb = yz[b], zb = yz[b + 1], cy = yz[c], cz = yz[c + 1];
+    if (by < Math.min(ay, yb, cy) - r || by > Math.max(ay, yb, cy) + r || bz < Math.min(az, zb, cz) - r || bz > Math.max(az, zb, cz) + r) continue;
+    const e = Math.min(dSeg2(by, bz, ay, az, yb, zb), dSeg2(by, bz, yb, zb, cy, cz), dSeg2(by, bz, cy, cz, ay, az));
+    const s1 = (yb - ay) * (bz - az) - (zb - az) * (by - ay), s2 = (cy - yb) * (bz - zb) - (cz - zb) * (by - yb), s3 = (ay - cy) * (bz - cz) - (az - cz) * (by - cy);
+    const inside = (s1 > 0 && s2 > 0 && s3 > 0) || (s1 < 0 && s2 < 0 && s3 < 0);
+    const o = inside ? r + e : r - e;
+    if (o > best) best = o;
+  }
+  return best;
+}
+/** Vorderste Haut (größtes z) auf Höhe y: dort schneidet die Waagrechte die Hautdreiecke (−∞: keine Haut auf dieser Höhe) */
+function frontAt(F, yz, y) {
+  const T = F.tris;
+  let best = -Infinity;
+  for (let k = 0; k < T.length; k += 3) for (let e = 0; e < 3; e++) {
+    const a = T[k + e] * 2, b = T[k + ((e + 1) % 3)] * 2, ya = yz[a], yb = yz[b];
+    if ((ya - y) * (yb - y) > 0 || ya === yb) continue;
+    const z = yz[a + 1] + ((y - ya) / (yb - ya)) * (yz[b + 1] - yz[a + 1]);
+    if (z > best) best = z;
+  }
+  return best;
+}
+/** Stange zu tief in der Haut – oder schon hinter der Vorderseite der Beine (dort kann sie nicht hingelangen)? */
+const blocked = (F, yz, y, z) => overlapYZ(F, yz, y, z) > ALLOW || frontAt(F, yz, y) > z;
+const ALLOW = 0.006;                                   // so weit darf die Stange die Oberschenkel eindrücken (Weichteile, s. physics/softskin.js)
 
 /** Knie (Mitte beider Seiten) aus Schienbeinwinkel */
 function knees(P, C, th, s) {
   const L2 = P.rig.len.calfL, out = {};
   for (const sd of ["L", "R"]) {
-    const kdir = V(0, 0, 1).applyAxisAngle(AX.Y, sideSign(sd) * (10 + 6) * DEG);
+    const kdir = V(0, 0, 1).applyAxisAngle(AX.Y, sideSign(sd) * (10 + 4) * DEG);
     out[sd] = { K: C.ankle[sd].clone().addScaledVector(kdir, Math.sin(th) * L2).addScaledVector(AX.Y, Math.cos(th) * L2), kdir };
   }
   return out;
 }
 
+/**
+ * Pose zum Zeitpunkt t. Oben liegt die Stange am Oberschenkel an: Ragt sie tiefer als ALLOW in die (unverformte)
+ * Haut, schwenken die gestreckten Arme um die Schultern nach vorn, bis die Stange nur noch so weit eindrückt –
+ * der Oberschenkel schiebt die Stange weg. Rumpf und Beine bleiben, nur die Arme folgen. Stetig in t.
+ */
 export function pose(P, t, T, fault) {
+  const r = solvePose(P, t, T, fault);
+  if (fault && fault.test) return r;                     // Testfall: Bahn bewusst nicht korrigieren
+  const bar = r.equip.barbell.pos, rig = P.rig;
+  const yz = frontYZ(cache.front);
+  if (!blocked(cache.front, yz, bar.y, bar.z)) return r;
+  const S = rig.pos("armL").add(rig.pos("armR")).multiplyScalar(0.5);
+  const dy = bar.y - S.y, dz = bar.z - S.z;
+  const at = (a) => [S.y + dy * Math.cos(a) + dz * Math.sin(a), S.z - dy * Math.sin(a) + dz * Math.cos(a)];
+  // kleinste Schwenkung nach vorn, bei der die Stange nur noch anliegt: erst in kleinen Schritten vortasten
+  // (so bleibt die Korrektur von Bild zu Bild stetig), dann im letzten Schritt halbieren
+  let lo = 0, hi = 0.45;
+  for (let a = 0.01; a <= 0.45 + 1e-9; a += 0.01) { const [y, z] = at(a); if (blocked(cache.front, yz, y, z)) lo = a; else { hi = a; break; } }
+  for (let i = 0; i < 10; i++) { const m = 0.5 * (lo + hi), [y, z] = at(m); if (blocked(cache.front, yz, y, z)) lo = m; else hi = m; }
+  const [y, z] = at(hi), ddz = z - bar.z;
+  bar.y = y; bar.z = z;
+  // Hand schwenkt mit dem Arm (starr um die Schultern): Abstand Schulter–Handgelenk bleibt, die Stange bleibt in der Hand
+  const spec = P.lastSpec;
+  for (const sd of ["L", "R"]) {
+    const a = spec.arms[sd];
+    a.bar.y = y; a.bar.z = z;
+    a.dir = a.dir.clone().applyAxisAngle(AX.X, -hi);
+    a.palm = a.palm.clone().applyAxisAngle(AX.X, -hi);
+  }
+  P.apply(spec);
+  for (const c of r.contacts) if (c.reach === 0.3) c.z = z;     // Kontaktschatten der Scheiben
+  r.marks.bar.z += ddz;
+  return r;
+}
+
+function solvePose(P, t, T, fault) {
   const prm = { ...BASE, ...(fault ? fault.p : {}) };
   const C = setup(P), rig = P.rig, L1 = rig.len.thighL;
   const p = liftAt(t);
   // Stangenbahn: senkrecht über der Fußmitte (Fehlerbild: bogenförmig nach vorn)
-  const zb = C.zBar + prm.drift * Math.sin(Math.PI * clamp(p * 1.1, 0, 1)) + 0.007 * ramp(p, 0.8, 1);   // oben liegt die Stange an der Hose an
+  const zb = C.zBar + prm.drift * Math.sin(Math.PI * clamp(p * 1.1, 0, 1)) + 0.007 * ramp(p, 0.8, 1);   // oben liegt die Stange an den Oberschenkeln an
   // Kniewinkel: zuerst strecken die Knie (bis die Stange auf Kniehöhe ist), dann die Hüfte
   // (Kniescheibe muss hinter der Stange bleiben: Schienbein kurz senkrecht bis leicht zurück, wenn die Stange am Knie ist)
   const kEnd = prm.knee, kHold = prm.knee + 0.13;

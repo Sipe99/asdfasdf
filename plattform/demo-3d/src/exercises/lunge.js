@@ -36,6 +36,12 @@ export const phases = [
 
 const BASE = { backHeel: 56, backKnee: 0.115, backThigh: 4, frontShin: 7, lean: 7, valgus: 0, qLand: 0.4 };
 
+/** Testfall für die Kollisionsprüfung: das hintere Knie geht in der Tiefe 3 cm unter den Boden */
+export const testFault = {
+  id: "test", name: "Test: Knie im Boden", p: { backKnee: -0.03 }, test: true, marks: [],
+  cause: "Testfall „Kollision erzwingen“: Das hintere Knie ist absichtlich unter dem Boden programmiert.",
+};
+
 export const faults = [
   {
     id: "valgus", name: "Vorderes Knie kippt nach innen", p: { valgus: 24 },
@@ -174,7 +180,13 @@ export function pose(P, t, T, fault) {
   P.apply(spec);
   // Hände bleiben auf ihrem Hautstück an der Hüfte (Rumpf und Becken bewegen sich gegeneinander): zweiter Durchgang
   if (P.surf.huefte && !fitting) {
-    for (const sd of ["L", "R"]) arms[sd] = P.skinArm("huefte", sd, arms[sd]);
+    // Starke Vorlage (Fehlerbild): Das Becken kippt so weit, dass die Finger in die Leiste des vorderen Beins
+    // drücken würden – die Hand kippt im Handgelenk zurück (Finger bleiben etwa waagrecht), der Handballen bleibt liegen
+    const tilt = Math.max(0, lam - 10) * 0.8 * DEG;
+    for (const sd of ["L", "R"]) {
+      arms[sd] = P.skinArm("huefte", sd, arms[sd]);
+      if (tilt > 0) { arms[sd].dir = arms[sd].dir.clone().applyAxisAngle(AX.X, -tilt); arms[sd].palm = arms[sd].palm.clone().applyAxisAngle(AX.X, -tilt); }
+    }
     P.apply(spec);
   }
   return {

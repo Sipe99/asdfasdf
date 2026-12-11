@@ -125,13 +125,15 @@ export function pose(P, t, T, fault) {
   const B = C.body(a);
   let qp, qc, pelvisPos = B.pelvis;
   if (prm.sag) {
-    // Hüfte sinkt: Beine kippen um die Knöchel nach unten, Rumpf verbindet Hüfte und (gehaltene) Schulter
-    const Bs = C.body(a, prm.sag);
+    // Hüfte sinkt: Beine kippen um die Knöchel nach unten, Rumpf verbindet Hüfte und (gehaltene) Schulter.
+    // Nach unten hin weniger Durchhang: In der Tiefe liegt die Hüfte auf dem Boden auf, statt hindurchzugehen
+    const sag = prm.sag * (1 - 0.72 * s);
+    const Bs = C.body(a, sag);
     pelvisPos = Bs.pelvis;
     const v = B.shoulder.clone().sub(Bs.pelvis);
     const ang = Math.atan2(v.z, v.y) / DEG - Math.atan2(C.r.z, C.r.y) / DEG;
-    qp = qa(AX.X, ang + prm.sag * 0.9);
-    qc = qa(AX.X, ang - prm.sag * 0.35);
+    qp = qa(AX.X, ang + sag * 0.9);
+    qc = qa(AX.X, ang - sag * 0.35);
   } else {
     qp = qa(AX.X, B.beta);
     qc = qa(AX.X, B.beta);

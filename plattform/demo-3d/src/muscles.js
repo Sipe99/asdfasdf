@@ -8,6 +8,7 @@
    ───────────────────────────────────────────────────────────────────────────── */
 import { BufferAttribute, Vector3, Vector4, Color } from "three";
 import { MUSCLES } from "./exercises/common.js";
+import { softShader, softUniforms } from "./physics/softskin.js";
 
 const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const band = (x, a, b, soft) => ss(a - soft, a + soft, x) * (1 - ss(b - soft, b + soft, x));
@@ -136,6 +137,7 @@ export function patchFigure(fig) {
   const U = {
     uMA: { value: new Vector4() }, uMB: { value: new Vector4() }, uMC: { value: new Vector4() },
     uMOn: { value: 0 }, uMLo: { value: new Color(0xffb22e) }, uMHi: { value: new Color(0xff2d1f) },
+    ...softUniforms(),                                   // elastische Haut (physics/softskin.js), anfangs aus
   };
   for (const m of Object.values(fig.mats)) {
     m.onBeforeCompile = (sh) => {
@@ -147,8 +149,9 @@ export function patchFigure(fig) {
         .replace("#include <common>", "#include <common>\nuniform float uMOn; uniform vec3 uMLo; uniform vec3 uMHi;\nvarying float vMAct; varying float vMCov;")
         .replace("#include <map_fragment>", "#include <map_fragment>\nfloat mAct = smoothstep(0.1, 0.95, vMAct) * uMOn;\nvec3 mCol = mix(uMLo, uMHi, smoothstep(0.4, 0.9, vMAct));\nfloat mLum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));\ndiffuseColor.rgb = mix(diffuseColor.rgb, mCol * clamp(mLum * 2.4, 0.38, 1.1), mAct * 0.74);")
         .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += mCol * mAct * 0.06;");
+      softShader(sh, U);
     };
-    m.customProgramCacheKey = () => "muskeln";
+    m.customProgramCacheKey = () => "muskeln+haut";
     m.needsUpdate = true;
   }
   return {

@@ -33,7 +33,7 @@ const BASE = { depth: 1, shin: 34, hipBelow: 0.03, knees: 4, heel: 0, wink: 4, l
 
 export const faults = [
   {
-    id: "valgus", name: "Knie fallen nach innen", p: { knees: -26 },
+    id: "valgus", name: "Knie fallen nach innen", p: { knees: -8 },     // Knie deutlich innerhalb der Füße (8 cm je Seite), berühren sich aber nicht
     marks: [["kneeL", "Knie kippt nach innen"], ["kneeR", ""]],
     text: "Die Knie wandern nach innen statt über die Zehen. Das belastet Knieband und Kniescheibe. Knie aktiv nach außen schieben, Fußgewölbe halten.",
   },

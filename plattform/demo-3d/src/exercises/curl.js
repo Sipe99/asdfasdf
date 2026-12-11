@@ -31,7 +31,13 @@ export const phases = [
   { id: "end", name: "Endposition", t0: 3.7, t1: DUR, cue: "Arme fast gestreckt, Spannung halten, nicht durchschwingen." },
 ];
 
-const BASE = { lo: 12, hi: 142, elev: 10, swing: 0, wrist: 0 };
+const BASE = { lo: 12, hi: 142, elev: 10, hang: 10, swing: 0, wrist: 0 };
+
+/** Testfall für die Kollisionsprüfung: Hanteln hängen zu nah am Körper – die inneren Köpfe stecken in den Oberschenkeln */
+export const testFault = {
+  id: "test", name: "Test: Hanteln im Oberschenkel", p: { hang: 1 }, test: true, marks: [],
+  cause: "Testfall „Kollision erzwingen“: Die Arme hängen absichtlich zu nah am Körper.",
+};
 
 export const faults = [
   {
@@ -50,7 +56,7 @@ export const faults = [
     text: "Die Hanteln werden weder ganz abgesenkt noch ganz hochgeführt. Der Bizeps arbeitet nur im mittleren Bereich. Volle Bewegung mit kontrolliertem Tempo.",
   },
   {
-    id: "wrist", name: "Handgelenke knicken ein", p: { wrist: 34 },
+    id: "wrist", name: "Handgelenke knicken ein", p: { wrist: 34, hi: 124 },     // eingerollt stößt die Hantel früher an die Brust
     marks: [["handL", "Handgelenk gebeugt"]],
     text: "Die Handgelenke rollen ein, die Unterarmbeuger übernehmen einen Teil der Arbeit. Handgelenke neutral halten, Gewicht verringern.",
   },
@@ -73,7 +79,9 @@ export function pose(P, t, T, fault) {
   const swing = prm.swing ? prm.swing * Math.sin(Math.PI * clamp((t - 0.45) / 1.6, 0, 1)) : 0;
   const dip = prm.swing ? 0.025 * Math.sin(Math.PI * clamp((t - 0.3) / 0.6, 0, 1)) : 0;
   const elbow = lerp(prm.lo, prm.hi, f);
-  const elev = lerp(4, prm.elev, f) + swing * 0.5;
+  // hängend leicht vor den Oberschenkeln: die inneren Hantelköpfe (Ø 13 cm) liegen an, statt einzutauchen
+  // (Kollisionsprüfung, physics/monitor.js)
+  const elev = lerp(prm.hang, prm.elev, f) + swing * 0.5;
   const breath = t < 0.5 ? 1 : t < 1.7 ? 1 - ramp(t, 0.5, 1.7) : t < 2.1 ? 0 : t < 3.7 ? ramp(t, 2.1, 3.7) : 1;
   const L1 = rig.len.thighL, L2 = rig.len.calfL;
   const standY = rig.rest.pelvis.p.y - 0.004 - dip;
