@@ -2547,8 +2547,8 @@
     padding-top:calc(env(safe-area-inset-top) + 12px);
     background:var(--sb-fade); -webkit-backdrop-filter:none; backdrop-filter:none;
   }
-  /* Foto-Hintergrund (Liquid Glass): Glas bleibt, nur der obere Rand geht in die Farbe der Statusleiste über */
-  html.is-standalone body.glass-bg header.appbar{ background:var(--sb-fade), var(--glass-bg) !important; }
+  /* Foto-Hintergrund (Liquid Glass): Glas bleibt, nur der obere Rand geht in die Farbe der Statusleiste über
+     (seit v0.8.7 trägt .main-edge dieses Material, siehe unten) */
   /* Fitness-Player (ganzer Bildschirm): gleicher weicher Übergang über seinem farbigen Lichtschein (Rest wie in fitness.css) */
   html.is-standalone .fx-player{
     background:
@@ -2556,6 +2556,64 @@
       radial-gradient(120% 55% at 50% 0%, color-mix(in srgb, var(--fx-phase-c) 16%, transparent), transparent 72%),
       var(--bg);
   }
+  /* ===== v0.8.7: Keine harten Kanten beim Scrollen ===================================================================
+     1) Unter der Kopfzeile: Beim Hochscrollen löst sich der Inhalt weich auf, statt an einer Linie abgeschnitten zu werden.
+        Das Element .main-edge (aus helpers.js) liegt direkt unter der Kopfzeile, hat genau ihr „Material“ (Farbe + Unschärfe)
+        und läuft nach unten aus. Seine Deckkraft wächst mit den ersten 24 px Scrollweg – in Ruhe ist nichts abgedeckt.
+     2) In Menü/Einstellungen, Fenstern und Listen: Maske am Scroll-Bereich (Klassen .se-y/.se-x aus helpers.js). Darunter
+        liegt Glas, dessen Farbe sich nicht nachmalen lässt – die Maske lässt den Inhalt einfach durchsichtig auslaufen. */
+  body{ --hdr-mat:color-mix(in srgb, var(--bg) 40%, transparent); --hdr-blur:blur(18px); }
+  body.glass-bg{ --hdr-mat:var(--glass-bg); --hdr-blur:blur(var(--gb-blur)) saturate(185%); }
+  html.is-standalone body:not(.glass-bg){ --hdr-mat:var(--bg); --hdr-blur:none; }
+  .main-edge{
+    position:absolute; left:0; right:0; top:0; height:26px; z-index:8; pointer-events:none; opacity:0;
+    background:var(--hdr-mat);
+    -webkit-backdrop-filter:var(--hdr-blur); backdrop-filter:var(--hdr-blur);
+    -webkit-mask-image:linear-gradient(180deg, #000 0%, rgba(0,0,0,.86) 22%, rgba(0,0,0,.56) 46%, rgba(0,0,0,.24) 72%, transparent 100%);
+    mask-image:linear-gradient(180deg, #000 0%, rgba(0,0,0,.86) 22%, rgba(0,0,0,.56) 46%, rgba(0,0,0,.24) 72%, transparent 100%);
+  }
+  /* Mit Unschärfe (Browser, Foto-Hintergrund): Kopfzeile und Übergang müssen EINE Fläche sein – zwei getrennt weichgezeichnete
+     Flächen hätten an ihrer Grenze wieder eine Kante. Darum trägt .main-edge hier auch das Material der Kopfzeile: oben so hoch
+     wie die Kopfzeile immer sichtbar, darunter der Übergang, der mit dem Scrollweg wächst (--edge-o, aus helpers.js). */
+  html:not(.is-standalone) .main-edge, body.glass-bg .main-edge{
+    top:0 !important; height:calc(var(--hdr-h, 0px) + 26px); z-index:6; opacity:1 !important;
+    -webkit-mask-image:linear-gradient(#000, #000), linear-gradient(180deg, #000 0%, rgba(0,0,0,.86) 22%, rgba(0,0,0,.56) 46%, rgba(0,0,0,.24) 72%, transparent 100%);
+    mask-image:linear-gradient(#000, #000), linear-gradient(180deg, #000 0%, rgba(0,0,0,.86) 22%, rgba(0,0,0,.56) 46%, rgba(0,0,0,.24) 72%, transparent 100%);
+    /* Auch in Ruhe keine harte Unterkante: das Material läuft schon über den unteren 14 px der Kopfzeile aus (dort steht nichts) */
+    -webkit-mask-size:100% max(0px, calc(var(--hdr-h, 0px) - 14px)), 100% calc(14px + 26px * var(--edge-o, 0));
+    mask-size:100% max(0px, calc(var(--hdr-h, 0px) - 14px)), 100% calc(14px + 26px * var(--edge-o, 0));
+    -webkit-mask-position:0 0, 0 max(0px, calc(var(--hdr-h, 0px) - 14px));
+    mask-position:0 0, 0 max(0px, calc(var(--hdr-h, 0px) - 14px));
+    -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat;
+  }
+  html.is-standalone body.glass-bg .main-edge{ background:var(--sb-fade) 0 0 / 100% var(--hdr-h, 0px) no-repeat, var(--glass-bg); }
+  html:not(.is-standalone) header.appbar{ background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; }
+  html body.glass-bg header.appbar, html.is-standalone body.glass-bg header.appbar{ background:transparent !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+  /* Home-App ohne Foto: In Ruhe läuft die Kopfzeile in den Lichtschein aus (v0.8.6). Beim Scrollen füllt sie sich im selben
+     Maß wie .main-edge erscheint, damit Kopfzeile und Übergang darunter dieselbe Farbe haben. */
+  html.is-standalone body:not(.glass-bg) header.appbar::before{
+    content:''; position:absolute; inset:0; z-index:-1; pointer-events:none; background:var(--bg); opacity:var(--edge-o, 0);
+  }
+  @property --se-t{ syntax:"<length>"; inherits:false; initial-value:0px; }
+  @property --se-b{ syntax:"<length>"; inherits:false; initial-value:0px; }
+  @property --se-l{ syntax:"<length>"; inherits:false; initial-value:0px; }
+  @property --se-r{ syntax:"<length>"; inherits:false; initial-value:0px; }
+  .se-y{
+    -webkit-mask-image:linear-gradient(180deg, transparent 0, rgba(0,0,0,.5) calc(var(--se-t) * .42), rgba(0,0,0,.86) calc(var(--se-t) * .75), #000 var(--se-t), #000 calc(100% - var(--se-b)), rgba(0,0,0,.86) calc(100% - var(--se-b) * .75), rgba(0,0,0,.5) calc(100% - var(--se-b) * .42), transparent 100%);
+    mask-image:linear-gradient(180deg, transparent 0, rgba(0,0,0,.5) calc(var(--se-t) * .42), rgba(0,0,0,.86) calc(var(--se-t) * .75), #000 var(--se-t), #000 calc(100% - var(--se-b)), rgba(0,0,0,.86) calc(100% - var(--se-b) * .75), rgba(0,0,0,.5) calc(100% - var(--se-b) * .42), transparent 100%);
+  }
+  .se-x{
+    -webkit-mask-image:linear-gradient(90deg, transparent 0, rgba(0,0,0,.5) calc(var(--se-l) * .42), rgba(0,0,0,.86) calc(var(--se-l) * .75), #000 var(--se-l), #000 calc(100% - var(--se-r)), rgba(0,0,0,.86) calc(100% - var(--se-r) * .75), rgba(0,0,0,.5) calc(100% - var(--se-r) * .42), transparent 100%);
+    mask-image:linear-gradient(90deg, transparent 0, rgba(0,0,0,.5) calc(var(--se-l) * .42), rgba(0,0,0,.86) calc(var(--se-l) * .75), #000 var(--se-l), #000 calc(100% - var(--se-r)), rgba(0,0,0,.86) calc(100% - var(--se-r) * .75), rgba(0,0,0,.5) calc(100% - var(--se-r) * .42), transparent 100%);
+  }
+  /* Der Inhalt läuft unter der Kopfzeile durch (wie in iPhone-Apps): main beginnt ganz oben, der Platz für die Kopfzeile ist
+     Innenabstand. So liegt unter durchscheinender Kopfzeile (Browser, Foto-Hintergrund) derselbe Inhalt wie unter .main-edge –
+     es entsteht keine Kante zwischen beiden. --hdr-h setzt helpers.js; ohne Wert (0) bleibt alles wie früher. */
+  #view-container{ margin-top:calc(-1 * var(--hdr-h, 0px)); padding-top:calc(var(--hdr-h, 0px) + 4px); scroll-padding-top:calc(var(--hdr-h, 0px) + 8px); }
+  body.desktop-view #view-container{ margin-top:calc(-1 * var(--hdr-h, 0px)); padding-top:calc(var(--hdr-h, 0px) + 14px); }
+  header.appbar, body.glass-bg header.appbar{ z-index:7; }
+  /* Menü/Einstellungen: keine feste Trennlinie unter dem Kopf – den Übergang macht der weiche Rand der Liste */
+  .menu-drawer-header{ border-bottom-color:transparent; }
   /* v0.8.4: Die App-Hülle ist genau so hoch wie der Bereich, den iOS der Seite wirklich gibt (body = position:fixed, height:100%).
      Keine Viewport-Einheiten (100vh/100lvh sind in der iPhone-Home-Bildschirm-App ab iOS 26.1 um die Statusleiste zu groß)
      und nie screen.height: alles, was höher ist als der sichtbare Bereich, wird unten abgeschnitten – samt Navigationsleiste. */
@@ -14832,7 +14890,7 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
   // verschieden eingestellt sind. Der Modus wird gemerkt, damit die Leiste beim nächsten Start sofort stimmt (Skript im <head>).
   let __themeStartPending = true;    // der erste Aufruf von applyAppSettings() beim Start ist vorläufig (Grundeinstellungen)
   let __themeFromSettings = false;   // wurde der Modus schon aus echten Einstellungen gesetzt?
-  let __sbBase = "#F5F3EE", __sbQueued = false;
+  let __sbBase = "#F5F3EE", __sbQueued = false, __sbHtml = "";
   function updateStatusBarColor(remember){
     const isDark = document.body.classList.contains("dark");
     __sbBase = isDark ? "#20232A" : "#F5F3EE";
@@ -14867,6 +14925,9 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
     let color = __sbBase;
     try{ color = __sbColor(); }catch(e){}
     document.querySelectorAll('meta[name="theme-color"]').forEach(el=>{ if(el.getAttribute("content") !== color) el.setAttribute("content", color); });
+    // v0.8.7: dieselbe Farbe auch als Seitenhintergrund (html) – je nach iOS-Version richtet sich die Statusleiste danach statt
+    // nach theme-color. Sichtbar ist dieser Hintergrund nicht: die App-Hülle deckt ihn ganz ab.
+    try{ if(__sbHtml !== color){ __sbHtml = color; document.documentElement.style.backgroundColor = color; } }catch(e){}
   }
   try{
     const queue = ()=>{ if(__sbQueued) return; __sbQueued = true; requestAnimationFrame(()=>{ __sbQueued = false; __sbApply(); }); };
@@ -17116,6 +17177,74 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
         try{ heal(); }catch(err){}
       }, 160);
     }, true);
+  })();
+
+  // v0.8.7: Keine harten Kanten beim Scrollen (Gestaltung in platform.css, Abschnitt v0.8.7).
+  // 1) Unter der Kopfzeile: .main-edge wird mit den ersten 24 px Scrollweg sichtbar (in Ruhe nichts abgedeckt).
+  (function(){
+    const dev = document.querySelector(".device"), main = document.getElementById("view-container"), hdr = document.querySelector("header.appbar");
+    if(!dev || !main || !hdr) return;
+    const edge = document.createElement("div");
+    edge.className = "main-edge"; edge.setAttribute("aria-hidden", "true");
+    dev.appendChild(edge);
+    const F = 24;
+    let last = -1, top = -1, queued = false;
+    function update(){
+      queued = false;
+      const t = hdr.offsetTop + hdr.offsetHeight;                 // Unterkante der Kopfzeile (auch bei anderer Schriftgröße)
+      if(t !== top){ top = t; edge.style.top = t + "px"; dev.style.setProperty("--hdr-h", t + "px"); }
+      const v = Math.round(Math.max(0, Math.min(1, (main.scrollTop || 0) / F)) * 100) / 100;
+      if(v === last) return;
+      last = v;
+      edge.style.opacity = String(v);
+      edge.style.setProperty("--edge-o", String(v));
+      hdr.style.setProperty("--edge-o", String(v));
+    }
+    const queue = ()=>{ if(!queued){ queued = true; requestAnimationFrame(update); } };
+    main.addEventListener("scroll", queue, { passive:true });
+    window.addEventListener("resize", queue);
+    try{ if(window.ResizeObserver){ const ro = new ResizeObserver(queue); ro.observe(main); ro.observe(hdr); } }catch(e){}
+    try{ new MutationObserver(queue).observe(main, { childList:true }); }catch(e){}   // neue Ansicht: Scrollstand kann ohne Ereignis springen
+    update();
+  })();
+
+  // 2) Scroll-Bereiche in Menü/Einstellungen, Fenstern, Listen und Fitness: Der Inhalt läuft am Rand durchsichtig aus –
+  //    oben erst, wenn gescrollt wurde, unten nur, solange noch etwas folgt (wächst mit dem Scrollweg, kein Springen).
+  (function(){
+    const SEL_Y = ".menu-drawer-body, .sheet-body, .plz-list, .fx-pl-main, .fx-sum-scroll, #block-site-picker-grid";
+    const SEL_X = ".pdf-strip, .wcs-chips, .fx-chips";
+    const SEL = SEL_Y + ", " + SEL_X, FY = 24, FX = 18;
+    const pending = new Set();
+    let raf = 0, all = false;
+    function set(el, key, prop, v){ if(el[key] !== v){ el[key] = v; el.style.setProperty(prop, v + "px"); } }
+    function measure(el){
+      if(!el.isConnected) return;
+      if(el.matches(SEL_Y)){
+        const max = el.scrollHeight - el.clientHeight;
+        const t = max > 1 ? Math.min(FY, Math.max(0, Math.round(el.scrollTop))) : 0;
+        const b = max > 1 ? Math.min(FY, Math.max(0, Math.round(max - el.scrollTop))) : 0;
+        set(el, "__seT", "--se-t", t); set(el, "__seB", "--se-b", b);
+        el.classList.toggle("se-y", t > 0 || b > 0);
+      }
+      if(el.matches(SEL_X)){
+        const max = el.scrollWidth - el.clientWidth;
+        const l = max > 1 ? Math.min(FX, Math.max(0, Math.round(el.scrollLeft))) : 0;
+        const r = max > 1 ? Math.min(FX, Math.max(0, Math.round(max - el.scrollLeft))) : 0;
+        set(el, "__seL", "--se-l", l); set(el, "__seR", "--se-r", r);
+        el.classList.toggle("se-x", l > 0 || r > 0);
+      }
+    }
+    function flush(){
+      raf = 0;
+      if(all){ all = false; document.querySelectorAll(SEL).forEach(el=>pending.add(el)); }
+      pending.forEach(measure); pending.clear();
+    }
+    function queue(el){ if(el) pending.add(el); else all = true; if(!raf) raf = requestAnimationFrame(flush); }
+    document.addEventListener("scroll", (e)=>{ const el = e.target; if(el && el.nodeType === 1 && el.matches(SEL)) queue(el); }, { capture:true, passive:true });
+    window.addEventListener("resize", ()=>queue(null));
+    document.addEventListener("transitionend", ()=>queue(null), true);
+    try{ new MutationObserver(()=>queue(null)).observe(document.body, { subtree:true, childList:true, attributes:true, attributeFilter:["class"] }); }catch(e){}
+    queue(null);
   })();
 
   /* ================================================================================================================

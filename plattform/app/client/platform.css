@@ -151,8 +151,8 @@
     padding-top:calc(env(safe-area-inset-top) + 12px);
     background:var(--sb-fade); -webkit-backdrop-filter:none; backdrop-filter:none;
   }
-  /* Foto-Hintergrund (Liquid Glass): Glas bleibt, nur der obere Rand geht in die Farbe der Statusleiste über */
-  html.is-standalone body.glass-bg header.appbar{ background:var(--sb-fade), var(--glass-bg) !important; }
+  /* Foto-Hintergrund (Liquid Glass): Glas bleibt, nur der obere Rand geht in die Farbe der Statusleiste über
+     (seit v0.8.7 trägt .main-edge dieses Material, siehe unten) */
   /* Fitness-Player (ganzer Bildschirm): gleicher weicher Übergang über seinem farbigen Lichtschein (Rest wie in fitness.css) */
   html.is-standalone .fx-player{
     background:
@@ -160,6 +160,64 @@
       radial-gradient(120% 55% at 50% 0%, color-mix(in srgb, var(--fx-phase-c) 16%, transparent), transparent 72%),
       var(--bg);
   }
+  /* ===== v0.8.7: Keine harten Kanten beim Scrollen ===================================================================
+     1) Unter der Kopfzeile: Beim Hochscrollen löst sich der Inhalt weich auf, statt an einer Linie abgeschnitten zu werden.
+        Das Element .main-edge (aus helpers.js) liegt direkt unter der Kopfzeile, hat genau ihr „Material“ (Farbe + Unschärfe)
+        und läuft nach unten aus. Seine Deckkraft wächst mit den ersten 24 px Scrollweg – in Ruhe ist nichts abgedeckt.
+     2) In Menü/Einstellungen, Fenstern und Listen: Maske am Scroll-Bereich (Klassen .se-y/.se-x aus helpers.js). Darunter
+        liegt Glas, dessen Farbe sich nicht nachmalen lässt – die Maske lässt den Inhalt einfach durchsichtig auslaufen. */
+  body{ --hdr-mat:color-mix(in srgb, var(--bg) 40%, transparent); --hdr-blur:blur(18px); }
+  body.glass-bg{ --hdr-mat:var(--glass-bg); --hdr-blur:blur(var(--gb-blur)) saturate(185%); }
+  html.is-standalone body:not(.glass-bg){ --hdr-mat:var(--bg); --hdr-blur:none; }
+  .main-edge{
+    position:absolute; left:0; right:0; top:0; height:26px; z-index:8; pointer-events:none; opacity:0;
+    background:var(--hdr-mat);
+    -webkit-backdrop-filter:var(--hdr-blur); backdrop-filter:var(--hdr-blur);
+    -webkit-mask-image:linear-gradient(180deg, #000 0%, rgba(0,0,0,.86) 22%, rgba(0,0,0,.56) 46%, rgba(0,0,0,.24) 72%, transparent 100%);
+    mask-image:linear-gradient(180deg, #000 0%, rgba(0,0,0,.86) 22%, rgba(0,0,0,.56) 46%, rgba(0,0,0,.24) 72%, transparent 100%);
+  }
+  /* Mit Unschärfe (Browser, Foto-Hintergrund): Kopfzeile und Übergang müssen EINE Fläche sein – zwei getrennt weichgezeichnete
+     Flächen hätten an ihrer Grenze wieder eine Kante. Darum trägt .main-edge hier auch das Material der Kopfzeile: oben so hoch
+     wie die Kopfzeile immer sichtbar, darunter der Übergang, der mit dem Scrollweg wächst (--edge-o, aus helpers.js). */
+  html:not(.is-standalone) .main-edge, body.glass-bg .main-edge{
+    top:0 !important; height:calc(var(--hdr-h, 0px) + 26px); z-index:6; opacity:1 !important;
+    -webkit-mask-image:linear-gradient(#000, #000), linear-gradient(180deg, #000 0%, rgba(0,0,0,.86) 22%, rgba(0,0,0,.56) 46%, rgba(0,0,0,.24) 72%, transparent 100%);
+    mask-image:linear-gradient(#000, #000), linear-gradient(180deg, #000 0%, rgba(0,0,0,.86) 22%, rgba(0,0,0,.56) 46%, rgba(0,0,0,.24) 72%, transparent 100%);
+    /* Auch in Ruhe keine harte Unterkante: das Material läuft schon über den unteren 14 px der Kopfzeile aus (dort steht nichts) */
+    -webkit-mask-size:100% max(0px, calc(var(--hdr-h, 0px) - 14px)), 100% calc(14px + 26px * var(--edge-o, 0));
+    mask-size:100% max(0px, calc(var(--hdr-h, 0px) - 14px)), 100% calc(14px + 26px * var(--edge-o, 0));
+    -webkit-mask-position:0 0, 0 max(0px, calc(var(--hdr-h, 0px) - 14px));
+    mask-position:0 0, 0 max(0px, calc(var(--hdr-h, 0px) - 14px));
+    -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat;
+  }
+  html.is-standalone body.glass-bg .main-edge{ background:var(--sb-fade) 0 0 / 100% var(--hdr-h, 0px) no-repeat, var(--glass-bg); }
+  html:not(.is-standalone) header.appbar{ background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; }
+  html body.glass-bg header.appbar, html.is-standalone body.glass-bg header.appbar{ background:transparent !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+  /* Home-App ohne Foto: In Ruhe läuft die Kopfzeile in den Lichtschein aus (v0.8.6). Beim Scrollen füllt sie sich im selben
+     Maß wie .main-edge erscheint, damit Kopfzeile und Übergang darunter dieselbe Farbe haben. */
+  html.is-standalone body:not(.glass-bg) header.appbar::before{
+    content:''; position:absolute; inset:0; z-index:-1; pointer-events:none; background:var(--bg); opacity:var(--edge-o, 0);
+  }
+  @property --se-t{ syntax:"<length>"; inherits:false; initial-value:0px; }
+  @property --se-b{ syntax:"<length>"; inherits:false; initial-value:0px; }
+  @property --se-l{ syntax:"<length>"; inherits:false; initial-value:0px; }
+  @property --se-r{ syntax:"<length>"; inherits:false; initial-value:0px; }
+  .se-y{
+    -webkit-mask-image:linear-gradient(180deg, transparent 0, rgba(0,0,0,.5) calc(var(--se-t) * .42), rgba(0,0,0,.86) calc(var(--se-t) * .75), #000 var(--se-t), #000 calc(100% - var(--se-b)), rgba(0,0,0,.86) calc(100% - var(--se-b) * .75), rgba(0,0,0,.5) calc(100% - var(--se-b) * .42), transparent 100%);
+    mask-image:linear-gradient(180deg, transparent 0, rgba(0,0,0,.5) calc(var(--se-t) * .42), rgba(0,0,0,.86) calc(var(--se-t) * .75), #000 var(--se-t), #000 calc(100% - var(--se-b)), rgba(0,0,0,.86) calc(100% - var(--se-b) * .75), rgba(0,0,0,.5) calc(100% - var(--se-b) * .42), transparent 100%);
+  }
+  .se-x{
+    -webkit-mask-image:linear-gradient(90deg, transparent 0, rgba(0,0,0,.5) calc(var(--se-l) * .42), rgba(0,0,0,.86) calc(var(--se-l) * .75), #000 var(--se-l), #000 calc(100% - var(--se-r)), rgba(0,0,0,.86) calc(100% - var(--se-r) * .75), rgba(0,0,0,.5) calc(100% - var(--se-r) * .42), transparent 100%);
+    mask-image:linear-gradient(90deg, transparent 0, rgba(0,0,0,.5) calc(var(--se-l) * .42), rgba(0,0,0,.86) calc(var(--se-l) * .75), #000 var(--se-l), #000 calc(100% - var(--se-r)), rgba(0,0,0,.86) calc(100% - var(--se-r) * .75), rgba(0,0,0,.5) calc(100% - var(--se-r) * .42), transparent 100%);
+  }
+  /* Der Inhalt läuft unter der Kopfzeile durch (wie in iPhone-Apps): main beginnt ganz oben, der Platz für die Kopfzeile ist
+     Innenabstand. So liegt unter durchscheinender Kopfzeile (Browser, Foto-Hintergrund) derselbe Inhalt wie unter .main-edge –
+     es entsteht keine Kante zwischen beiden. --hdr-h setzt helpers.js; ohne Wert (0) bleibt alles wie früher. */
+  #view-container{ margin-top:calc(-1 * var(--hdr-h, 0px)); padding-top:calc(var(--hdr-h, 0px) + 4px); scroll-padding-top:calc(var(--hdr-h, 0px) + 8px); }
+  body.desktop-view #view-container{ margin-top:calc(-1 * var(--hdr-h, 0px)); padding-top:calc(var(--hdr-h, 0px) + 14px); }
+  header.appbar, body.glass-bg header.appbar{ z-index:7; }
+  /* Menü/Einstellungen: keine feste Trennlinie unter dem Kopf – den Übergang macht der weiche Rand der Liste */
+  .menu-drawer-header{ border-bottom-color:transparent; }
   /* v0.8.4: Die App-Hülle ist genau so hoch wie der Bereich, den iOS der Seite wirklich gibt (body = position:fixed, height:100%).
      Keine Viewport-Einheiten (100vh/100lvh sind in der iPhone-Home-Bildschirm-App ab iOS 26.1 um die Statusleiste zu groß)
      und nie screen.height: alles, was höher ist als der sichtbare Bereich, wird unten abgeschnitten – samt Navigationsleiste. */

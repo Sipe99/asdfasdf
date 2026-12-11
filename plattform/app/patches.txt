@@ -58,7 +58,7 @@
   // verschieden eingestellt sind. Der Modus wird gemerkt, damit die Leiste beim nächsten Start sofort stimmt (Skript im <head>).
   let __themeStartPending = true;    // der erste Aufruf von applyAppSettings() beim Start ist vorläufig (Grundeinstellungen)
   let __themeFromSettings = false;   // wurde der Modus schon aus echten Einstellungen gesetzt?
-  let __sbBase = "#F5F3EE", __sbQueued = false;
+  let __sbBase = "#F5F3EE", __sbQueued = false, __sbHtml = "";
   function updateStatusBarColor(remember){
     const isDark = document.body.classList.contains("dark");
     __sbBase = isDark ? "#20232A" : "#F5F3EE";
@@ -93,6 +93,9 @@
     let color = __sbBase;
     try{ color = __sbColor(); }catch(e){}
     document.querySelectorAll('meta[name="theme-color"]').forEach(el=>{ if(el.getAttribute("content") !== color) el.setAttribute("content", color); });
+    // v0.8.7: dieselbe Farbe auch als Seitenhintergrund (html) – je nach iOS-Version richtet sich die Statusleiste danach statt
+    // nach theme-color. Sichtbar ist dieser Hintergrund nicht: die App-Hülle deckt ihn ganz ab.
+    try{ if(__sbHtml !== color){ __sbHtml = color; document.documentElement.style.backgroundColor = color; } }catch(e){}
   }
   try{
     const queue = ()=>{ if(__sbQueued) return; __sbQueued = true; requestAnimationFrame(()=>{ __sbQueued = false; __sbApply(); }); };
