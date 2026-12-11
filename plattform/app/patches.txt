@@ -8,6 +8,13 @@
   var __fitRaw;              // zuletzt geladene Fitness-Daten im Rohzustand – Sicherheitsnetz, falls das Fitness-Modul nicht startet
 @@ END
 
+@@ NAME statusbar-default
+@@ ANCHOR
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+@@ REPLACE
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+@@ END
+
 @@ NAME css
 @@ ANCHOR
 </style>

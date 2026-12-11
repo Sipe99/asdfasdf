@@ -134,8 +134,9 @@
 
   /* ===== iPhone-Home-Bildschirm-App: Rand oben/unten (v0.8.2) ===== */
   /* Kopfzeile näher an die Statusleiste, scharf statt verwaschen */
+  /* v0.8.5: Statusleiste „default“ – iOS zeichnet sie selbst, die Seite beginnt darunter (Abstand oben dann 0). */
   html.is-standalone header.appbar{
-    padding-top:calc(env(safe-area-inset-top) + 8px);
+    padding-top:calc(env(safe-area-inset-top) + 12px);
     background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none;
   }
   /* v0.8.4: Die App-Hülle ist genau so hoch wie der Bereich, den iOS der Seite wirklich gibt (body = position:fixed, height:100%).
