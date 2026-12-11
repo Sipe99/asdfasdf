@@ -135,9 +135,30 @@
   /* ===== iPhone-Home-Bildschirm-App: Rand oben/unten (v0.8.2) ===== */
   /* Kopfzeile näher an die Statusleiste, scharf statt verwaschen */
   /* v0.8.5: Statusleiste „default“ – iOS zeichnet sie selbst, die Seite beginnt darunter (Abstand oben dann 0). */
+  /* v0.8.6: Übergang Statusleiste → App ohne Kante. iOS malt die Statusleiste einfarbig in --bg (theme-color, siehe
+     updateStatusBarColor). Die Kopfzeile beginnt oben genau in dieser Farbe und läuft weich in den Hintergrund aus
+     (Lichtschein bzw. Foto). Die Stufen ergeben einen sanften, nicht linearen Verlauf ohne sichtbare Bänder.
+     Auf body festgelegt (nicht html), weil --bg im Dunkelmodus erst auf body.dark umgestellt wird. */
+  html.is-standalone body{
+    --sb-fade: linear-gradient(180deg,
+      var(--bg) 0%,
+      color-mix(in srgb, var(--bg) 88%, transparent) 22%,
+      color-mix(in srgb, var(--bg) 62%, transparent) 46%,
+      color-mix(in srgb, var(--bg) 30%, transparent) 72%,
+      color-mix(in srgb, var(--bg) 0%, transparent) 100%);
+  }
   html.is-standalone header.appbar{
     padding-top:calc(env(safe-area-inset-top) + 12px);
-    background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none;
+    background:var(--sb-fade); -webkit-backdrop-filter:none; backdrop-filter:none;
+  }
+  /* Foto-Hintergrund (Liquid Glass): Glas bleibt, nur der obere Rand geht in die Farbe der Statusleiste über */
+  html.is-standalone body.glass-bg header.appbar{ background:var(--sb-fade), var(--glass-bg) !important; }
+  /* Fitness-Player (ganzer Bildschirm): gleicher weicher Übergang über seinem farbigen Lichtschein (Rest wie in fitness.css) */
+  html.is-standalone .fx-player{
+    background:
+      linear-gradient(180deg, var(--bg) 0, color-mix(in srgb, var(--bg) 62%, transparent) 40px, color-mix(in srgb, var(--bg) 0%, transparent) 96px),
+      radial-gradient(120% 55% at 50% 0%, color-mix(in srgb, var(--fx-phase-c) 16%, transparent), transparent 72%),
+      var(--bg);
   }
   /* v0.8.4: Die App-Hülle ist genau so hoch wie der Bereich, den iOS der Seite wirklich gibt (body = position:fixed, height:100%).
      Keine Viewport-Einheiten (100vh/100lvh sind in der iPhone-Home-Bildschirm-App ab iOS 26.1 um die Statusleiste zu groß)

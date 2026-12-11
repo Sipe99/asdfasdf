@@ -15,6 +15,131 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 @@ END
 
+@@ NAME theme-early-head
+@@ ANCHOR
+<meta name="theme-color" content="#F5F3EE" id="theme-color-default">
+@@ REPLACE
+<meta name="theme-color" content="#F5F3EE" id="theme-color-default">
+<script>
+/* v0.8.6: Die Statusleiste der iPhone-Home-Bildschirm-App (Stil „default“) malt iOS selbst – in der Farbe aus theme-color.
+   Schon vor dem ersten Bild alle theme-color-Angaben auf den zuletzt benutzten Modus der App stellen (nicht den des iPhones),
+   sonst passt die Leiste beim Start nicht zur App. Gemerkt wird der Modus in updateStatusBarColor(). */
+(function(){
+  try{
+    var m = localStorage.getItem("stundennachweis_theme") || "Hell";
+    var d = m === "Dunkel" || (m === "System" && !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches));
+    var c = d ? "#20232A" : "#F5F3EE";
+    var t = document.querySelectorAll('meta[name="theme-color"]');
+    for(var i = 0; i < t.length; i++) t[i].setAttribute("content", c);
+    document.documentElement.setAttribute("data-theme-start", d ? "dunkel" : "hell");
+  }catch(e){}
+})();
+</script>
+@@ END
+
+@@ NAME manifest-theme-color
+@@ ANCHOR
+%22theme_color%22%3A%20%22%23E8622C%22
+@@ REPLACE
+%22theme_color%22%3A%20%22%23F5F3EE%22
+@@ END
+
+@@ NAME statusbar-color
+@@ ANCHOR
+  function updateStatusBarColor(){
+    const isDark = document.body.classList.contains("dark");
+    const color = isDark ? "#20232A" : "#F5F3EE";
+    const el = document.getElementById("theme-color-default");
+    if(el) el.setAttribute("content", color);
+  }
+@@ REPLACE
+  // v0.8.6: Die Statusleiste der Home-Bildschirm-App bekommt ihre Farbe aus theme-color. ALLE theme-color-Angaben
+  // (auch die für Hell/Dunkel des iPhones) folgen dem Modus der App – sonst passt die Leiste nicht, wenn App und iPhone
+  // verschieden eingestellt sind. Der Modus wird gemerkt, damit die Leiste beim nächsten Start sofort stimmt (Skript im <head>).
+  let __themeStartPending = true;    // der erste Aufruf von applyAppSettings() beim Start ist vorläufig (Grundeinstellungen)
+  let __themeFromSettings = false;   // wurde der Modus schon aus echten Einstellungen gesetzt?
+  let __sbBase = "#F5F3EE", __sbQueued = false;
+  function updateStatusBarColor(remember){
+    const isDark = document.body.classList.contains("dark");
+    __sbBase = isDark ? "#20232A" : "#F5F3EE";
+    __sbApply();
+    if(remember === false) return;
+    __themeFromSettings = true;
+    try{ localStorage.setItem("stundennachweis_theme", (APP_SETTINGS && APP_SETTINGS.themeMode) || (isDark ? "Dunkel" : "Hell")); }catch(e){}
+  }
+  // Ist oben ein abdunkelnder Hintergrund offen (Menü, Fenster, Hinweis), wird die Statusleiste der Home-Bildschirm-App im
+  // selben Maß abgedunkelt – sonst bleibt sie hell über der abgedunkelten App. Gezählt wird nur, was am oberen Rand wirklich
+  // über die ganze Breite liegt (elementsFromPoint): geschlossene Ebenen sind nicht antippbar und zählen deshalb nicht.
+  function __sbColor(){
+    if(!document.documentElement.classList.contains("is-standalone") || !document.elementsFromPoint) return __sbBase;
+    let col = [1,3,5].map(i=>parseInt(__sbBase.substr(i,2),16));
+    const w = window.innerWidth || 0, stack = document.elementsFromPoint(Math.round(w/2), 0);
+    for(let i = stack.length - 1; i >= 0; i--){          // von unten nach oben übereinanderlegen
+      const el = stack[i];
+      if(el === document.documentElement || el === document.body || (el.classList && (el.classList.contains("device") || el.classList.contains("appbar")))) continue;
+      const cs = getComputedStyle(el);
+      if(cs.position !== "fixed" && cs.position !== "absolute") continue;
+      const r = el.getBoundingClientRect();
+      if(r.top > 1 || r.width < w * 0.9) continue;      // nur Ebenen über die ganze Breite ab dem oberen Rand
+      const m = /rgba?\(([^)]+)\)/.exec(cs.backgroundColor || "");
+      if(!m) continue;
+      const c = m[1].split(",").map(v=>parseFloat(v)), a = c.length > 3 ? c[3] : 1;
+      if(!(a > 0)) continue;
+      col = col.map((v,k)=>v * (1 - a) + c[k] * a);
+    }
+    return "#" + col.map(v=>Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2,"0")).join("").toUpperCase();
+  }
+  function __sbApply(){
+    let color = __sbBase;
+    try{ color = __sbColor(); }catch(e){}
+    document.querySelectorAll('meta[name="theme-color"]').forEach(el=>{ if(el.getAttribute("content") !== color) el.setAttribute("content", color); });
+  }
+  try{
+    const queue = ()=>{ if(__sbQueued) return; __sbQueued = true; requestAnimationFrame(()=>{ __sbQueued = false; __sbApply(); }); };
+    new MutationObserver(queue).observe(document.body, { subtree:true, childList:true, attributes:true, attributeFilter:["class"] });
+    document.addEventListener("transitionend", queue, true);
+    document.addEventListener("visibilitychange", queue);
+  }catch(e){}
+  // Modus „System“: wechselt das iPhone zwischen Hell und Dunkel, während die App offen ist, gehen App und Statusleiste mit.
+  try{
+    const schemeMq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+    const onScheme = ()=>{
+      if(!APP_SETTINGS || APP_SETTINGS.themeMode !== "System") return;
+      document.body.classList.toggle("dark", !!schemeMq.matches);
+      updateStatusBarColor();
+    };
+    if(schemeMq && schemeMq.addEventListener) schemeMq.addEventListener("change", onScheme);
+    else if(schemeMq && schemeMq.addListener) schemeMq.addListener(onScheme);
+  }catch(e){}
+@@ END
+
+@@ NAME theme-start-provisional
+@@ ANCHOR
+    if(APP_SETTINGS.themeMode === "Hell"){ document.body.classList.remove("dark"); }
+    else if(APP_SETTINGS.themeMode === "Dunkel"){ document.body.classList.add("dark"); }
+    else{
+      const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      document.body.classList.toggle("dark", !!prefersDark);
+    }
+    // Statusleiste/Notch-Bereich an das aktive Theme angleichen (kein weißer Rand im Dark Mode)
+    updateStatusBarColor();
+@@ REPLACE
+    // v0.8.6: Der allererste Aufruf beim Start läuft noch mit den Grundeinstellungen (die echten kommen gleich aus dem
+    // Zwischenspeicher). Dabei den zuletzt benutzten Modus behalten (Skript im <head>): kein kurzes Hell-Aufblitzen im
+    // Dunkelmodus, und die Statusleiste springt nicht hin und her. Gemerkt wird nur ein Modus aus echten Einstellungen.
+    const themeAtStart = __themeStartPending ? document.documentElement.getAttribute("data-theme-start") : null;
+    __themeStartPending = false;
+    if(themeAtStart){ document.body.classList.toggle("dark", themeAtStart === "dunkel"); }
+    else if(APP_SETTINGS.themeMode === "Hell"){ document.body.classList.remove("dark"); }
+    else if(APP_SETTINGS.themeMode === "Dunkel"){ document.body.classList.add("dark"); }
+    else{
+      const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      document.body.classList.toggle("dark", !!prefersDark);
+    }
+    // Statusleiste/Notch-Bereich an das aktive Theme angleichen (kein weißer Rand im Dark Mode)
+    updateStatusBarColor(!themeAtStart);
+@@ END
+
 @@ NAME css
 @@ ANCHOR
 </style>
@@ -27,6 +152,16 @@
 </style>
 </head>
 <body>
+<div class="device">
+@@ END
+
+@@ NAME theme-early-body
+@@ ANCHOR
+<body>
+<div class="device">
+@@ REPLACE
+<body>
+<script>try{ if(document.documentElement.getAttribute("data-theme-start") === "dunkel") document.body.classList.add("dark"); }catch(e){}</script>
 <div class="device">
 @@ END
 
@@ -97,6 +232,16 @@
     await restoreFromLocalCache();
     __pf.bootRemote();           // Plattform-Server fragen (läuft parallel; fängt eigene Fehler ab)
     if(await checkDropboxRedirect()){
+@@ END
+
+@@ NAME theme-after-cache
+@@ ANCHOR
+    await restoreFromLocalCache();
+    __pf.bootRemote();
+@@ REPLACE
+    await restoreFromLocalCache();
+    if(!__themeFromSettings) applyAppSettings();   // v0.8.6: nichts gespeichert → Grundeinstellungen endgültig (auch der Hell/Dunkel-Modus)
+    __pf.bootRemote();
 @@ END
 
 @@ NAME init-end
