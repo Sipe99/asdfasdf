@@ -92,7 +92,9 @@
   function __sbApply(){
     let color = __sbBase;
     try{ color = __sbColor(); }catch(e){}
-    document.querySelectorAll('meta[name="theme-color"]').forEach(el=>{ if(el.getAttribute("content") !== color) el.setAttribute("content", color); });
+    // v0.8.8: Angaben ersetzen statt nur ändern – ein neues Element bringt iOS eher dazu, die Leiste neu zu malen (z. B. nach
+    // dem Umschalten Hell/Dunkel). Auf Manuels iPhone färbte iOS sie bei offener App über setAttribute nicht um.
+    document.querySelectorAll('meta[name="theme-color"]').forEach(el=>{ if(el.getAttribute("content") !== color){ const n = el.cloneNode(false); n.setAttribute("content", color); el.replaceWith(n); } });
     // v0.8.7: dieselbe Farbe auch als Seitenhintergrund (html) – je nach iOS-Version richtet sich die Statusleiste danach statt
     // nach theme-color. Sichtbar ist dieser Hintergrund nicht: die App-Hülle deckt ihn ganz ab.
     try{ if(__sbHtml !== color){ __sbHtml = color; document.documentElement.style.backgroundColor = color; } }catch(e){}

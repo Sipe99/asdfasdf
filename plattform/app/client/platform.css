@@ -216,6 +216,16 @@
   #view-container{ margin-top:calc(-1 * var(--hdr-h, 0px)); padding-top:calc(var(--hdr-h, 0px) + 4px); scroll-padding-top:calc(var(--hdr-h, 0px) + 8px); }
   body.desktop-view #view-container{ margin-top:calc(-1 * var(--hdr-h, 0px)); padding-top:calc(var(--hdr-h, 0px) + 14px); }
   header.appbar, body.glass-bg header.appbar{ z-index:7; }
+  /* ===== v0.8.8: Abdunkelnde Ebenen lassen den oberen Rand frei (nur Home-Bildschirm-App) ==============================
+     iOS malt die Statusleiste der Home-App beim Start und färbt sie bei offener App nicht mehr um – weder über theme-color
+     noch über den Seitenhintergrund (auf Manuels iPhone gemessen: Menü offen → Leiste #F5F3EE, App direkt darunter #B1B0AC).
+     Menü, Fenster und Hinweise werden darum erst unterhalb des oberen Randes dunkel und laufen nach oben weich in die Farbe
+     der Statusleiste aus. Stufen: 0 · 27 % · 63 % · 90 % · 100 % der bisherigen Abdunkelung bei 0/28/56/84/110 px. */
+  html.is-standalone .menu-overlay{ background:linear-gradient(180deg, rgba(20,20,20,0) 0, rgba(20,20,20,.081) 28px, rgba(20,20,20,.189) 56px, rgba(20,20,20,.27) 84px, rgba(20,20,20,.3) 110px); }
+  html.is-standalone .sheet-overlay{ background:linear-gradient(180deg, rgba(20,20,20,0) 0, rgba(20,20,20,.086) 28px, rgba(20,20,20,.2) 56px, rgba(20,20,20,.288) 84px, rgba(20,20,20,.32) 110px); }
+  html.is-standalone .warning-overlay{ background:linear-gradient(180deg, rgba(20,20,20,0) 0, rgba(20,20,20,.108) 28px, rgba(20,20,20,.252) 56px, rgba(20,20,20,.36) 84px, rgba(20,20,20,.4) 110px); }
+  html.is-standalone .sync-popup-overlay{ background:linear-gradient(180deg, rgba(20,20,20,0) 0, rgba(20,20,20,.043) 28px, rgba(20,20,20,.1) 56px, rgba(20,20,20,.144) 84px, rgba(20,20,20,.16) 110px); }
+  html.is-standalone .fx-pl-confirm{ background:linear-gradient(180deg, rgba(20,20,20,0) 0, rgba(20,20,20,.113) 28px, rgba(20,20,20,.265) 56px, rgba(20,20,20,.378) 84px, rgba(20,20,20,.42) 110px); }
   /* Menü/Einstellungen: keine feste Trennlinie unter dem Kopf – den Übergang macht der weiche Rand der Liste */
   .menu-drawer-header{ border-bottom-color:transparent; }
   /* v0.8.4: Die App-Hülle ist genau so hoch wie der Bereich, den iOS der Seite wirklich gibt (body = position:fixed, height:100%).
