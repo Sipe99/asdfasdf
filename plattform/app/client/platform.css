@@ -138,13 +138,11 @@
     padding-top:calc(env(safe-area-inset-top) + 8px);
     background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none;
   }
-  /* iOS meldet die Seitenhöhe teils zu klein: unten bleibt ein Streifen, den die Seite nicht zeichnen kann.
-     Dann (html.shortview) sitzt die Leiste nah am unteren Seitenrand, und der Inhalt läuft unten weich aus. */
-  html.shortview nav.tabbar{ bottom:12px; }
-  html.shortview .fab{ bottom:96px; }
-  html.shortview .device::after{
-    content:''; position:absolute; left:0; right:0; bottom:0; height:84px; z-index:8; pointer-events:none;
-    background:linear-gradient(to bottom, transparent, var(--bg) 62%);
-  }
+  /* v0.8.3: iOS meldet die Seitenhöhe in der Home-Bildschirm-App teils um die Höhe der Statusleiste (≈59 pt) zu klein
+     (vor allem nach dem Tippen mit der Tastatur). Erst versucht helpers.js, iOS zum Neu-Messen zu zwingen; klappt das nicht,
+     bekommt die App-Hülle die echte Bildschirmhöhe (html.fullfix, --full-h) und reicht bis ganz nach unten. */
+  html.fullfix, html.fullfix body{ height:var(--full-h) !important; }
+  html.fullfix .device{ height:var(--full-h) !important; }
+  html.fullfix .fx-player{ bottom:auto; height:var(--full-h); }
   /* Leiste unten nicht durchscheinend/verwaschen */
   html.is-standalone nav.tabbar{ background:color-mix(in srgb, var(--bg) 97%, transparent); }

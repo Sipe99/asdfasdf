@@ -2519,14 +2519,12 @@
     padding-top:calc(env(safe-area-inset-top) + 8px);
     background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none;
   }
-  /* iOS meldet die Seitenhöhe teils zu klein: unten bleibt ein Streifen, den die Seite nicht zeichnen kann.
-     Dann (html.shortview) sitzt die Leiste nah am unteren Seitenrand, und der Inhalt läuft unten weich aus. */
-  html.shortview nav.tabbar{ bottom:12px; }
-  html.shortview .fab{ bottom:96px; }
-  html.shortview .device::after{
-    content:''; position:absolute; left:0; right:0; bottom:0; height:84px; z-index:8; pointer-events:none;
-    background:linear-gradient(to bottom, transparent, var(--bg) 62%);
-  }
+  /* v0.8.3: iOS meldet die Seitenhöhe in der Home-Bildschirm-App teils um die Höhe der Statusleiste (≈59 pt) zu klein
+     (vor allem nach dem Tippen mit der Tastatur). Erst versucht helpers.js, iOS zum Neu-Messen zu zwingen; klappt das nicht,
+     bekommt die App-Hülle die echte Bildschirmhöhe (html.fullfix, --full-h) und reicht bis ganz nach unten. */
+  html.fullfix, html.fullfix body{ height:var(--full-h) !important; }
+  html.fullfix .device{ height:var(--full-h) !important; }
+  html.fullfix .fx-player{ bottom:auto; height:var(--full-h); }
   /* Leiste unten nicht durchscheinend/verwaschen */
   html.is-standalone nav.tabbar{ background:color-mix(in srgb, var(--bg) 97%, transparent); }
   /* ================================================================================================================
@@ -16992,22 +16990,64 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
     else if(t.dataset.imgfail === "msg"){ if(p) p.innerHTML = '<div style="color:var(--text-soft);font-size:12px;padding:30px;text-align:center">Bild konnte nicht geladen werden</div>'; }
   }, true);
 
-  // v0.8.2: Home-Bildschirm-App auf dem iPhone – erkennt, wenn iOS die Seitenhöhe zu klein meldet (Klasse shortview)
+  // v0.8.3: Home-Bildschirm-App auf dem iPhone – iOS meldet die Seitenhöhe teils zu klein (unten bleibt ein Streifen).
+  // Stufe 1 „heilen“: App-Hülle kurz aus- und einblenden, damit iOS neu misst (bekannter WebKit-Fehler nach der Tastatur).
+  // Stufe 2 „fullfix“: bleibt die Höhe zu klein, bekommt die Hülle die echte Bildschirmhöhe und reicht bis ganz unten.
   (function(){
     const root = document.documentElement;
-    function fit(){
+    let lastHeal = 0;
+    function measure(){
+      const sa = !!(navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches));
+      const portrait = window.innerHeight >= window.innerWidth;
+      const sh = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+      const gap = sh - window.innerHeight;
+      return { sa, sh, short: !!(sa && portrait && gap >= 20 && gap <= 120) };
+    }
+    function heal(){
+      const dev = document.querySelector(".device");
+      if(!dev) return;
+      const sc = Array.prototype.map.call(dev.querySelectorAll("main, .sheet, [data-scroll]"), el=>[el, el.scrollTop]);
+      const old = dev.style.display;
+      dev.style.display = "none";
+      void dev.offsetHeight;                      // erzwingt das Neu-Berechnen
+      dev.style.display = old;
+      void dev.offsetHeight;
+      sc.forEach(([el, t])=>{ el.scrollTop = t; });
+    }
+    function fit(tryHeal){
       try{
-        const sa = !!(navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches));
-        root.classList.toggle("is-standalone", sa);
-        const portrait = window.innerHeight >= window.innerWidth;
-        const sh = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
-        const gap = sh - window.innerHeight;
-        root.classList.toggle("shortview", !!(sa && portrait && gap >= 20 && gap <= 120));
+        let m = measure();
+        root.classList.toggle("is-standalone", m.sa);
+        if(m.short && tryHeal !== false && root.classList.contains("fullfix") === false && Date.now() - lastHeal > 1500){
+          lastHeal = Date.now();
+          heal();
+          m = measure();
+        }
+        root.classList.toggle("shortview", m.short);
+        root.classList.toggle("fullfix", m.short);
+        if(m.short) root.style.setProperty("--full-h", m.sh + "px"); else root.style.removeProperty("--full-h");
       }catch(e){}
     }
+    function later(ms){ setTimeout(()=>fit(), ms); }
     fit();
-    window.addEventListener("resize", fit);
-    window.addEventListener("orientationchange", ()=>setTimeout(fit, 250));
+    window.addEventListener("load", ()=>later(300));
+    window.addEventListener("resize", ()=>fit());
+    window.addEventListener("pageshow", ()=>later(200));
+    window.addEventListener("orientationchange", ()=>later(250));
+    document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) later(200); });
+    // nach dem Schließen der Tastatur: erst neu messen lassen, dann prüfen
+    document.addEventListener("focusout", (e)=>{
+      const t = e.target;
+      if(t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)){
+        setTimeout(()=>{
+          const a = document.activeElement;
+          if(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;   // Tastatur noch offen (Feldwechsel)
+          root.classList.remove("fullfix");
+          lastHeal = 0;
+          fit();
+        }, 160);
+      }
+    }, true);
   })();
 
   /* ================================================================================================================
