@@ -124,7 +124,7 @@ export function pose(P, t, T, fault) {
 export function handGrip(P, sd) {
   const rig = P.rig;
   const hq = rig.b["hand" + sd].getWorldQuaternion(new Quaternion()).multiply(rig.rest["hand" + sd].q.clone().invert());
-  return rig.pos("hand" + sd).add(P.m[sd].grip.clone().applyQuaternion(hq));
+  return rig.pos("hand" + sd).add(P.cyl(sd, "hantel").off.clone().applyQuaternion(hq));
 }
 
 export function muscles(t, fault) {

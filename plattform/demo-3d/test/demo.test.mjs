@@ -146,6 +146,120 @@ async function open(query, opts = {}) {
   }
   for (const [id, w] of Object.entries(bio.frame)) check(`Kamera: ${id} in allen 4 Ansichten vollständig im Bild`, w <= 1, `äußerster Punkt bei ${w} (1 = Bildrand)`);
 
+  /* Hände: Hautkontakt an Stange, Hantel, Boden und Hüfte (Hautpunkte der gezeichneten Figur) */
+  const hands = await page.evaluate(async () => {
+    const { byId } = await import("./src/exercises/index.js");
+    const { gripAt } = await import("./src/exercises/deadlift.js");
+    const { Surface } = await import("./src/hand.js");
+    const { Vector3 } = await import("three");
+    const A = window.__demo3d.A, v = new Vector3(), mm = (x) => +(x * 1000).toFixed(1);
+    // Hautpunkte der Hände (Gewicht auf Hand/Fingern ≥ 0,5) mit Glied: H Handfläche, F0…F4 Endglieder, P übrige Fingerglieder
+    const handPts = () => {
+      const out = [];
+      for (const m of A.fig.meshes) {
+        const pos = m.geometry.attributes.position, SI = m.geometry.attributes.skinIndex, SW = m.geometry.attributes.skinWeight, bones = m.skeleton.bones;
+        for (let q = 0; q < pos.count; q++) {
+          let hw = 0, bw = 0, bn = "";
+          for (let c = 0; c < 4; c++) { const w = SW.getComponent(q, c), n = bones[SI.getComponent(q, c)].name; if (/Hand|Finger/.test(n)) hw += w; if (w > bw) { bw = w; bn = n; } }
+          if (hw < 0.5) continue;
+          const side = /[ _]L[ _]/.test(bn) ? "L" : "R", f = bn.match(/Finger(\d)2$/);
+          out.push({ p: m.getVertexPosition(q, new Vector3()).applyMatrix4(m.matrixWorld), side, seg: f ? "F" + f[1] : /Hand$/.test(bn) ? "H" : "P" });
+        }
+      }
+      return out;
+    };
+    const res = {};
+    // Griffe: Eindringen (min. Abstand Haut–Griff), Luft an den Endgliedern je Finger
+    for (const [id, times, r, half] of [["deadlift", [0.3, 1.5, 2.6, 4.0], 0.014, 0.6], ["curl", [0.2, 1.0, 1.9, 3.0], 0.016, 0.065]]) {
+      let pen = 9; const tip = {};
+      for (const t of times) {
+        const out = A.pose(byId(id), t, 0, null);
+        const H = out.equip.barbell ? [{ c: out.equip.barbell.pos, a: out.equip.barbell.axis }] : out.equip.dumbbells.map((d) => ({ c: d.pos, a: d.axis }));
+        const near = {};                               // je Hand und Endglied: kleinster Abstand zum Griff zu diesem Zeitpunkt
+        for (const h of handPts()) {
+          let best = 9;
+          for (const g of H) { const d = h.p.clone().sub(g.c), s = d.dot(g.a); if (Math.abs(s) <= half) best = Math.min(best, Math.sqrt(Math.max(0, d.lengthSq() - s * s)) - r); }
+          if (best > 1) continue;
+          pen = Math.min(pen, best);
+          if (h.seg[0] === "F") near[h.side + h.seg] = Math.min(near[h.side + h.seg] ?? 9, best);
+        }
+        // je Finger die größte Lücke über beide Hände und alle Zeitpunkte
+        for (const [k, x] of Object.entries(near)) tip[k.slice(1)] = Math.max(tip[k.slice(1)] ?? -9, x);
+      }
+      res[id] = { pen: mm(pen), tips: Object.fromEntries(Object.entries(tip).sort().map(([k, x]) => [k, mm(x)])) };
+    }
+    // Kreuzheben: Lösen und Neugreifen beim Ablegen, ohne in die Stange einzudringen
+    {
+      const ex = byId("deadlift");
+      ex.pose(A.P, 1.5, 0, null); const closed = A.P.out.hand.L.f[0][0];
+      ex.pose(A.P, 5.12, 0, null); const open = A.P.out.hand.L.f[0][0];
+      let pen = 9;
+      for (let i = 0; i <= 12; i++) {
+        const t = 4.7 + (i / 12) * 0.899, out = A.pose(ex, t, 0, null), g = out.equip.barbell;
+        for (const h of handPts()) { const d = h.p.clone().sub(g.pos), s = d.dot(g.axis); if (Math.abs(s) < 0.6) pen = Math.min(pen, Math.sqrt(Math.max(0, d.lengthSq() - s * s)) - 0.014); }
+      }
+      res.regrip = { closed: +closed.toFixed(1), open: +open.toFixed(1), c: [gripAt(1.5), gripAt(5.12), gripAt(5.5999)].map((x) => +x.toFixed(2)), pen: mm(pen) };
+    }
+    // Liegestütz: Fingerendglieder und Handfläche am Boden
+    {
+      const lo = {};                                   // je Glied: [tiefster Punkt überhaupt, höchster der (je Hand und Zeitpunkt) tiefsten Punkte]
+      for (const t of [0.4, 2.0]) {
+        A.pose(byId("pushup"), t, 0, null);
+        const per = {};
+        for (const h of handPts()) if (h.seg !== "P") per[h.side + h.seg] = Math.min(per[h.side + h.seg] ?? 9, h.p.y);
+        for (const [k, y] of Object.entries(per)) { const f = k.slice(1); lo[f] = lo[f] || [9, -9]; lo[f][0] = Math.min(lo[f][0], y); lo[f][1] = Math.max(lo[f][1], y); }
+      }
+      res.pushup = Object.fromEntries(Object.entries(lo).sort().map(([k, [a, b]]) => [k, [mm(a), mm(b)]]));
+    }
+    // Ausfallschritt: Handfläche liegt an der Hüfte (Abstand zur Körperfläche), über den ganzen Ablauf
+    {
+      const palm = [9, -9], fing = [9, -9];
+      for (const t of [0.5, 2.0, 3.0, 4.4, 6.0, 7.2]) {
+        A.pose(byId("lunge"), t, 0, null);
+        const hp = handPts(), hL = A.P.rig.pos("handL"), hR = A.P.rig.pos("handR"), tri = [];
+        for (const m of A.fig.meshes) {
+          const g = m.geometry, n = g.attributes.position.count, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, bones = m.skeleton.bones;
+          const arm = bones.map((b) => /(Clavicle|UpperArm|Forearm|Hand|Finger)/.test(b.name)), P = new Float32Array(n * 3), ok = new Uint8Array(n);
+          for (let q = 0; q < n; q++) {
+            let wa = 0; for (let c = 0; c < 4; c++) if (arm[SI.getComponent(q, c)]) wa += SW.getComponent(q, c);
+            if (wa > 0.1) continue;
+            m.getVertexPosition(q, v).applyMatrix4(m.matrixWorld);
+            if (v.distanceTo(hL) > 0.25 && v.distanceTo(hR) > 0.25) continue;
+            P[q * 3] = v.x; P[q * 3 + 1] = v.y; P[q * 3 + 2] = v.z; ok[q] = 1;
+          }
+          const I = g.index.array;
+          for (let k = 0; k < I.length; k += 3) if (ok[I[k]] && ok[I[k + 1]] && ok[I[k + 2]]) for (const j of [I[k], I[k + 1], I[k + 2]]) tri.push(P[j * 3], P[j * 3 + 1], P[j * 3 + 2]);
+        }
+        const S = new Surface(Float32Array.from(tri));
+        const per = { L: 9, R: 9 };
+        for (const h of hp) {
+          const d = S.dist(h.p.x, h.p.y, h.p.z);
+          if (d == null) continue;
+          if (h.seg === "H") per[h.side] = Math.min(per[h.side], d);
+          if (h.seg[0] === "F" || h.seg === "P") fing[0] = Math.min(fing[0], d);
+        }
+        palm[0] = Math.min(palm[0], per.L, per.R); palm[1] = Math.max(palm[1], per.L, per.R);
+      }
+      res.lunge = { palm: palm.map(mm), fingerMin: mm(fing[0]) };
+    }
+    return res;
+  });
+  for (const id of ["deadlift", "curl"]) {
+    const r = hands[id], tips = Object.values(r.tips);
+    check(`Hände: Griff ${id === "deadlift" ? "Langhantel" : "Kurzhantel"} – Haut liegt an, ohne einzudringen`,
+      r.pen > -1.5 && tips.length === 5 && tips.every((x) => x <= 4.5),
+      `Eindringen höchstens ${(-Math.min(0, r.pen)).toFixed(1)} mm, Luft an den Fingerkuppen (Daumen F0 … kleiner Finger F4, schlechtester Zeitpunkt): ${Object.entries(r.tips).map(([k, x]) => k + " " + x).join(", ")} mm`);
+  }
+  check("Hände: Kreuzheben – Griff löst sich beim Ablegen und schließt wieder", hands.regrip.closed - hands.regrip.open > 15 && hands.regrip.c[0] === 1 && hands.regrip.c[2] > 0.99 && hands.regrip.pen > -1.5,
+    `Zeigefinger-Grundgelenk ${hands.regrip.closed}° → ${hands.regrip.open}°, Schließgrad ${hands.regrip.c.join(" / ")}, Eindringen höchstens ${(-Math.min(0, hands.regrip.pen)).toFixed(1)} mm`);
+  {
+    const r = hands.pushup, tips = ["F0", "F1", "F2", "F3", "F4"].map((k) => r[k]);
+    check("Hände: Liegestütz – Finger und Daumen liegen auf dem Boden", tips.every((x) => x && x[0] > -1.5 && x[1] < 4) && r.H[0] > -1.5,
+      `Fingerkuppen ${tips.map((x) => x[0] + "…" + x[1]).join(", ")} mm über dem Boden, Handfläche tiefster Punkt ${r.H[0]} mm`);
+  }
+  check("Hände: Ausfallschritt – Hand liegt an der Hüfte", hands.lunge.palm[0] > -2 && hands.lunge.palm[1] < 4 && hands.lunge.fingerMin > -5,
+    `Handfläche ${hands.lunge.palm[0]}…${hands.lunge.palm[1]} mm von der Körperfläche, Finger höchstens ${(-Math.min(0, hands.lunge.fingerMin)).toFixed(1)} mm eingedrückt`);
+
   /* Zeitsteuerung */
   const an = await page.evaluate(async () => {
     const { Animator } = await import("./src/animator.js");

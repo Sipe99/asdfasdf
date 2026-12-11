@@ -98,7 +98,14 @@ function geometry(P, prm, F) {
   return out;
 }
 
+let fitting = false;
+
 export function pose(P, t, T, fault) {
+  if (!P.surf.huefte && !fitting) {
+    // Hände einmalig in der Ausgangsstellung (t = 0) an die Hüfte anlegen – gleiches Ergebnis bei jedem Start
+    fitting = true;
+    try { pose(P, 0, 0, null); P.fitBody("huefte"); } finally { fitting = false; }
+  }
   const prm = { ...BASE, ...(fault ? fault.p : {}) };
   const half = t < HALF ? 0 : 1;
   const u = t - half * HALF;
@@ -141,19 +148,20 @@ export function pose(P, t, T, fault) {
     [F]: ff,
     [Bk]: { ...G.feet0[Bk], pitch: beta, pole: neutral(Bk).lerp(V(0, -0.45, 1), ramp(q, 0, 0.2)) },
   };
-  // Hände an der Hüfte (Beckenkamm), Finger nach vorn
+  // Hände an der Hüfte (Beckenkamm), Finger nach vorn, Handfläche leicht nach unten: liegt auf, Finger folgen der Rundung
   const arms = {};
   for (const sd of ["L", "R"]) {
     const sg = sideSign(sd);
     arms[sd] = {
-      bar: pelvisPos.clone().add(V(sg * 0.158, 0.115, 0.012).applyQuaternion(qp)),
-      dir: V(0, -0.55, 1).normalize().applyQuaternion(qp),
-      palm: V(-sg, 0, 0.1).normalize().applyQuaternion(qp),
+      bar: pelvisPos.clone().add(V(sg * 0.165, 0.115, 0.012).applyQuaternion(qp)),
+      grip: P.surf.huefte ? P.m[sd].grip.clone().sub(P.surf.huefte[sd].shift) : null,   // Hand liegt auf (hand.js)
+      dir: V(0, -0.3, 1).normalize().applyQuaternion(qp),
+      palm: V(-sg, -0.35, 0.1).normalize().applyQuaternion(qp),
       pole: V(sg, -0.1, -0.55).applyQuaternion(qp),
     };
   }
   const breath = Math.cos((u / HALF) * Math.PI * 2) * 0.5 + 0.5;
-  P.apply({
+  const spec = {
     pelvis: { pos: pelvisPos, q: qp },
     chest: qc.clone().multiply(qa(AX.X, -breath * 0.8)), spine: [0.3, 0.66],
     head: headQ(qc, 0.35, 3),
@@ -162,7 +170,13 @@ export function pose(P, t, T, fault) {
     arms,
     grip: { L: "huefte", R: "huefte" },
     eyes: V(0, 1.4, 4), blink: blink(T),
-  });
+  };
+  P.apply(spec);
+  // Hände bleiben auf ihrem Hautstück an der Hüfte (Rumpf und Becken bewegen sich gegeneinander): zweiter Durchgang
+  if (P.surf.huefte && !fitting) {
+    for (const sd of ["L", "R"]) arms[sd] = P.skinArm("huefte", sd, arms[sd]);
+    P.apply(spec);
+  }
   return {
     s: q, lean: lam, half,
     contacts: footBlobs(P),

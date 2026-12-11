@@ -33,7 +33,7 @@ export const phases = [
   { id: "pull", name: "Zug über das Knie", t0: 1.3, t1: 2.2, cue: "Hat die Stange die Knie passiert, schiebt die Hüfte nach vorn. Stange gleitet an den Oberschenkeln hoch." },
   { id: "lock", name: "Endposition", t0: 2.2, t1: 2.8, cue: "Aufrecht stehen, Hüfte und Knie gestreckt, Schultern hinten. Nicht nach hinten lehnen." },
   { id: "lower", name: "Absenken", t0: 2.8, t1: 4.4, cue: "Erst die Hüfte nach hinten schieben, Stange an den Oberschenkeln entlang. Unterhalb der Knie die Knie beugen." },
-  { id: "set", name: "Ablegen", t0: 4.4, t1: DUR, cue: "Stange kontrolliert absetzen, Spannung halten, Position kurz neu ausrichten." },
+  { id: "set", name: "Ablegen", t0: 4.4, t1: DUR, cue: "Stange kontrolliert absetzen, Griff kurz lösen und neu fassen, Position ausrichten." },
 ];
 
 const BASE = { th0: 12, knee: 0.42, lead: 7, drift: 0, wink: 0, lumbar: 0, lock: 0, headUp: 0 };
@@ -70,6 +70,14 @@ export function liftAt(t) {
   return 0;
 }
 
+/** Schließgrad der Hände: beim Ablegen kurz lösen (Daumen zuerst) und neu fassen, sonst geschlossen */
+export function gripAt(t) {
+  if (t < 4.75) return 1;
+  if (t < 5.05) return 1 - 0.7 * mj((t - 4.75) / 0.3);
+  if (t < 5.2) return 0.3;
+  return 0.3 + 0.7 * mj((t - 5.2) / 0.4);
+}
+
 let cache = null;
 
 function setup(P) {
@@ -79,13 +87,15 @@ function setup(P) {
   const zBar = midfoot(P, feet, 0.62) + 0.017;                       // Stange über der Fußmitte, Schienbein berührt sie gerade
   const gw = 0.255;                                                  // Griffbreite je Seite (Hände knapp außerhalb der Beine)
   const handDir = V(0, -1, -0.06).normalize(), palm = V(0, 0, -1);   // Obergriff: Handrücken nach vorn
-  const grip = P.m.L.grip.clone().applyQuaternion(frameRot(P.m.L.hand0, P.m.L.palm0, handDir, palm));
+  // Griffpunkt in der Hand (Stange liegt in den Fingern über den Grundgelenken, Hautkontakt siehe hand.js)
+  const off = { L: P.cyl("L", "stange").off, R: P.cyl("R", "stange").off };
+  const grip = off.L.clone().applyQuaternion(frameRot(P.m.L.hand0, P.m.L.palm0, handDir, palm));
   const reach = 0.986 * (rig.len.armL + rig.len.foreL);
   const shoulderMid = R.armL.p.clone().add(R.armR.p).multiplyScalar(0.5);
   const r = shoulderMid.clone().sub(R.pelvis.p);                    // Rumpfvektor Hüfte → Schulter (Ruhe)
   const ankle = {};
   for (const s of ["L", "R"]) ankle[s] = P.footXform(s, feet[s]).ankle;
-  return (cache = { P, feet, zBar, gw, handDir, palm, grip, reach, r, rLen: r.length(), psi0: Math.atan2(r.z, r.y), ankle });
+  return (cache = { P, feet, zBar, gw, handDir, palm, grip, off, reach, r, rLen: r.length(), psi0: Math.atan2(r.z, r.y), ankle });
 }
 
 /** Knie (Mitte beider Seiten) aus Schienbeinwinkel */
@@ -113,7 +123,7 @@ export function pose(P, t, T, fault) {
   const Lv = Math.sqrt(L1 * L1 - dx * dx);
   const kz = (K.L.K.z + K.R.K.z) / 2, ky = (K.L.K.y + K.R.K.y) / 2;
   // Stange oben: Schulter im aufrechten Stand, Arme senkrecht
-  const lockLean = prm.lock * ramp(p, 0.85, 1);
+  const leanW = ramp(p, 0.85, 1), lockLean = prm.lock * leanW;
   const standH = V(0, ky + Lv * Math.cos(3 * DEG), kz - Lv * Math.sin(3 * DEG));
   const standS = standH.clone().add(C.r.clone().applyAxisAngle(AX.X, 0));
   const yTop = standS.y - C.reach - (-C.grip.y);
@@ -122,24 +132,23 @@ export function pose(P, t, T, fault) {
   // Schulterziel: Arme gestreckt, zu Beginn leicht nach hinten geneigt (Schulter vor der Stange)
   const alpha = (prm.lead * (1 - ramp(p, 0.15, 0.95)) - 5 * ramp(p, 0.6, 1)) * DEG;   // oben: Arme leicht schräg, Schulter hinter der Stange
   const wrist = bar.clone().sub(C.grip);
-  let Starget = wrist.clone().add(V(0, Math.cos(alpha), Math.sin(alpha)).multiplyScalar(C.reach));
+  const Starget = wrist.clone().add(V(0, Math.cos(alpha), Math.sin(alpha)).multiplyScalar(C.reach));
   // Rumpf: Kette Knie → Hüfte → Schulter (Hüfte liegt hinter der Linie)
+  let lam = 0, H = null, spec = null, lean = 0;          // lean: Zurücklehnen beim Fehlerbild „Überstrecken“ (erst ganz am Schluss)
   const spineQ = (lam) => ({
     qp: qa(AX.X, lam - prm.wink * (1 - p)),
-    qc: qa(AX.X, lam + prm.lumbar * (1 - p) + lockLean * 0.6),
+    qc: qa(AX.X, lam + prm.lumbar * (1 - p) + lean * 0.6),
   });
-  let lam = 0, H = null, spec = null;
   const solve = (St) => {
     const ik = twoBone(V(0, ky, kz), V(0, St.y, St.z), Lv, C.rLen, V(0, 0, -1));
     H = ik.mid;
-    lam = (Math.atan2(St.z - H.z, St.y - H.y) - C.psi0) / DEG;
-    if (lockLean) lam += lockLean;
+    lam = (Math.atan2(St.z - H.z, St.y - H.y) - C.psi0) / DEG + lean;
   };
   const build = () => {
     const { qp, qc } = spineQ(lam);
     const feet = {};
     for (const sd of ["L", "R"]) feet[sd] = { ...C.feet[sd], pole: K[sd].kdir };
-    const arm = (sd) => ({ bar: V(sideSign(sd) * C.gw, bar.y, bar.z), dir: C.handDir, palm: C.palm, pole: V(sideSign(sd) * 0.35, 0, -1) });
+    const arm = (sd) => ({ bar: V(sideSign(sd) * C.gw, bar.y, bar.z), grip: C.off[sd], dir: C.handDir, palm: C.palm, pole: V(sideSign(sd) * 0.35, 0, -1) });
     const breath = t < 0.7 ? ramp(t, 0, 0.6) : t < 2.2 ? 1 - ramp(t, 1.9, 2.2) * 0.6 : t < 2.8 ? 0.4 + 0.4 * ramp(t, 2.3, 2.7) : t < 4.4 ? 0.8 : 0.8 - 0.8 * ramp(t, 4.4, 5.0);
     return {
       pelvis: { pos: V(0, H.y, H.z), q: qp },
@@ -149,27 +158,36 @@ export function pose(P, t, T, fault) {
       feet,
       clav: { L: [-3 + 1 * breath, -6], R: [-3 + 1 * breath, -6] },           // Schultern zurück und tief („Lat an“)
       arms: { L: arm("L"), R: arm("R") },
-      grip: { L: "stange", R: "stange" },
+      grip: { L: "stange", R: "stange" }, gripClose: gripAt(t),
       eyes: V(0, 0, 3).add(V(0, -1.2 * (1 - p), 0)), blink: blink(T),
     };
   };
   solve(Starget);
   P.apply((spec = build()));
-  // Korrektur: tatsächliche Schulterlage (Schlüsselbein, Wirbelsäulenkrümmung) messen und nachführen
-  for (let i = 0; i < 2; i++) {
-    const Sa = rig.pos("armL").add(rig.pos("armR")).multiplyScalar(0.5);
-    const err = Sa.sub(Starget);
-    err.x = 0;
-    if (err.length() < 0.002) break;
-    solve(Starget.clone().sub(err));
-    Starget = Starget.clone();
+  // Korrektur: tatsächliche Schulterlage (Schlüsselbein, Wirbelsäulenkrümmung) messen und nachführen.
+  // Die Korrektur wird aufsummiert, bis die Schulter am Ziel liegt (sonst springt die Figur je nach Durchlaufzahl).
+  const shoulderErr = () => { const e = rig.pos("armL").add(rig.pos("armR")).multiplyScalar(0.5).sub(Starget); e.x = 0; return e; };
+  const corr = V(0, 0, 0);
+  for (let i = 0; i < 6; i++) {
+    const err = shoulderErr();
+    if (err.length() < 0.0003) break;
+    corr.sub(err);
+    solve(Starget.clone().add(corr));
     P.apply((spec = build()));
   }
-  // Fehlerbild „Überstrecken“: Rumpf lehnt zurück, Hüfte schiebt vor; Stange folgt den hängenden Armen
-  if (lockLean < -0.1) {
+  // Fehlerbild „Überstrecken“: Rumpf lehnt zurück, die Hüfte schiebt nach vorn (Oberschenkel kippt um das Knie),
+  // die Stange wandert weich unter die hängenden Arme – alles stetig mit dem Grad des Zurücklehnens
+  if (lockLean < 0) {
+    lean = lockLean;
+    const Kp = V(0, ky, kz);
+    H = Kp.clone().add(H.clone().sub(Kp).applyAxisAngle(AX.X, -lockLean * 0.3 * DEG));
+    lam += lean;
+    P.apply((spec = build()));
+    // Stange hängt an gestreckten Armen unter den (zurückgelehnten) Schultern: Armwinkel weich vom Normalverlauf
+    // zur hängenden Stellung (Handgelenk 7 cm vor der Schulter), Abstand bleibt immer die Armlänge
     const Sa = rig.pos("armL").add(rig.pos("armR")).multiplyScalar(0.5);
-    const dz = 0.07 * ramp(p, 0.85, 1);
-    bar.set(0, Sa.y - Math.sqrt(C.reach * C.reach - dz * dz) + C.grip.y, Sa.z + dz - C.grip.z);
+    const ab = lerp(alpha, -Math.asin((0.07 * leanW) / C.reach), mj(leanW));
+    bar.set(0, Sa.y - C.reach * Math.cos(ab) + C.grip.y, Sa.z - C.reach * Math.sin(ab) + C.grip.z);
     P.apply((spec = build()));
   }
   const contacts = footBlobs(P);

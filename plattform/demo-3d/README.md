@@ -23,7 +23,8 @@ Es gibt keinen Build-Schritt. Alle Dateien liegen fertig im Ordner.
 |---|---|
 | Übungen | Kniebeuge, Kreuzheben (Langhantel), Liegestütz, Bizepscurl (Kurzhanteln), Ausfallschritt im Wechsel rechts/links |
 | Figur | Realistische Ganzkörperfigur mit 80 Knochen (jeder Finger mit 3 Gliedern, ein Zehengelenk je Fuß, Augen); wahlweise mit Sportkleidung oder barfuß mit freiem Oberkörper |
-| Bewegung | Prozedural berechnet: Zweiknochen-IK für Arme und Beine, Fußabrollen (Ferse, Ballen, Zehen), Knie über der Fußspitze, Körperschwerpunkt über der Standfläche, Greifhaltungen der Hände, Atmung, Lidschlag; Übergänge mit ruckfreien Kurven (minimaler Ruck) |
+| Bewegung | Prozedural berechnet: Zweiknochen-IK für Arme und Beine, Fußabrollen (Ferse, Ballen, Zehen), Knie über der Fußspitze, Körperschwerpunkt über der Standfläche, Atmung, Lidschlag; Übergänge mit ruckfreien Kurven (minimaler Ruck) |
+| Hände | Griffe aus Hautkontakt berechnet, um die echten Gelenkachsen der Fingerknochen: Die Finger schließen sich gekoppelt (Grundgelenk voraus, Mittel- und Endgelenk folgen) und jedes Glied hält an, sobald seine Haut den Griff berührt (Abstand unter 1 mm, ohne Eindringen). Der kleine Finger schließt etwas früher, der Daumen zuletzt; der Daumen umschließt die Stange. Liegestütz: Handfläche und Finger liegen flach auf dem Boden. Ausfallschritt: die Hand liegt an der Hüfte und wird mit der Haut mitgeführt. Beim Ablegen der Langhantel lösen sich die Finger kurz und greifen neu |
 | Kamera | 360° drehen, zoomen, verschieben; Ansichten Standard / Vorne / Seite / Hinten; Zurücksetzen; der Ausschnitt wird aus dem gesamten Bewegungsraum berechnet, damit die Figur nie angeschnitten wird |
 | Wiedergabe | Start, Pause, Fortsetzen, Zurücksetzen; Tempo 25/50/75/100 % (weich überblendet); Fortschrittsleiste zum Ziehen; jede Phase lässt sich anwählen und in Schleife wiederholen, ohne Sprung |
 | Muskeln | Zuschaltbare Einfärbung von 12 Körperregionen; Stärke folgt der Bewegungsphase; Liste mit Haupt- und Hilfsmuskeln |
@@ -51,6 +52,7 @@ src/loader.js         Laden der Figur mit Fortschrittsanzeige (Bytes)
 src/figure.js         Figur, Materialien, Texturen, Unterteilung der Oberfläche
 src/rig.js            Skelett-Zugriff, Ruhelage, Gelenkgrenzen
 src/pose.js           Pose-Löser: Becken, Wirbelsäule, IK, Füße, Hände, Finger, Kopf, Augen
+src/hand.js           Hände: Gelenkachsen, Hautkontakt mit Griff, Boden und Körper, Schließbewegung
 src/subdivide.js      Glättung der Oberfläche (für Qualität Hoch/Mittel)
 src/muscles.js        Muskelregionen auf der Haut (Gewichte je Eckpunkt + Shader)
 src/markers.js        Markierungen der Fehlerstellen
@@ -74,7 +76,7 @@ Eine neue Übung braucht nur eine neue Datei in `src/exercises/` und einen Eintr
 | Teil | Größe |
 |---|---|
 | three.js (gebündelt) | 817 KB (gepackt 208 KB) |
-| Eigener Code | 162 KB (gepackt 51 KB) |
+| Eigener Code | 204 KB (gepackt 64 KB) |
 | Figur mit Kleidung, Texturen 1024 px (Mittel/Niedrig) | 1,0 MB |
 | Figur mit Kleidung, Texturen 2048 px (Hoch) | 3,0 MB |
 | Figur barfuß, Texturen 1024 / 2048 px | 0,9 / 2,5 MB |
@@ -89,10 +91,11 @@ python3 -m http.server 8765 &
 node test/demo.test.mjs
 ```
 
-Der Test startet Chromium ohne Grafikkarte (SwiftShader) und prüft 67 Punkte, unter anderem:
+Der Test startet Chromium ohne Grafikkarte (SwiftShader) und prüft 72 Punkte, unter anderem:
 
 - Für jede Übung und jedes Fehlerbild: Gelenkgrenzen eingehalten, keine Gelenkgeschwindigkeit über 4,5 m/s (kein Ruck), nahtloser Übergang am Schleifenende, Standfüße und aufgestützte Hände bewegen sich nicht (kein Rutschen).
 - Haut dringt nicht in den Boden ein; die Hantelstange dringt nicht in den Körper ein.
+- Hände, gemessen an den Hautpunkten der gezeichneten Figur: Langhantel- und Kurzhantelgriff ohne Eindringen, jede Fingerkuppe liegt am Griff an (gemessen 0,7–1,1 mm Luft); beim Ablegen löst sich der Griff und schließt wieder, ohne die Stange zu durchdringen; Liegestütz: alle Fingerkuppen liegen auf dem Boden; Ausfallschritt: die Handfläche liegt an der Hüfte.
 - Kamera: die ganze Bewegung bleibt in allen vier Ansichten im Bild (Desktop und Smartphone).
 - Tempo, Springen, Phasenschleife und Tempowechsel ohne Sprung.
 - Alle Bedienelemente: Übung, Start, Pause, Tempo, Phase, Zurücksetzen, Muskeln, Vergleich, Ansicht, Kamera mit der Maus, Figur, Qualität.
@@ -105,7 +108,8 @@ Der Test startet Chromium ohne Grafikkarte (SwiftShader) und prüft 67 Punkte, u
 - Haut und Gelenke verformen sich mit linearem Skinning: an Knie, Ellbogen und Schulter entstehen in Extremstellungen leichte Volumenverluste. Kein Muskelspiel unter der Haut, keine Kleidungssimulation.
 - Kein Subsurface-Scattering der Haut; Haare sind modelliert und texturiert, keine einzelnen Strähnen.
 - Zehen: das Modell hat ein Zehengelenk je Fuß, nicht je Zehe. Die Zehen beugen sich gemeinsam.
-- Bodenkontakt: An stark gebeugten Stellen tauchen Haut oder Schuhsohle wenige Millimeter in den Boden ein: Fingerkuppen beim Liegestütz bis 3 mm, Schuhsohle an der Zehenbeuge bis 7 mm (Liegestütz) bzw. 4 mm (hinterer Fuß beim Ausfallschritt). In Wirklichkeit geben Haut und Sohle dort nach; im Modell verformen sie sich nicht.
+- Bodenkontakt: An stark gebeugten Stellen tauchen Haut oder Schuhsohle wenige Millimeter in den Boden ein: Schuhsohle an der Zehenbeuge bis 7 mm (Liegestütz) bzw. 4 mm (hinterer Fuß beim Ausfallschritt). In Wirklichkeit geben Haut und Sohle dort nach; im Modell verformen sie sich nicht.
+- **Hände:** Haut und Polster sind starr. Die Finger halten an, sobald die Haut den Griff berührt, statt sich anzudrücken. Deshalb beugt sich der kleine Finger an der Stange im Grundgelenk kaum (etwa 6°), weil sein dickes Polster zuerst anliegt. Die Griffe werden einmal je Hand und Griffart berechnet (rund 10–35 ms) und dann als Tabelle abgespielt, nicht in jedem Bild neu. Beim Ausfallschritt mit der barfüßigen Figur verformt sich die Haut in der Hüftbeuge stärker: Im tiefsten Schritt heben sich dort einzelne Finger bis etwa 12 mm ab oder sinken bis 3 mm ein (bekleidete Figur: Finger 0,7–1,1 mm über der Fläche). Das Lösen und Neugreifen beim Ablegen ist eine feste Bewegung, keine Physik.
 - Die Fehlerbilder zeigen je einen typischen Fehler, nicht alle Varianten. Hinweis in der Demo: Körper sind verschieden, Abweichungen sind nicht automatisch falsch.
 - Automatisch geprüft wurde nur in Chromium ohne Grafikkarte. **Auf einem echten iPhone, Mac und Windows-Gerät ist die Demo noch nicht getestet.** Safari und Firefox wurden nicht automatisch geprüft.
 - Qualität „Automatisch“ wählt die Startstufe nach Gerät und senkt Auflösung und Schatten, wenn die Bildrate unter 40 Bilder/s fällt. Die Texturgröße bleibt dabei unverändert (nur bei Handauswahl).

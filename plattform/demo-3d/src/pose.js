@@ -5,10 +5,12 @@
    um: Wirbelsäule verteilt die Beugung, Beine und Arme per Zwei-Knochen-IK mit
    Kniezielrichtung bzw. Ellbogenrichtung, Füße rollen über Ballen oder Ferse ab,
    Zehen bleiben flach am Boden, Unterarm-Drehung wird zwischen Unterarm und Hand
-   aufgeteilt, Finger greifen. Kein Gleiten der Füße: Fußpunkte sind Vorgaben.
+   aufgeteilt, Finger greifen (an Stange und Hantel mit Hautkontakt, siehe hand.js).
+   Kein Gleiten der Füße: Fußpunkte sind Vorgaben.
    ───────────────────────────────────────────────────────────────────────────── */
 import { Vector3, Quaternion, Matrix4 } from "three";
 import { SIDES, FINGERS } from "./rig.js";
+import { Hand, Surface, mixAngles } from "./hand.js";
 
 export const DEG = Math.PI / 180;
 export const V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
@@ -50,14 +52,18 @@ export function frameRot(a0, b0, a, b, out = new Quaternion()) {
   return out.setFromRotationMatrix(M1.multiply(M0.transpose()));
 }
 
-// Griffarten: Beugung je Fingerglied [Grund-, Mittel-, Endglied] in Grad, Finger 1–4; Daumen getrennt
+// Griffarten. Feste Haltungen: Beugung je Fingerglied [Grund-, Mittel-, Endglied] in Grad (Zeige- … kleiner Finger),
+// Spreizen, Daumen {tw: Drehung, ab: Abspreizen von der Handfläche, fl: Beugung je Glied}. Gebeugt wird um die
+// Gelenkachsen des Skeletts. Zylindergriffe (Stange, Hantel) werden mit Hautkontakt berechnet (hand.js):
+// cyl = Griffradius, x = Lage entlang der Hand ab der Grundgelenkreihe (negativ = zum Handgelenk).
 export const GRIPS = {
-  locker: { f: [[12, 18, 10], [14, 22, 12], [16, 26, 14], [20, 30, 16]], thumb: [6, 10, 10], spread: 0 },
-  offen: { f: [[2, 4, 2], [2, 4, 2], [3, 5, 3], [4, 6, 3]], thumb: [-4, 0, 2], spread: 4 },
-  flach: { f: [[-6, 0, 0], [-6, 0, 0], [-6, 0, 0], [-6, 0, 0]], thumb: [-24, -8, -6], spread: 9 },
-  stange: { f: [[62, 86, 42], [64, 88, 44], [66, 90, 46], [70, 92, 48]], thumb: [38, 38, 30], spread: -2, opp: 34 },
-  hantel: { f: [[58, 82, 40], [60, 86, 42], [64, 88, 44], [68, 90, 46]], thumb: [36, 36, 28], spread: -2, opp: 32 },
-  huefte: { f: [[8, 8, 4], [8, 8, 4], [10, 10, 5], [12, 12, 6]], thumb: [-30, 4, 4], spread: 3 },
+  locker: { f: [[14, 20, 10], [16, 24, 12], [19, 28, 14], [23, 33, 16]], spread: 0, thumb: { tw: 0, ab: 6, fl: [2, 8, 10] } },
+  offen: { f: [[2, 4, 2], [2, 4, 2], [3, 5, 3], [4, 6, 3]], spread: 4, thumb: { tw: 0, ab: -4, fl: [-6, 0, 2] } },
+  // Flächen: Ausgangshaltung, dann legen sich Finger und Daumen bis zur Berührung an (Boden bzw. Körper)
+  flach: { plane: true, base: { f: [[-6, 0, 0], [-6, 0, 0], [-6, 0, 0], [-6, 0, 0]], spread: 9, thumb: { tw: 0, ab: -24, fl: [-8, -4, -2] } } },
+  huefte: { body: true, base: { f: [[8, 8, 4], [8, 8, 4], [10, 10, 5], [12, 12, 6]], spread: 3, thumb: { tw: 0, ab: -30, fl: [-22, 4, 4] } } },
+  stange: { cyl: 0.014, x: -0.004 },
+  hantel: { cyl: 0.016, x: -0.012 },
 };
 
 export class Poser {
@@ -87,20 +93,19 @@ export class Poser {
       const across = R["f1" + s].p.clone().sub(R["f4" + s].p);
       this.m[s].across0 = across.addScaledVector(this.m[s].hand0, -across.dot(this.m[s].hand0)).normalize();
     }
-    // Fingerachsen im lokalen Knochenraum (Beugung), Spreizachse = Handflächennormale
+    // Fingerglieder: Beugung um die lokale Z-Achse des Skeletts (bei Zeige- und kleinem Finger leicht schräg, die Finger
+    // laufen beim Schließen zur Mitte), Spreizen um die Handflächennormale, Daumenwurzel zusätzlich um X (Drehung) und Y
     this.fingerAxes = {};
     for (const s of SIDES) for (const f of FINGERS) {
       for (const k of ["", "1", "2"]) {
         const name = "f" + f + k + s;
         const qInv = R[name].q.clone().invert();
-        this.fingerAxes[name] = {
-          flex: R["flex" + f + s].clone().applyQuaternion(qInv),
-          spread: R["palm" + s].clone().applyQuaternion(qInv),
-          twist: R["fdir" + f + s].clone().applyQuaternion(qInv),
-          rest: rig.b[name].quaternion.clone(),
-        };
+        this.fingerAxes[name] = { spread: R["palm" + s].clone().applyQuaternion(qInv), rest: rig.b[name].quaternion.clone() };
       }
     }
+    // Hände mit Hautpunkten (Ruhelage) für Kontaktgriffe; surf: an den Körper angelegte Haltungen
+    this.hands = { L: new Hand(figure, rig, "L"), R: new Hand(figure, rig, "R") };
+    this.surf = {};
     this.trunkLen = R.neck.p.y - R.pelvis.p.y;
     this.shoulderH = R.armL.p.y;
     this.out = {};                                    // Ergebnisse der letzten Pose (für Marker, Kontakte, Tests)
@@ -138,11 +143,13 @@ export class Poser {
    *   feet: {L: {at, out, pitch, pole, toes}, R: …},
    *   clav: {L: [hebung, vorschub], R: …},
    *   arms: {L: {wrist|bar, pole, palm, dir} oder {fk:[elev, azim, rot], elbow, palm|pron}, R: …},
-   *   grip: {L: "stange", R: …}, gripAmt, eyes: Vector3 (Blickpunkt), blink: 0..1, jaw: Grad
+   *   grip: {L: "stange", R: …} oder Überblendung [von, nach, Anteil], gripClose: Schließgrad 0..1 (Zahl oder {L, R}),
+   *   eyes: Vector3 (Blickpunkt), blink: 0..1, jaw: Grad
    * }
    */
   apply(S) {
     const rig = this.rig, b = rig.b, out = (this.out = { knee: {}, elbow: {}, wrist: {}, ankle: {}, footQ: {}, legOk: {}, armOk: {} });
+    this.lastSpec = S;
     rig.reset();
     // Becken und Rumpf
     rig.setPelvisPos(S.pelvis.pos);
@@ -187,7 +194,12 @@ export class Poser {
     // Arme
     for (const s of SIDES) if (S.arms && S.arms[s]) this._arm(s, S.arms[s], qc);
     // Finger
-    for (const s of SIDES) this._fingers(s, (S.grip && S.grip[s]) || "locker", S.gripAmt != null ? S.gripAmt : 1);
+    out.hand = {};
+    for (const s of SIDES) {
+      const c = S.gripClose == null ? 1 : typeof S.gripClose === "number" ? S.gripClose : S.gripClose[s] ?? 1;
+      out.hand[s] = this.handAngles(s, (S.grip && S.grip[s]) || "locker", c);
+      this._setHand(s, out.hand[s]);
+    }
     // Augen und Lider
     if (S.eyes) this._eyes(S.eyes);
     if (S.blink) this._blink(S.blink);
@@ -222,7 +234,7 @@ export class Poser {
       if (A.bar) {
         handDir = handDir || V(0, -1, 0); palm = palm || V(0, 0, -1);
         const qH = frameRot(m.hand0, m.palm0, handDir, palm);
-        W = A.bar.clone().sub(m.grip.clone().applyQuaternion(qH));
+        W = A.bar.clone().sub((A.grip || m.grip).clone().applyQuaternion(qH));
       } else W = A.wrist.clone();
       const ik = twoBone(S, W, L1, L2, A.pole || V(0, 0, -1));
       E = ik.mid; W = ik.end;
@@ -259,31 +271,120 @@ export class Poser {
     this.out.twist = this.out.twist || {}; this.out.twist[s] = ang / DEG;
   }
 
-  _fingers(s, gripName, amt) {
-    const rig = this.rig;
-    let G = GRIPS[gripName] || GRIPS.locker;
-    if (Array.isArray(gripName)) {                    // Überblendung zweier Griffe: [von, nach, Anteil]
-      const [ga, gb, k] = gripName, A = GRIPS[ga], B = GRIPS[gb];
-      const mix = (x, y) => (Array.isArray(x) ? x.map((v, i) => mix(v, y[i])) : lerp(x || 0, y || 0, k));
-      G = { f: mix(A.f, B.f), thumb: mix(A.thumb, B.thumb), spread: mix(A.spread, B.spread), opp: mix(A.opp, B.opp) };
+  /** Zylindergriff einer Hand (Lage im Handrahmen, Tabelle über den Schließgrad); name = Eintrag in GRIPS */
+  cyl(s, name) {
+    const G = GRIPS[name];
+    return this.hands[s].cylinder(G.cyl, G.x, G.tilt || 0);
+  }
+
+  /** Winkelsatz der Hand für eine Griffangabe (Name, Überblendung [von, nach, Anteil] oder Winkelsatz) */
+  handAngles(s, spec, close = 1) {
+    if (Array.isArray(spec)) {
+      const [ga, gb, k] = spec;
+      return mixAngles(this.handAngles(s, ga, close), this.handAngles(s, gb, close), clamp(k, 0, 1));
     }
-    const names = ["", "1", "2"];
-    for (let fi = 1; fi <= 4; fi++) {
-      const spreadDeg = (fi - 2.5) * (G.spread || 0) * sideSign(s) * -1;
-      names.forEach((k, j) => {
-        const name = "f" + fi + k + s, ax = this.fingerAxes[name], bone = rig.b[name];
-        const q = ax.rest.clone().multiply(qa(ax.flex, G.f[fi - 1][j] * amt));
-        if (j === 0 && spreadDeg) q.multiply(qa(ax.spread, spreadDeg * amt));
-        bone.quaternion.copy(q);
+    const G = typeof spec === "string" ? GRIPS[spec] || GRIPS.locker : spec;
+    if (G.cyl) return this.hands[s].cylAngles(this.hands[s].cylinder(G.cyl, G.x, G.tilt || 0), close);
+    if (G.plane) return this.hands[s].plane(G.base).angles;
+    if (G.body) return (this.surf[spec] && this.surf[spec][s].angles) || G.base;
+    return G;
+  }
+
+  /** Flache Hand auf dem Boden: Auflagepunkt (off, relativ zum Handgelenk in Ruhelage) und Fingerhaltung */
+  flat(s) { return this.hands[s].plane(GRIPS.flach.base); }
+
+  /**
+   * Hände in der aktuellen Pose an den Körper anlegen (z. B. „huefte“): Körperfläche um die Hand (ohne Arme)
+   * in die Ruhelage der Hand umrechnen, dann Finger und Daumen bis zur Berührung führen. Ergebnis gilt, solange
+   * die Hand zum Körper gleich steht (bei den Händen an der Hüfte: Hand folgt dem Becken).
+   */
+  fitBody(name) {
+    const rig = this.rig, out = {}, v = new Vector3();
+    for (const s of SIDES) {
+      const hand = this.hands[s];
+      const Hn = rig.pos("hand" + s), qd = rig.b["hand" + s].getWorldQuaternion(new Quaternion()).multiply(rig.rest["hand" + s].q.clone().invert());
+      const qi = qd.clone().invert(), center = Hn.clone().add(hand.M.clone().sub(hand.H).applyQuaternion(qd));
+      const tri = [];
+      for (const m of this.fig.meshes) {
+        const g = m.geometry, n = g.attributes.position.count, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight;
+        const arm = m.skeleton.bones.map((b) => /(Clavicle|UpperArm|Forearm|Hand|Finger)/.test(b.name));
+        const P = new Float32Array(n * 3), ok = new Uint8Array(n);
+        for (let q = 0; q < n; q++) {
+          let wa = 0;
+          for (let c = 0; c < 4; c++) if (arm[SI.getComponent(q, c)]) wa += SW.getComponent(q, c);
+          if (wa > 0.1) continue;
+          m.getVertexPosition(q, v).applyMatrix4(m.matrixWorld);
+          if (v.distanceToSquared(center) > 0.16 * 0.16) continue;
+          v.sub(Hn).applyQuaternion(qi).add(hand.H);
+          P[q * 3] = v.x; P[q * 3 + 1] = v.y; P[q * 3 + 2] = v.z; ok[q] = 1;
+        }
+        const I = g.index ? g.index.array : null, cnt = I ? I.length : n;
+        for (let t = 0; t < cnt; t += 3) {
+          const a = I ? I[t] : t, b = I ? I[t + 1] : t + 1, c = I ? I[t + 2] : t + 2;
+          if (ok[a] && ok[b] && ok[c]) for (const k of [a, b, c]) tri.push(P[k * 3], P[k * 3 + 1], P[k * 3 + 2]);
+        }
+      }
+      out[s] = hand.touch(name, GRIPS[name].base, new Surface(Float32Array.from(tri)));
+      // Hautanker: drei Körperpunkte unter der Hand (ohne Arm- und Oberschenkelgewicht). Die Hand folgt später diesem
+      // Hautstück, auch wenn sich Rumpf und Becken gegeneinander bewegen.
+      const hd = rig.pos("f2" + s).sub(Hn).normalize(), ad = hand.a0.clone().applyQuaternion(qd);
+      const want = [center, center.clone().addScaledVector(hd, 0.05), center.clone().addScaledVector(ad, 0.05)];
+      const best = want.map(() => ({ d: Infinity, id: null }));
+      this.fig.meshes.forEach((m, mi) => {
+        const g = m.geometry, n = g.attributes.position.count, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight;
+        const skip = m.skeleton.bones.map((b) => /(Clavicle|UpperArm|Forearm|Hand|Finger|Thigh|Calf|Foot|Toe)/.test(b.name));
+        for (let q = 0; q < n; q++) {
+          let ws = 0;
+          for (let c = 0; c < 4; c++) if (skip[SI.getComponent(q, c)]) ws += SW.getComponent(q, c);
+          if (ws > 0.05) continue;
+          m.getVertexPosition(q, v).applyMatrix4(m.matrixWorld);
+          if (v.distanceToSquared(center) > 0.1 * 0.1) continue;
+          want.forEach((w, k) => { const d = v.distanceToSquared(w); if (d < best[k].d && !best.some((x, j) => j !== k && x.id && x.id[0] === mi && x.id[1] === q)) best[k] = { d, id: [mi, q] }; });
+        }
       });
+      const arm = this.lastSpec && this.lastSpec.arms && this.lastSpec.arms[s];
+      if (arm && arm.bar && best.every((x) => x.id)) {
+        const ids = best.map((x) => x.id), F = this.skinFrame(ids), qi2 = F.q.clone().invert();
+        out[s].anchor = { ids, bar: arm.bar.clone().sub(F.o).applyQuaternion(qi2), dir: arm.dir.clone().applyQuaternion(qi2), palm: arm.palm.clone().applyQuaternion(qi2) };
+      }
     }
-    names.forEach((k, j) => {
-      const name = "f0" + k + s, ax = this.fingerAxes[name], bone = rig.b[name];
-      const q = ax.rest.clone();
-      if (j === 0 && G.opp) q.multiply(qa(ax.twist, -sideSign(s) * G.opp * amt * 0.6)).multiply(qa(ax.spread, G.opp * amt * 0.5));
-      q.multiply(qa(ax.flex, G.thumb[j] * amt));
-      bone.quaternion.copy(q);
-    });
+    this.surf[name] = out;
+    return out;
+  }
+
+  /** Rahmen aus drei Hautpunkten der aktuellen Pose: Ursprung = Mittelpunkt, Drehung aus dem Dreieck */
+  skinFrame(ids) {
+    const p = ids.map(([mi, vi]) => { const m = this.fig.meshes[mi]; return m.getVertexPosition(vi, new Vector3()).applyMatrix4(m.matrixWorld); });
+    const o = p[0].clone().add(p[1]).add(p[2]).multiplyScalar(1 / 3);
+    const e1 = p[1].clone().sub(p[0]), e2 = p[2].clone().sub(p[0]);
+    const x = e1.clone().normalize(), z = new Vector3().crossVectors(e1, e2).normalize(), y = new Vector3().crossVectors(z, x);
+    return { o, q: new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(x, y, z)) };
+  }
+
+  /** Armziel einer an den Körper gelegten Hand (fitBody) so mitführen, dass die Hand auf ihrem Hautstück bleibt */
+  skinArm(name, s, arm) {
+    const A = this.surf[name] && this.surf[name][s] && this.surf[name][s].anchor;
+    if (!A) return arm;
+    const F = this.skinFrame(A.ids);
+    return { ...arm, bar: A.bar.clone().applyQuaternion(F.q).add(F.o), dir: A.dir.clone().applyQuaternion(F.q), palm: A.palm.clone().applyQuaternion(F.q) };
+  }
+
+  _setHand(s, A) {
+    const rig = this.rig, sg = sideSign(s), K = ["", "1", "2"];
+    for (let fi = 1; fi <= 4; fi++) {
+      const spreadDeg = (fi - 2.5) * (A.spread || 0) * -sg;
+      for (let j = 0; j < 3; j++) {
+        const name = "f" + fi + K[j] + s, ax = this.fingerAxes[name];
+        const q = rig.b[name].quaternion.copy(ax.rest).multiply(_q.setFromAxisAngle(AX.Z, A.f[fi - 1][j] * DEG));
+        if (j === 0 && spreadDeg) q.multiply(_q.setFromAxisAngle(ax.spread, spreadDeg * DEG));
+      }
+    }
+    const T = A.thumb;
+    for (let j = 0; j < 3; j++) {
+      const name = "f0" + K[j] + s, q = rig.b[name].quaternion.copy(this.fingerAxes[name].rest);
+      if (j === 0) q.multiply(_q.setFromAxisAngle(AX.X, (T.tw || 0) * sg * DEG)).multiply(_q.setFromAxisAngle(AX.Y, (T.ab || 0) * sg * DEG));
+      q.multiply(_q.setFromAxisAngle(AX.Z, T.fl[j] * DEG));
+    }
     rig.b["hand" + s].updateMatrixWorld(true);
   }
 

@@ -96,11 +96,14 @@ function setup(P) {
   const aBottom = (lo + hi) / 2;
   const SB = body(aBottom).shoulder;
   const zHand = SB.z - 0.035, hxBase = 0.262;
-  const lift = 0.011;                                 // Griffpunkt liegt in der Hand: Haut der Handfläche ~1 cm tiefer
+  const lift = 0;                                     // Auflagepunkt der Handfläche liegt auf dem Boden (hand.js)
   const handDir = (s) => V(sideSign(s) * Math.sin(12 * DEG), 0, Math.cos(12 * DEG));
   const palm = V(0, -1, 0);
-  const grip = {};
-  for (const s of ["L", "R"]) grip[s] = P.m[s].grip.clone().applyQuaternion(frameRot(P.m[s].hand0, P.m[s].palm0, handDir(s), palm));
+  const grip = {}, off = {};
+  for (const s of ["L", "R"]) {
+    off[s] = P.flat(s).off;
+    grip[s] = off[s].clone().applyQuaternion(frameRot(P.m[s].hand0, P.m[s].palm0, handDir(s), palm));
+  }
   // Oben: Arme fast gestreckt (Reichweite Schulter → Handgelenk)
   const reach = 0.975 * (rig.len.armL + rig.len.foreL);
   const wristL = V(hxBase, lift, zHand).sub(grip.L);
@@ -111,7 +114,7 @@ function setup(P) {
     if (S.distanceTo(wristL) > reach) hi = m; else lo = m;
   }
   const aTop = (lo + hi) / 2;
-  return (cache = { P, body, aBottom, aTop, zHand, hxBase, lift, handDir, palm, grip, pf, r });
+  return (cache = { P, body, aBottom, aTop, zHand, hxBase, lift, handDir, palm, grip, off, pf, r });
 }
 
 export function pose(P, t, T, fault) {
@@ -140,7 +143,7 @@ export function pose(P, t, T, fault) {
   for (const sd of ["L", "R"]) {
     const sg = sideSign(sd);
     const contact = V(sg * (C.hxBase + prm.wide), C.lift, C.zHand + prm.wide * 0.6);
-    arms[sd] = { bar: contact, dir: C.handDir(sd), palm: C.palm, pole: V(sg * Math.sin(flare), 0.25, -Math.cos(flare)) };
+    arms[sd] = { bar: contact, grip: C.off[sd], dir: C.handDir(sd), palm: C.palm, pole: V(sg * Math.sin(flare), 0.25, -Math.cos(flare)) };
   }
   const breath = t < 1.8 ? ramp(t, 0.5, 1.8) : t < 2.1 ? 1 : t < 3.2 ? 1 - ramp(t, 2.1, 3.2) : 0;
   const prot = lerp(7, -6, s);

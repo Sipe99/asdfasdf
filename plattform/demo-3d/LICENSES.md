@@ -27,6 +27,11 @@ selbst („Über diese Demo“ → „Technik, Quellen und Lizenzen“).
 
 ## Eigener Code
 
-Animation, Pose-Löser, Kamera, Muskel-Einfärbung, Hanteln, Oberfläche und Tests (`src/`, `styles.css`,
+Animation, Pose-Löser, Hände, Kamera, Muskel-Einfärbung, Hanteln, Oberfläche und Tests (`src/`, `styles.css`,
 `index.html`, `tools/`, `test/`) wurden für diese Demo neu geschrieben und gehören zum Projekt wie
 die übrige App. Es wurden keine Animationen, Modelle oder Texturen aus anderen Quellen verwendet.
+
+Die Handsteuerung (`src/hand.js`) ist eine eigene Umsetzung allgemein bekannter Verfahren für prozedurale
+Hand-Rigs (Gelenkketten, Kontaktsuche je Fingerglied, gekoppeltes Schließen). Anregung war das Projekt
+„procedural-arm-rig“ (github.com/apekshik/procedural-arm-rig). Es hat keine Lizenzdatei. Deshalb wurde
+daraus kein Code übernommen, nur die Beschreibung der Verfahren gelesen.
