@@ -1,5 +1,6 @@
 /* 3D-Übungsdemo · Übungsbibliothek – neue Übungen hier eintragen (gleiche Schnittstelle:
-   info, phases, faults, pose(poser, t, T, fault), muscles(t, fault)) */
+   info, phases, faults, pose(poser, t, T, fault), muscles(t, fault); optional testFault: absichtlich
+   falsche Bewegung, an der die Kollisionsprüfung anschlagen muss) */
 import * as squat from "./squat.js";
 import * as deadlift from "./deadlift.js";
 import * as pushup from "./pushup.js";

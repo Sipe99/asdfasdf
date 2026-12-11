@@ -4,6 +4,8 @@
    Muskel-Einfärbung, Vergleich richtig/falsch und Oberfläche. Gezeichnet wird
    nur, wenn sich etwas bewegt (schont Akku). URL-Parameter für Tests:
    ?ex=deadlift&fault=round&q=hoch&fig=athlete-bare&view=seite&t=2.2&muskeln=1
+   Körperphysik: &haut=0 (elastische Haut aus), &pruefung=0 (Kollisionsprüfung aus),
+   &test=1 (Testfall „Kollision erzwingen“)
    ───────────────────────────────────────────────────────────────────────────── */
 import { Box3, Vector3, Quaternion } from "three";
 import { Stage, TIERS, TIER_ORDER, detectTier } from "./stage.js";
@@ -18,6 +20,8 @@ import { CameraRig, VIEWS } from "./camera.js";
 import { Markers } from "./markers.js";
 import { UI } from "./ui.js";
 import { ActorPhysics } from "./physics/world.js";
+import { CLS } from "./physics/monitor.js";
+import { PhysUI } from "./physui.js";
 
 const Q = new URLSearchParams(location.search);
 const coarse = matchMedia("(pointer: coarse)").matches;
@@ -86,6 +90,8 @@ const S = {
   busy: true,
   camMoved: false,
   retry: null,
+  // Körperphysik: elastische Haut, Kollisionsprüfung, Testfall (absichtlich falsche Bewegung)
+  phys: { skin: Q.get("haut") !== "0", check: Q.get("pruefung") !== "0", test: Q.get("test") === "1" && !Q.has("fault") },
 };
 
 const ui = new UI({
@@ -115,8 +121,16 @@ const ui = new UI({
   onRetry: () => { if (S.retry) S.retry(); },
 });
 
+const pui = new PhysUI({
+  onSkin: (on) => { S.phys.skin = on; applyPhys(); },
+  onCheck: (on) => { S.phys.check = on; if (!on) S.phys.test = false; applyPhys(); },
+  onTest: (on) => setTest(on),
+  onContinue: () => colContinue(),
+});
+
 const anim = new Animator();
 const markers = new Markers(document.getElementById("markers"));
+const colMarks = new Markers(document.getElementById("colMarks"));
 const canvas = document.getElementById("c");
 let stage = null, camRig = null, A = null, B = null;
 let views = [], dirty = true, poseDirty = true, needLayout = true, switchTok = 0;
@@ -234,11 +248,13 @@ async function setExercise(id, first = false) {
   S.ex = ex;
   S.loop = null;
   phys.jump = true;
+  colReset();
   anim.setDuration(ex.info.duration);
   if (S.compare) S.fault = ex.faults[0];
   for (const a of [A, B]) if (a) a.prepare(ex);
   ui.setExercise(ex);
   ui.setCompare(S.compare, S.fault);
+  physState();
   markers.set(S.compare && S.fault ? S.fault.marks : []);
   applyBounds();
   layout();
@@ -260,7 +276,9 @@ function setCompare(on, faultId) {
   if (B) B.prepare(S.ex);
   S.compare = on;
   S.fault = on ? S.ex.faults.find((f) => f.id === faultId) || S.fault || S.ex.faults[0] : null;
+  if (on && S.phys.test) { S.phys.test = false; physState(); }    // Vergleich und Testfall schließen sich aus
   phys.jump = true;
+  colReset();
   ui.setCompare(on, S.fault);
   markers.set(on ? S.fault.marks : []);
   applyBounds();
@@ -281,6 +299,7 @@ async function setFigure(name, force = false) {
     if (oldB) disposeFigure(oldB, false);
     S.figName = name;
     phys.jump = true;
+    colReset();
     boundsCache.clear();
     applyBounds();
     layout();
@@ -309,6 +328,7 @@ function setQuality(choice) {
 
 /* ── Wiedergabe ── */
 function togglePlay() {
+  if (col.msg && !anim.playing) { colContinue(); return; }     // Abspielen bei angezeigter Kollision = „Weiter“
   if (anim.scrub != null) anim.endScrub();
   anim.toggle();
   ui.setPlaying(anim.playing);
@@ -340,7 +360,7 @@ function stopLoop() {
 }
 
 /* ── Physik: läuft in Animationszeit (Zeitlupe = langsamere Physik, Pause = Stillstand) ── */
-const phys = { lastT: null, jump: true };
+const phys = { lastT: null, jump: true, ms: [0, 0], skin: [0, 0], mon: [0, 0], panelT: 0 };
 function physStep() {
   const D = S.ex.info.duration;
   let dt = 0;
@@ -348,21 +368,114 @@ function physStep() {
   phys.lastT = anim.t;
   for (const a of [A, B]) {
     if (!a || (a === B && !S.compare)) continue;
-    if (!a.phys) a.phys = new ActorPhysics(a);
+    if (!a.phys) { a.phys = new ActorPhysics(a); applyPhysTo(a); }
     if (phys.jump || dt > 0.3) a.phys.reset();
     a.phys.step(dt);
+    const st = a.phys.stats, k = a === A ? 0 : 1;
+    phys.ms[k] += (st.ms - phys.ms[k]) * 0.1; phys.skin[k] += (st.skinMs - phys.skin[k]) * 0.1; phys.mon[k] += (st.monMs - phys.mon[k]) * 0.1;
   }
   phys.jump = false;
+}
+
+function applyPhysTo(a) {
+  a.phys.soft.setEnabled(S.phys.skin);
+  a.phys.monitor.enabled = S.phys.check;
+}
+/** Schalter übernehmen (Haut, Prüfung) – Physik startet in Ruhelage neu */
+function applyPhys() {
+  for (const a of [A, B]) if (a && a.phys) applyPhysTo(a);
+  if (!S.phys.check) colReset();
+  phys.jump = true;
+  poseDirty = true;
+  physState();
+}
+function physState() {
+  const tf = S.ex.testFault;
+  pui.setState({ skin: S.phys.skin, check: S.phys.check, test: S.phys.test, testName: tf ? tf.name : "" });
+  phys.panelT = 0;
+}
+/** Testfall „Kollision erzwingen“: Hauptfigur spielt die absichtlich falsche Bewegung (ohne Vergleich) */
+function setTest(on) {
+  if (S.busy) return;
+  if (on && !S.ex.testFault) return;
+  if (on && !S.phys.check) return;
+  if (on && S.compare) setCompare(false);
+  S.phys.test = on;
+  phys.jump = true;
+  colReset();
+  physState();
+  if (on) { stopLoop(); anim.seekTo(0, { then: () => { anim.play(); ui.setPlaying(true); } }); }
+  poseDirty = true;
+}
+
+/* ── Kollisionsmeldung: Wiedergabe anhalten, Stelle markieren, Ursache nennen ── */
+const col = { msg: null, actor: 0, mute: [false, false] };
+const _hit = new Vector3();
+function colReset() {
+  col.mute[0] = col.mute[1] = false;
+  colClear();
+}
+function colClear() {
+  if (!col.msg) return;
+  col.msg = null;
+  pui.error(null);
+  colMarks.set([]);
+  dirty = true;
+}
+/** „Weiter“: diese Figur meldet erst wieder, nachdem sie einmal fehlerfrei war */
+function colContinue() {
+  if (col.msg) col.mute[col.actor] = true;
+  colClear();
+  if (anim.scrub != null) anim.endScrub();
+  anim.play();
+  ui.setPlaying(true);
+}
+function checkCollision(ex, t, pi, faultA) {
+  if (!S.phys.check) return;
+  let hit = null;
+  [A, S.compare ? B : null].forEach((a, i) => {
+    if (!a || !a.phys) return;
+    const M = a.phys.monitor;
+    if (M.result.level < CLS.FEHLER) { col.mute[i] = false; return; }
+    if (col.mute[i] || hit) return;
+    const ph = ex.phases[pi];
+    const msg = M.message({ exName: ex.info.name, phase: pi + 1, phaseCount: ex.phases.length, phaseName: ph.name, t, fault: i ? S.fault : faultA });
+    if (msg) hit = { i, msg };
+  });
+  if (!hit) { colClear(); return; }
+  const fresh = !col.msg;
+  col.msg = hit.msg;
+  col.actor = hit.i;
+  // Nur normales Abspielen anhalten – Ziehen an der Zeitleiste und Sprünge laufen weiter
+  const stop = anim.playing && !anim.tween && anim.scrub == null;
+  if (stop) { stopLoop(); anim.pause(); ui.setPlaying(false); }
+  pui.error(hit.msg, stop);
+  if (fresh) colMarks.set([["hit", "Durchdringung"]]);
+  dirty = true;
+}
+
+/** Physik-Bereich: Kontakte und Rechenzeit (höchstens fünfmal pro Sekunde) */
+function physPanel() {
+  const now = performance.now();
+  if (now - phys.panelT < 200) return;
+  phys.panelT = now;
+  const list = (a, n) => (a && a.phys ? a.phys.monitor.summary(n) : []);
+  const off = !S.phys.check;
+  pui.setContacts(S.compare && B
+    ? [{ title: "Richtig", items: list(A, 2), off }, { title: "Fehlerbild", items: list(B, 2), off }]
+    : [{ title: null, items: list(A, 3), off }]);
+  const two = S.compare && B && B.phys ? 1 : 0;
+  if (!A.phys) pui.setPerf(null);
+  else pui.setPerf(phys.ms[0] + (two ? phys.ms[1] : 0), { skin: phys.skin[0] + (two ? phys.skin[1] : 0), check: phys.mon[0] + (two ? phys.mon[1] : 0) });
 }
 
 /* ── Pose, Muskeln, Anzeige ── */
 function poseAll() {
   const ex = S.ex, D = ex.info.duration, t = Math.min(anim.t, D - 1e-4), T = anim.T;
-  A.pose(ex, t, T, null);
+  const faultA = S.phys.test && !S.compare && ex.testFault ? ex.testFault : null;
+  A.pose(ex, t, T, faultA);
   if (S.compare && B) B.pose(ex, t, T, S.fault);
   physStep();
-  muscles();
-  ui.setMuscleLevels(ex.muscles(t, null));
   // Phase und Fortschritt
   const half = ex.info.half || 0;
   const hi = half ? Math.min(Math.floor(t / half), Math.round(D / half) - 1) : 0;
@@ -370,6 +483,10 @@ function poseAll() {
   let pi = ex.phases.findIndex((p) => u >= p.t0 && u < p.t1);
   if (pi < 0) pi = ex.phases.length - 1;
   const p = ex.phases[pi];
+  checkCollision(ex, t, pi, faultA);
+  physPanel();
+  muscles();
+  ui.setMuscleLevels(ex.muscles(t, null));
   ui.setTime(anim.t, D, pi, hi, (u - p.t0) / (p.t1 - p.t0));
 }
 function muscles() {
@@ -421,6 +538,7 @@ function render() {
     before: () => { for (const a of [A, B]) if (a) a.show(a === v.actor); stage.setBlobs(v.actor.contacts); },
   })));
   if (S.compare && B && B.res && views[1]) markers.update(B.res.marks, cam, views[1].rect);
+  if (col.msg && col.msg.pos) { const v = views[col.actor] || views[0]; colMarks.update({ hit: _hit.fromArray(col.msg.pos) }, cam, v.rect); }
 }
 
 /* ── Bildrate messen, Qualität bei Bedarf senken ── */
@@ -513,6 +631,7 @@ async function start() {
   anim.speed = sp;
   ui.setSpeed(sp);
   ui.setMuscles(S.muscles);
+  physState();
   try {
     const fig = await loadFigure(S.figName, S.tier);
     A = new Actor(stage.scene);
@@ -565,6 +684,10 @@ window.__demo3d = {
   /** Zeit um dt weiterlaufen lassen und Pose samt Physik rechnen (ohne Zeichnen; für Prüfungen) */
   advance(dt) { anim.pause(); anim.tween = null; anim.loop = null; anim.t = anim.wrap(anim.t + dt); poseAll(); dirty = true; },
   async frames(n = 3) { for (let i = 0; i < n; i++) await nextFrame(); },
+  /** Körperphysik: { skin, check, test } setzen; col: aktuelle Kollisionsmeldung */
+  setPhys(o) { if ("test" in o) setTest(!!o.test); if ("skin" in o) S.phys.skin = !!o.skin; if ("check" in o) S.phys.check = !!o.check; applyPhys(); },
+  get col() { return col; },
+  colContinue: () => colContinue(),
 };
 addEventListener("error", (e) => window.__demo3d.errors.push(String(e.message || e)));
 addEventListener("unhandledrejection", (e) => window.__demo3d.errors.push(String(e.reason && e.reason.message ? e.reason.message : e.reason)));

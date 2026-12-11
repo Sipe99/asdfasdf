@@ -31,6 +31,12 @@ export const phases = [
 
 const BASE = { depth: 1, shin: 34, hipBelow: 0.03, knees: 4, heel: 0, wink: 4, lumbar: 3, out: 18, x: 0.165, z: -0.075, target: 0.58, headFollow: 0.42 };
 
+/** Testfall für die Kollisionsprüfung: Knie absichtlich so weit nach innen, dass sich die Beine überschneiden */
+export const testFault = {
+  id: "test", name: "Test: Knie durchdringen sich", p: { knees: -26 }, test: true, marks: [],
+  cause: "Testfall „Kollision erzwingen“: Die Knie sind absichtlich so weit nach innen programmiert, dass sich die Beine überschneiden.",
+};
+
 export const faults = [
   {
     id: "valgus", name: "Knie fallen nach innen", p: { knees: -8 },     // Knie deutlich innerhalb der Füße (8 cm je Seite), berühren sich aber nicht

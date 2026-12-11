@@ -14,7 +14,7 @@ export class PhysUI {
     this.h = h;
     this.e = {};
     for (const id of ["physSkin", "physCheck", "physList", "physPerf", "physTest", "physTestNote", "testChip",
-      "colErr", "colErrLine", "colErrEx", "colErrPh", "colErrAt", "colErrCause", "colGo", "colOff"]) this.e[id] = $(id);
+      "colErr", "colErrLine", "colErrEx", "colErrPh", "colErrAt", "colErrCause", "colWhy", "colGo", "colOff", "stage"]) this.e[id] = $(id);
     const e = this.e;
     e.physSkin.onchange = () => h.onSkin(e.physSkin.checked);
     e.physCheck.onchange = () => h.onCheck(e.physCheck.checked);
@@ -37,7 +37,7 @@ export class PhysUI {
       ? `Aktiv: „${s.testName}“. Die Bewegung ist absichtlich falsch programmiert – die Prüfung muss anhalten und die Stelle zeigen.`
       : s.check ? "Spielt eine absichtlich falsch programmierte Bewegung ab, an der die Prüfung anschlagen muss." : "Erst die Kollisionsprüfung einschalten.";
     e.testChip.hidden = !s.test;
-    e.testChip.textContent = s.test ? "Testfall: " + s.testName : "";
+    e.testChip.textContent = s.test ? "Testfall: " + s.testName.replace(/^Test:\s*/, "") : "";
   }
 
   /** groups: [{ title, items: [{ cls, text }] }] – nur bei Änderung neu aufbauen */
@@ -72,7 +72,7 @@ export class PhysUI {
       (nur beim Anhalten der Wiedergabe, nicht beim Ziehen an der Zeitleiste) */
   error(msg, focus = false) {
     const e = this.e;
-    if (!msg) { if (this._shown) { e.colErr.hidden = true; this._shown = null; } return; }
+    if (!msg) { if (this._shown) { e.colErr.hidden = true; e.stage.classList.remove("has-err"); this._shown = null; } return; }
     const k = [msg.line, msg.ex, msg.phase, msg.at, msg.cause].join("|");
     if (k === this._shown) return;
     const first = !this._shown;
@@ -81,8 +81,13 @@ export class PhysUI {
     e.colErrEx.textContent = msg.ex;
     e.colErrPh.textContent = msg.phase;
     e.colErrAt.textContent = msg.at;
-    e.colErrCause.textContent = msg.cause;
-    e.colErr.hidden = false;
-    if (first && focus) e.colGo.focus({ preventScroll: true });
+    e.colErrCause.textContent = msg.cause.replace(/^Ursache:\s*/, "");      // Überschrift „Ursache“ steht schon darüber
+    if (first) {
+      // Ursache auf breiten Bühnen gleich offen, auf dem Telefon aufklappbar (sonst verdeckt die Meldung die Figur)
+      e.colWhy.open = e.stage.clientWidth >= 640 && e.stage.clientHeight >= 420;
+      e.colErr.hidden = false;
+      e.stage.classList.add("has-err");
+      if (focus) e.colGo.focus({ preventScroll: true });
+    }
   }
 }

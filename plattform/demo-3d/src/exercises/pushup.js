@@ -32,7 +32,13 @@ export const phases = [
   { id: "end", name: "Endposition", t0: 3.2, t1: DUR, cue: "Arme gestreckt ohne Durchdrücken, Schulterblätter auseinander, Brett halten." },
 ];
 
-const BASE = { depth: 1, sag: 0, flare: 40, head: -12, wide: 0 };
+const BASE = { depth: 1, sag: 0, sagFall: 0.72, flare: 40, head: -12, wide: 0 };
+
+/** Testfall für die Kollisionsprüfung: Hüfte hängt bis unten voll durch – sie geht durch den Boden */
+export const testFault = {
+  id: "test", name: "Test: Hüfte im Boden", p: { sag: 9, sagFall: 0 }, test: true, marks: [],
+  cause: "Testfall „Kollision erzwingen“: Die Hüfte ist absichtlich unter die Bodenhöhe programmiert.",
+};
 
 export const faults = [
   {
@@ -127,7 +133,7 @@ export function pose(P, t, T, fault) {
   if (prm.sag) {
     // Hüfte sinkt: Beine kippen um die Knöchel nach unten, Rumpf verbindet Hüfte und (gehaltene) Schulter.
     // Nach unten hin weniger Durchhang: In der Tiefe liegt die Hüfte auf dem Boden auf, statt hindurchzugehen
-    const sag = prm.sag * (1 - 0.72 * s);
+    const sag = prm.sag * (1 - prm.sagFall * s);
     const Bs = C.body(a, sag);
     pelvisPos = Bs.pelvis;
     const v = B.shoulder.clone().sub(Bs.pelvis);

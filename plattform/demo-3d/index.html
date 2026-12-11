@@ -31,12 +31,24 @@
         <div class="vlabel vlabel-a" id="labA"><i class="dot ok"></i><span>Richtig</span></div>
         <div class="vlabel vlabel-b" id="labB"><i class="dot bad"></i><span id="labBText">Fehler</span></div>
         <div class="markers" id="markers" aria-hidden="true"></div>
-        <div class="ov ov-tl"><p class="now" id="phaseNow" aria-live="polite"></p></div>
+        <div class="markers" id="colMarks" aria-hidden="true"></div>
+        <div class="ov ov-tl"><p class="now" id="phaseNow" aria-live="polite"></p><p class="now test-chip" id="testChip" hidden></p></div>
         <div class="ov ov-tr seg seg-glass" id="views" role="group" aria-label="Kameraansicht"></div>
         <button type="button" class="ov ov-bl chip-btn" id="camReset" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a7 7 0 1 1-6.6 4.7l1.9.7A5 5 0 1 0 12 7v3L7.5 6 12 2z"/></svg>Ansicht zurücksetzen
         </button>
         <p class="ov ov-bc hint" id="hint"></p>
+        <section class="col-err" id="colErr" role="alert" aria-labelledby="colErrT" hidden>
+          <p class="ce-t" id="colErrT"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 23 21.5H1zm-1 7v6h2v-6zm0 8v2h2v-2z"/></svg>KOLLISIONSFEHLER</p>
+          <p class="ce-line" id="colErrLine"></p>
+          <p class="ce-meta"><span id="colErrEx"></span> <span id="colErrPh"></span></p>
+          <p class="ce-at" id="colErrAt"></p>
+          <details class="ce-why" id="colWhy"><summary>Ursache</summary><p class="ce-cause" id="colErrCause"></p></details>
+          <div class="ce-btns">
+            <button type="button" class="btn btn-sm ce-go" id="colGo">Weiter abspielen</button>
+            <button type="button" class="btn btn-sm" id="colOff">Prüfung ausschalten</button>
+          </div>
+        </section>
         <div class="loader" id="loader" role="status">
           <div class="ld-box">
             <p class="ld-title" id="ldTitle">3D-Programm wird geladen …</p>
@@ -99,6 +111,17 @@
         <div class="chips" id="faults" role="radiogroup" aria-label="Typischer Fehler"></div>
         <p class="fault-text" id="faultText"></p>
         <p class="note">Jeder Körper ist anders: Beweglichkeit, Körperbau, Verletzungen und Ziel verändern die passende Ausführung. Die Figur zeigt eine typische Technik, keine medizinische Empfehlung.</p>
+      </section>
+
+      <section class="card" id="physCard">
+        <div class="card-h"><h2>Körperphysik</h2><p class="muted" id="physPerf"></p></div>
+        <label class="switch sw-row"><span class="sw-t">Elastische Haut<small>Gibt unter Druck nach und schwingt kurz nach</small></span><input type="checkbox" id="physSkin" role="switch"><span class="sw" aria-hidden="true"></span></label>
+        <label class="switch sw-row"><span class="sw-t">Kollisionsprüfung<small>Hält an, wenn etwas in den Körper eindringt</small></span><input type="checkbox" id="physCheck" role="switch"><span class="sw" aria-hidden="true"></span></label>
+        <p class="sub-h">Kontakte in diesem Moment</p>
+        <ul class="contacts" id="physList" aria-live="off"></ul>
+        <div class="row"><button type="button" class="btn btn-sm" id="physTest" aria-pressed="false">Test: Kollision erzwingen</button></div>
+        <p class="note" id="physTestNote"></p>
+        <p class="note">Berührung und Druckkontakt sind normal: Die Haut gibt dort so weit nach, wie das Gewebe an dieser Stelle nachgeben kann (Oberschenkel etwa 16 mm, Schienbeinkante 4 mm). Als Fehler gilt nur, was tiefer eindringt.</p>
       </section>
 
       <section class="card">
