@@ -138,11 +138,9 @@
     padding-top:calc(env(safe-area-inset-top) + 8px);
     background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none;
   }
-  /* v0.8.3: iOS meldet die Seitenhöhe in der Home-Bildschirm-App teils um die Höhe der Statusleiste (≈59 pt) zu klein
-     (vor allem nach dem Tippen mit der Tastatur). Erst versucht helpers.js, iOS zum Neu-Messen zu zwingen; klappt das nicht,
-     bekommt die App-Hülle die echte Bildschirmhöhe (html.fullfix, --full-h) und reicht bis ganz nach unten. */
-  html.fullfix, html.fullfix body{ height:var(--full-h) !important; }
-  html.fullfix .device{ height:var(--full-h) !important; }
-  html.fullfix .fx-player{ bottom:auto; height:var(--full-h); }
+  /* v0.8.4: Die App-Hülle ist genau so hoch wie der Bereich, den iOS der Seite wirklich gibt (body = position:fixed, height:100%).
+     Keine Viewport-Einheiten (100vh/100lvh sind in der iPhone-Home-Bildschirm-App ab iOS 26.1 um die Statusleiste zu groß)
+     und nie screen.height: alles, was höher ist als der sichtbare Bereich, wird unten abgeschnitten – samt Navigationsleiste. */
+  .device{ height:100%; }
   /* Leiste unten nicht durchscheinend/verwaschen */
   html.is-standalone nav.tabbar{ background:color-mix(in srgb, var(--bg) 97%, transparent); }
