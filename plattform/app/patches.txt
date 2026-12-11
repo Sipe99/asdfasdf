@@ -1170,3 +1170,129 @@ function updateAbsenceHead(){
     if(!head) return;
     updateHolidayNote(head);
 @@ END
+
+@@ NAME leave-css
+@@ ANCHOR
+.warning-text{ font-size:13.5px; color:var(--text); line-height:1.45; margin-top:4px; }
+@@ REPLACE
+.warning-text{ font-size:13.5px; color:var(--text); line-height:1.45; margin-top:4px; }
+  /* v0.8.9: Rückfrage beim Verlassen des Eintragsfensters mit ungespeicherten Eingaben */
+  #leave-overlay .warning-box{ max-width:330px; width:100%; }
+  .leave-title{ font-size:17px; font-weight:800; color:var(--text); margin-top:10px; letter-spacing:-.2px; }
+  .leave-actions{ display:flex; flex-direction:column; gap:8px; margin-top:18px; }
+  .leave-actions .primary-btn, .leave-actions .secondary-btn{ margin-top:0; min-height:48px; font-size:15px; }
+  .leave-actions .secondary-btn{ color:var(--text); font-weight:700; }
+  .leave-actions .danger-link{ min-height:46px; font-size:14px; font-weight:700; padding:10px 6px; color:#9E2F23; }
+  body.dark .leave-actions .danger-link{ color:#F0958A; }
+@@ END
+
+@@ NAME leave-html
+@@ ANCHOR
+<div class="warning-overlay" id="warning-overlay">
+@@ REPLACE
+<div class="warning-overlay" id="leave-overlay" role="alertdialog" aria-modal="true" aria-labelledby="leave-title" aria-describedby="leave-text">
+    <div class="warning-box">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#E8622C" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+        <line x1="12" y1="9" x2="12" y2="13"/>
+        <line x1="12" y1="17" x2="12.01" y2="17"/>
+      </svg>
+      <div class="leave-title" id="leave-title">Noch nicht gespeichert</div>
+      <div class="warning-text" id="leave-text"></div>
+      <div class="leave-actions">
+        <button class="primary-btn" id="leave-save" type="button">Speichern</button>
+        <button class="secondary-btn" id="leave-stay" type="button">Weiter bearbeiten</button>
+        <button class="danger-link" id="leave-discard" type="button">Eingaben verwerfen</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="warning-overlay" id="warning-overlay">
+@@ END
+
+@@ NAME leave-core
+@@ ANCHOR
+function closeSheet(){ overlay.classList.remove("open"); if(recognizing) stopVoice(); menuManagerActive = false; }
+@@ REPLACE
+/* ---------- Eintragsfenster verlassen: Rückfrage bei ungespeicherten Eingaben (v0.8.9) ----------
+     Gilt für „Neuer Eintrag“ und „Eintrag bearbeiten“, auch in deren Verwaltungsansichten (Kategorien, Baustellen, …).
+     Verglichen wird der Stand jetzt mit dem Stand beim Öffnen: Wer nichts angefasst hat, kommt ohne Rückfrage wieder raus. */
+  var entryDraftBase = null;   // { state, isNew } – nur solange das Eintragsfenster offen ist (setzt openEntrySheet, löscht closeSheet)
+  function entryDraftState(){
+    const el = (id)=>document.getElementById(id);
+    const t = (s)=>String(s == null ? "" : s).trim();
+    const di = el("date-input"), no = el("note-input"), ca = el("category-input"), si = el("site-input"), co = el("colleague-new-input");
+    return JSON.stringify([
+      di ? (di.value || editingDate) : editingDate,
+      draftBlocks.map(b=>[b.start, b.end, t(b.site), t(b.category)]),
+      t(ca ? ca.value : draftCategoryText),
+      t(si ? si.value : draftSiteText),
+      no ? no.value : draftNoteBackup,
+      draftPhotos.map(p=>[p.id, p.caption || ""]),
+      draftFiles.map(f=>f.id),
+      draftColleagues,
+      co ? t(co.value) : ""            // Kollegenname, der noch nicht mit „+“ bestätigt wurde
+    ]);
+  }
+  function entryDraftIsDirty(){ return !!entryDraftBase && entryDraftState() !== entryDraftBase.state; }
+  function showLeavePopup(){
+    const ov = document.getElementById("leave-overlay");
+    if(!ov) return;
+    const isNew = !!(entryDraftBase && entryDraftBase.isNew);
+    document.getElementById("leave-title").textContent = isNew ? "Noch nicht gespeichert" : "Änderungen nicht gespeichert";
+    document.getElementById("leave-text").textContent = isNew
+      ? "Wenn du jetzt rausgehst, gehen deine Eingaben verloren. Nur mit „Speichern“ wird alles übernommen."
+      : "Wenn du jetzt rausgehst, gehen deine Änderungen verloren. Nur mit „Speichern“ werden sie übernommen.";
+    ov.classList.add("open");
+  }
+  function closeLeavePopup(){ const ov = document.getElementById("leave-overlay"); if(ov) ov.classList.remove("open"); }
+  // Kreuz und Antippen neben das Fenster laufen hier durch
+  function requestCloseSheet(){
+    if(menuManagerActive){ returnFromManager(); return; }
+    // Ein Eingabefeld, das noch den Fokus hat (iPhone: ein Tipp auf einen Knopf nimmt ihn nicht weg), gibt seinen Text jetzt ab; die Tastatur geht zu
+    const ae = document.activeElement;
+    if(entryDraftBase && ae && ae !== document.body && typeof ae.blur === "function") ae.blur();
+    if(entryDraftIsDirty()){ showLeavePopup(); return; }
+    closeSheet();
+  }
+  function closeSheet(){ entryDraftBase = null; closeLeavePopup(); overlay.classList.remove("open"); if(recognizing) stopVoice(); menuManagerActive = false; }
+@@ END
+
+@@ NAME leave-handlers
+@@ ANCHOR
+document.getElementById("sheet-close").onclick = ()=>{
+    if(menuManagerActive){ returnFromManager(); return; }
+    closeSheet();
+  };
+  overlay.addEventListener("click", (e)=>{
+    if(e.target!==overlay) return;
+    if(menuManagerActive){ returnFromManager(); return; }
+    closeSheet();
+  });
+@@ REPLACE
+document.getElementById("sheet-close").onclick = ()=>requestCloseSheet();
+  overlay.addEventListener("click", (e)=>{
+    if(e.target!==overlay) return;
+    requestCloseSheet();
+  });
+  // Rückfrage „Noch nicht gespeichert“: Speichern, Weiter bearbeiten oder Eingaben verwerfen (v0.8.9)
+  document.getElementById("leave-save").onclick = ()=>{
+    closeLeavePopup();
+    if(!document.getElementById("save-entry")){   // gerade in einer Verwaltungsansicht (Kategorien, Baustellen, …): erst zurück ins Formular, dann speichern
+      sheetTitle.textContent = entries[editingDate] ? "Eintrag bearbeiten" : "Neuer Eintrag";
+      renderSheetBody(draftNoteBackup);
+    }
+    saveDraft();
+  };
+  document.getElementById("leave-stay").onclick = ()=>closeLeavePopup();
+  document.getElementById("leave-discard").onclick = ()=>{ closeSheet(); showToast("Nicht gespeichert – Eingaben verworfen"); };
+  document.getElementById("leave-overlay").addEventListener("click", (e)=>{ if(e.target === e.currentTarget) closeLeavePopup(); });   // neben die Rückfrage tippen = weiter bearbeiten
+@@ END
+
+@@ NAME leave-open
+@@ ANCHOR
+renderSheetBody(hasReal ? existing.note : "");
+@@ REPLACE
+renderSheetBody(hasReal ? existing.note : "");
+    entryDraftBase = { state: entryDraftState(), isNew: !hasReal };   // Stand beim Öffnen – Vergleich für die Rückfrage beim Verlassen
+@@ END

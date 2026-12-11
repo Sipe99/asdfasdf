@@ -39,6 +39,7 @@ clr; node --no-warnings e2e/client3.e2e.mjs "Ohne Plattform" > "$LOG/client3c.lo
 node --no-warnings e2e/client3.e2e.mjs "Offline" > "$LOG/client3d.log" 2>&1;      summ "Browser: Offline-Start / Service Worker" "$LOG/client3d.log"
 node --no-warnings e2e/backup.e2e.mjs > "$LOG/backup.log" 2>&1;            summ "Browser: Sicherung (Daten hochladen, neue Dropbox, Abmelden-Warnung)" "$LOG/backup.log"
 node --no-warnings e2e/absence.e2e.mjs > "$LOG/absence.log" 2>&1;          summ "Browser: Urlaub (blau), Krankenstand (rot), Feiertag (gelb, zählt aufs Soll, Zuschlag-Hinweis): Eintragsfenster, Kalender, Monat, Woche, Start" "$LOG/absence.log"
+node --no-warnings e2e/leave.e2e.mjs > "$LOG/leave.log" 2>&1;            summ "Browser: Eintragsfenster verlassen (Rückfrage bei ungespeicherten Eingaben: Kreuz, daneben tippen, Speichern, Verwerfen)" "$LOG/leave.log"
 clr; ORIGIN=http://localhost:8788 node --no-warnings e2e/client3.e2e.mjs "KI" > "$LOG/client3e.log" 2>&1; summ "Browser: KI über die Plattform (Attrappen-KI)" "$LOG/client3e.log"
 clr; node --no-warnings e2e/visual.mjs > "$LOG/visual.log" 2>&1;          summ "Browser: Sichtprüfung (Layout, Hell/Dunkel, 320–1280 px)" "$LOG/visual.log"
 node --no-warnings e2e/delivery.e2e.mjs > "$LOG/delivery.log" 2>&1;  summ "Browser: Auslieferung der Dateien (Pages-Nachbau: keine Schleife, 304, nur freigegebene Dateien)" "$LOG/delivery.log"

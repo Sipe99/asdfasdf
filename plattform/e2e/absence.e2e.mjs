@@ -215,7 +215,9 @@ section("Feiertag ist gelb: Eintragsfenster (Chip, Kopf, Schild), keine Rückfra
   h = await headInfo(page);
   check(!hasAbs(h.cls) && !/\babs-hol\b/.test(h.cls) && h.badge === "", "Wechsel auf Montage: Kopf wieder neutral, Schild weg");
   for (const lab of ["Anfahrt", "Werkstatt", "Planung"]) { const i = await chipInfo(page, lab); check(i && !/\babs-/.test(i.cls), lab + " bleibt unverändert, ohne Kennung"); }
-  await page.click("#sheet-close").catch(() => {}); await sleep(500);
+  await page.click("#sheet-close").catch(() => {}); await sleep(450);
+  check(await page.evaluate(() => document.getElementById("leave-overlay").classList.contains("open")), "Kategorie gewählt, nicht gespeichert: das Kreuz fragt nach (Rückfrage ab 0.8.9, Einzelheiten in leave.e2e.mjs)");
+  await page.click("#leave-discard").catch(() => {}); await sleep(500);
   await page.click('.tab[data-tab="kalender"]'); await sleep(700);
   await page.click('[data-open-day="2026-12-08"]'); await page.waitForSelector("#sheet-body .entry-head", { timeout: 8000 }); await sleep(500);
   h = await headInfo(page); f = await chipInfo(page, "Feiertag");
