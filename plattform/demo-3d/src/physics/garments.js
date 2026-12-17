@@ -68,6 +68,7 @@ export const GARMENTS = {
     // Figuren zum Kopfnetz): ein runder U-Ausschnitt; hinten und seitlich schneidet neckCut
     regions: ["trunk", "pelvis", "upperL", "upperR", "thighL", "thighR"],
     attach: ["trunk", "pelvis", "upperL", "upperR"],          // hängt an Rumpf und Schultern, nicht an den Beinen
+    hem: { mass: 2 },                                          // Saum: doppelt gelegt, frei hängend
     cuts: (L) => [(x, y) => y - (L.pelvis.y - 0.025), neckCut(L, 0.05, 0.02, 0.026), sleeveCut(L, 0.15)],
     gap: (L, x, y, z, r) => {
       if (ARM.has(r)) return lerp(0.004, 0.011, ss(0.03, 0.15, alongArm(L, x, y, z)));
@@ -85,6 +86,7 @@ export const GARMENTS = {
     density: 0.14, layer: 1,
     regions: ["trunk", "pelvis", "thighL", "thighR"],
     attach: ["trunk", "pelvis"],
+    hem: { mass: 2 },
     cuts: (L) => [(x, y) => y - (L.pelvis.y - 0.02), neckCut(L, 0.13, 0.06, 0.03), armholeCut(L, 0.13, 0.085, 0.118)],
     gap: (L, x, y) => {
       const top = ss(L.chest.y - 0.1, L.chest.y + 0.08, y);
@@ -357,6 +359,15 @@ export function buildGarment(body, def, grid) {
     const A = 0.5 * Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx);
     area += A;
     for (let k = 0; k < 3; k++) mass[tri[t + k]] += (A * def.density) / 3;
+  }
+  // Saum am unteren Rand von Oberteilen: doppelt gelegter Stoff – schwerer und frei hängend, ohne Bindung an die
+  // Sitzlage. Gebunden zog die Sitzlage den Saum beim tiefen Vorbeugen in Zacken: In der Hüftbeuge verschiebt
+  // sich die Haut so stark, dass sich die Sitzlagen benachbarter Saumpunkte kreuzen.
+  if (def.hem) {
+    const band = new Uint8Array(n), yMax = L.pelvis.y + 0.05;
+    for (let i = 0; i < n; i++) if (boundary[i] && rest[i * 3 + 1] < yMax) band[i] = 1;
+    for (let i = 0; i < n; i++) if (band[i] === 1) for (const j of nb[i]) if (!band[j]) band[j] = 2;
+    for (let i = 0; i < n; i++) if (band[i]) { mass[i] *= def.hem.mass; slack[i] = Infinity; }
   }
   // Startpunkt der Suche nach dem nächsten Hautpunkt: größtes Gewicht der Einbettung
   const near = new Int32Array(n);

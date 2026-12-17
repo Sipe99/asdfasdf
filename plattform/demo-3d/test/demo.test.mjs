@@ -684,6 +684,45 @@ if (run("4")) {
       `Delle unter dem Stoff bis ${mm(b.skinCov)} mm, ${b.eqc} Stoffpunkte an der Stange, Einstufung Haut ${["–", "Berührung", "Druckkontakt", "Fehler"][b.equipCls]}, Stoff ${["–", "Berührung", "Druckkontakt", "Fehler"][b.clothEquipCls]}`);
     check(`Kreuzheben (${oname}): Haut federt zurück, sobald die Stange am Boden liegt`, b.back < 0.0002, `restliche Verschiebung am Oberschenkel ${mm(b.back, 2)} mm`);
   }
+  // Saum des Oberteils beim Kreuzheben: glatter Rand, keine Zacken (Saumpunkt höchstens 1,5 Kantenlängen neben dem
+  // Mittel seiner Nachbarn). Früher zog die Bindung an die Sitzlage den Saum in der Hüftbeuge in Spitzen.
+  const hem = await page.evaluate(async () => {
+    const D = window.__demo3d, out = {};
+    for (const [top, bottom] of [["shirt", "pants"], ["tank", "shorts"]]) {
+      document.querySelector(`#topSeg button[data-v=${top}]`).click();
+      document.querySelector(`#bottomSeg button[data-v=${bottom}]`).click();
+      await D.setExercise("deadlift"); await D.frames(2);
+      const s = D.A.phys.cloth.sims.find((q) => q.spec.def.slot === "top"), T = s.spec.tri, cnt = new Map();
+      for (let q = 0; q < T.length; q += 3) for (let k = 0; k < 3; k++) { const a = T[q + k], b = T[q + (k + 1) % 3], key = Math.min(a, b) * 1e6 + Math.max(a, b); cnt.set(key, (cnt.get(key) || 0) + 1); }
+      const edge = new Uint8Array(s.n);
+      for (const [key, c] of cnt) if (c === 1) { edge[Math.floor(key / 1e6)] = 1; edge[key % 1e6] = 1; }
+      const { off, nb } = s.spec.adj, X = s.x, L = s.spec.medEdge, ids = [];
+      for (let i = 0; i < s.n; i++) if (edge[i] && s.spec.rest[i * 3 + 1] < 1.0) ids.push(i);
+      D.seek(0); D.setPhys({}); D.advance(0);
+      let frames = 0, spiky = 0, worst = 0, at = 0;
+      for (let k = 0; k < Math.round(D.S.ex.info.duration * 30); k++) {
+        D.advance(1 / 30);
+        let m = 0;
+        for (const i of ids) {
+          let ax = 0, ay = 0, az = 0, c = 0;
+          for (let q = off[i]; q < off[i + 1]; q++) { const j = nb[q]; ax += X[j * 3]; ay += X[j * 3 + 1]; az += X[j * 3 + 2]; c++; }
+          m = Math.max(m, Math.hypot(X[i * 3] - ax / c, X[i * 3 + 1] - ay / c, X[i * 3 + 2] - az / c) / L);
+        }
+        frames++; if (m > 1.5) spiky++;
+        if (m > worst) { worst = m; at = D.anim.t; }
+      }
+      out[top] = { frames, spiky, worst, at, n: ids.length };
+    }
+    document.querySelector("#topSeg button[data-v=shirt]").click();
+    document.querySelector("#bottomSeg button[data-v=pants]").click();
+    await D.frames(2);
+    return out;
+  });
+  for (const [top, name] of [["shirt", "Sportshirt"], ["tank", "Tanktop"]]) {
+    const h = hem[top];
+    check(`Kreuzheben (${name}): Saum ohne Zacken`, h && h.spiky <= Math.ceil(h.frames * 0.06),
+      h ? `${h.spiky} von ${h.frames} Bildern mit Saumpunkt über 1,5 Kantenlängen neben seinen Nachbarn; höchstens ${h.worst.toFixed(2)} (bei ${h.at.toFixed(2)} s), ${h.n} Saumpunkte` : "keine Messung");
+  }
 
   /* 4d. Erkennen echter Durchdringungen */
   // Testfall je Übung: absichtlich falsche Bewegung → Meldung mit Übung und Phase

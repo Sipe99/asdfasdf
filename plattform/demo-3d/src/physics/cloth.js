@@ -456,7 +456,8 @@ export class ClothSim {
     for (const c of cols) {
       if (c.kind === "plane" || !c.cloth) continue;
       const list = [];
-      for (let i = 0, n = this.n; i < n; i++) { const o = i * 3; if (c.near(X[o], X[o + 1], X[o + 2], 0.02 + sl[i])) list.push(i); }
+      // Reichweite: Spielraum um die Sitzlage (freier Saum ohne Bindung: wie lockerer Stoff, 6 cm)
+      for (let i = 0, n = this.n; i < n; i++) { const o = i * 3; if (c.near(X[o], X[o + 1], X[o + 2], 0.02 + Math.min(sl[i], 0.06))) list.push(i); }
       if (!list.length) continue;
       let tris = null;
       if (c.kind === "capsule") {
@@ -536,7 +537,7 @@ export class ClothSim {
       X[i] -= wi * s * dx; X[i + 1] -= wi * s * dy; X[i + 2] -= wi * s * dz;
       X[j] += wj * s * dx; X[j + 1] += wj * s * dy; X[j + 2] += wj * s * dz;
     }
-    // Sitz: höchstens „Spielraum“ von der Sitzlage entfernt (einseitige Bedingung)
+    // Sitz: höchstens „Spielraum“ von der Sitzlage entfernt (einseitige Bedingung; freier Saum: Spielraum unendlich)
     const A0 = this.A0, A1 = this.A1, SL = sp.slack, aT = this.aTether * h2;
     for (let i = 0, n = this.n; i < n; i++) {
       const o = i * 3;

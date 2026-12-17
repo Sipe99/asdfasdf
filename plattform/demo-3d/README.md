@@ -105,7 +105,7 @@ python3 -m http.server 8765 &
 node test/demo.test.mjs
 ```
 
-Der Test startet Chromium ohne Grafikkarte (SwiftShader) und prüft 106 Punkte, unter anderem:
+Der Test startet Chromium ohne Grafikkarte (SwiftShader) und prüft 108 Punkte, unter anderem:
 
 - Für jede Übung und jedes Fehlerbild: Gelenkgrenzen eingehalten, keine Gelenkgeschwindigkeit über 4,5 m/s (kein Ruck), nahtloser Übergang am Schleifenende, Standfüße und aufgestützte Hände bewegen sich nicht (kein Rutschen).
 - Haut dringt nicht in den Boden ein; die Hantelstange dringt nicht in den Körper ein.
@@ -119,6 +119,7 @@ Der Test startet Chromium ohne Grafikkarte (SwiftShader) und prüft 106 Punkte, 
   - Schwerkraft: im Liegestütz hängt das Shirt vom Bauch weg (gemessen 28 mm) und liegt auf dem Rücken (3 mm). Bewegung und Trägheit: Der Stoff geht mit (Kreuzheben, 1,2 s) und weicht von derselben Pose ohne Vorgeschichte ab (im Mittel 5 mm). Falten werden als Hinweis gezählt.
   - Elastische Haut: Nachschwingen begrenzt (höchstens 6 mm); Skelett mit und ohne Haut identisch.
   - Alle fünf Übungen in beiden Kleidungen (Shirt + Hose, Tanktop + Shorts) Bild für Bild: keine Kollisionsfehler; Kreuzheben: Die Stange drückt über den Stoff die Oberschenkelhaut ein (Druckkontakt, kein Fehler), die Haut federt zurück, sobald die Stange am Boden liegt.
+  - Saum von Sportshirt und Tanktop beim Kreuzheben ohne Zacken (kein Saumpunkt mehr als 1,5 Kantenlängen neben seinen Nachbarn, in höchstens 6 % der Bilder).
   - Haut sichtbar durch den Stoff (Strahl je bedecktem Hautpunkt, verdeckte Stellen ausgenommen): außerhalb von Achsel, Hüftbeuge/Schritt und Stangenkontakt höchstens 2,5 mm. Die Werte in diesen Zonen werden ausgegeben (siehe Grenzen).
   - Testfall je Übung wird erkannt (Meldung mit Übung und Phase); beim Abspielen hält die Meldung die Wiedergabe an, „Weiter“ spielt weiter; ein künstlich 12 mm unter die Haut gesetzter Stoffpunkt wird als Durchdringung gemeldet; die Figur mit fester Kleidung meldet keine Fehlalarme.
   - Rechenzeit der Physik je Qualitätsstufe (Hinweis).
@@ -140,7 +141,9 @@ Der Test startet Chromium ohne Grafikkarte (SwiftShader) und prüft 106 Punkte, 
 
 - **Achsel beim Kreuzheben (Sportshirt):** Hängt der Arm bei vorgebeugtem Rumpf senkrecht, sinkt die Haut des Oberarms durch das lineare Skinning in den Rumpf ein. Der Ärmel bleibt auf seiner eigenen Haut und liegt damit teilweise im Rumpf; an der hinteren Achselfalte ist dann ein kleiner Hautstreifen zwischen Ärmel und Rumpfteil zu sehen (bis etwa 14–19 mm vor dem Stoff, aus der Nähe von seitlich-hinten erkennbar). Eine Erweiterung der Schutzschicht hat das seltener gemacht, aber nicht beseitigt.
 - **Hüftbeuge und Schritt:** Wo Stoff zwischen zwei Körperteilen eingeklemmt ist (Schritt beim Ausfallschritt, Unterbauch über der Hüftbeuge beim Kreuzheben), kann Haut bis etwa 9 mm vor dem Stoff liegen. Die Stellen zeigen nach unten und sind nur von unten zu sehen.
+- **Hüftseite beim tiefen Vorbeugen (Kreuzheben, Anfang und Ende):** Shirt-Saum und Hosenbund werden in der Hüftbeuge zusammengeschoben. Seit der Saum frei hängt und doppelt so schwer ist, bildet er kaum noch Zacken; an der Hüftseite bleiben aber kleine Knicke, ein sich einrollender Saum und vereinzelt dunkle Schlitze, wo die gefaltete Hose durch das Shirt scheint. Aus der Nähe von der Seite oder von hinten zu sehen.
 - **Stangenkontakt:** Die Haut unter dem Stoff wird an dünnen Geräten 2,5 mm tiefer eingedrückt als der Stoff dick ist (Zugabe für die geraden Kanten des Stoffnetzes um die runde Stange); das Nachschwingen nach außen wird an Geräten gebremst. Beides ist bewusst gesetzt, damit an der Stange keine Haut durch den Stoff scheint.
+- **Halsausschnitt:** Hals und obere Brust gehören bei dieser Figur zum Kopfnetz, aus dem kein Stoff entsteht. Das Sportshirt hat deshalb vorne einen runden U-Ausschnitt statt eines engen Rundhalses.
 - Der Stoff ist ein Dreiecksnetz mit etwa 2 cm Punktabstand: feine Falten unter 2 cm entstehen nicht; keine Nähte, keine Stoffdicke an den Säumen.
 - **Schuhe sind fest**, keine Stoffsimulation. Die Fußhaut im Schuh wird ausgeblendet, solange der Schuh sichtbar und deckend ist. An der Zehenbeuge knickt die Sohle leicht.
 - Die Physik läuft in Animationszeit: Bei Pause steht auch der Stoff (kein Ausschwingen im Standbild); nach einem Sprung in der Zeit beginnt der Stoff in Ruhelage und fällt in 8–14 Schritten in seine Lage.
@@ -153,11 +156,13 @@ Der Test startet Chromium ohne Grafikkarte (SwiftShader) und prüft 106 Punkte, 
 - Die Figur nutzt angepasste WebGL-Shader (Muskelfarben, Hautverschiebung, Ausblenden im Schuh). Ein Wechsel des Renderers hätte die bestehende Darstellung neu bauen müssen.
 - Bei rund 3 400 Stoffpunkten ist der Prozessor schnell genug (siehe unten). Teuer ist die Kollision mit dem bewegten Körper, nicht der Stoff selbst.
 
+**Saum.** Der untere Rand von Sportshirt und Tanktop ist wie ein doppelt gelegter Saum doppelt so schwer und hängt frei, statt an seine Sitzlage auf der Haut gebunden zu sein. Gebunden zog die Sitzlage den Saum beim tiefen Vorbeugen in Zacken: In der Hüftbeuge verschiebt sich die Haut so stark, dass sich die Sitzlagen benachbarter Saumpunkte kreuzen. Gemessen beim Kreuzheben (Sportshirt): Bilder mit einer Zacke am Saum von 115 auf 5 von 169, umgeklappte Dreiecke am Saum um zwei Drittel weniger.
+
 Übernommen als Idee (kein Code): aus Breeze die Kleidung aus der Körperoberfläche zu erzeugen und am Körper zu befestigen, Biegung über zwei Nachbardreiecke, Reibung an Kontakten, Stoffmaterial mit Glanz („Sheen“). Aus Ten Minute Physics (Matthias Müller) XPBD-Stoff, Eigenkollision über ein Hash-Gitter und die weiche Kopplung der Hautpunkte.
 
 **Mengen.** Haut: 8 325 Punkte, 16 592 Dreiecke. Stoff: Sportshirt 1 935 Punkte, Trainingshose 1 418 Punkte (zusammen 3 353); Tanktop 1 311, Shorts 786 (zusammen 2 097). Kollisionskörper: Kreuzheben 8 (Stange, 2 Hülsen, 2 Verschlüsse, 2 Scheiben, Boden), Bizepscurl 7 (je Hantel Griff und 2 Köpfe, Boden), sonst nur der Boden. Teilschritte je Bild: Stoff 6 / 4 / 3 (Hoch / Mittel / Niedrig; Eigenkollision des Stoffs nur bei Hoch und Mittel), Haut 3.
 
-**Rechenzeit** (automatische Prüfung, Chromium ohne Grafikkarte auf dem Prüfrechner, einem geteilten Cloud-Prozessor; Physik ohne Zeichnen, Kreuzheben, zwei Prüfläufe): Stoff 15–19 ms (Hoch), 13–18 ms (Mittel), 9–12 ms (Niedrig) je Bild; elastische Haut 1–2 ms; Kollisionsprüfung 2,5–3,5 ms. Zusammen 19–24 ms (Hoch) bis 14–17 ms (Niedrig); auf dem Prüfrechner begrenzt die Physik allein die Bildrate damit auf etwa 40–70 Bilder/s. Mit Tanktop und Shorts braucht der Stoff im Mittel 8–11 ms (Spitzen bis 15 ms), mit Sportshirt und Trainingshose 13–17 ms (Spitzen bis 28 ms). Die Werte schwanken zwischen Prüfläufen um bis zu 30 %. Auf einem echten Gerät ist die Rechenzeit nicht gemessen.
+**Rechenzeit** (automatische Prüfung, Chromium ohne Grafikkarte auf dem Prüfrechner, einem geteilten Cloud-Prozessor; Physik ohne Zeichnen, Kreuzheben, drei Prüfläufe): Stoff 14–19 ms (Hoch), 13–18 ms (Mittel), 9–12 ms (Niedrig) je Bild; elastische Haut 1–2 ms; Kollisionsprüfung 2,5–3,5 ms. Zusammen 18–24 ms (Hoch) bis 14–17 ms (Niedrig); auf dem Prüfrechner begrenzt die Physik allein die Bildrate damit auf etwa 40–70 Bilder/s. Mit Tanktop und Shorts braucht der Stoff je nach Übung im Mittel 8–12 ms (Spitzen bis 16 ms), mit Sportshirt und Trainingshose 14–20 ms (Spitzen bis 29 ms). Die Werte schwanken zwischen Prüfläufen um bis zu 30 %. Auf einem echten Gerät ist die Rechenzeit nicht gemessen.
 
 **Speicher** (Chromium, direkt gezählt): Die Physikdaten belegen etwa 5,9 MB: Hautoberfläche 1,9 MB, elastische Haut 1,4 MB, Kollisionsprüfung 0,3 MB, Stoff 2,2 MB mit Sportshirt und Trainingshose (1,6 MB mit Tanktop und Shorts, 0,35 MB ohne Kleidung). Die ganze Seite braucht etwa 16–18 MB JavaScript-Speicher plus etwa 9 MB Datenfelder; der Stoff fügt 2 Netze auf der Grafikkarte hinzu. Die Figur mit fester Kleidung braucht für die Physik etwa 1 MB.
 
