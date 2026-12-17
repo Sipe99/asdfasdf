@@ -6,6 +6,7 @@
    ?ex=deadlift&fault=round&q=hoch&fig=athlete-bare&view=seite&t=2.2&muskeln=1
    Körperphysik: &haut=0 (elastische Haut aus), &pruefung=0 (Kollisionsprüfung aus),
    &test=1 (Testfall „Kollision erzwingen“)
+   Kleidung (Figur „Stoffsimulation“): &oben=shirt|tanktop|aus &unten=hose|shorts|aus &schuhe=an|aus
    ───────────────────────────────────────────────────────────────────────────── */
 import { Box3, Vector3, Quaternion } from "three";
 import { Stage, TIERS, TIER_ORDER, detectTier } from "./stage.js";
@@ -33,6 +34,7 @@ class Actor {
   constructor(scene) { this.scene = scene; this.eq = {}; this.need = []; this.res = null; this.contacts = []; }
   setFigure(fig) {
     if (this.fig) this.scene.remove(this.fig.root);
+    if (this.phys) this.phys.dispose();
     this.fig = fig;
     this.P = new Poser(fig);
     this.mus = patchFigure(fig);
@@ -57,6 +59,7 @@ class Actor {
   }
   show(on) {
     this.fig.root.visible = on;
+    if (this.phys && this.phys.cloth) this.phys.cloth.setVisible(on);
     if (this.eq.barbell) this.eq.barbell.visible = on && this.need.includes("barbell");
     if (this.eq.dumbbells) for (const d of this.eq.dumbbells) d.visible = on && this.need.includes("dumbbells");
   }
@@ -92,7 +95,15 @@ const S = {
   retry: null,
   // Körperphysik: elastische Haut, Kollisionsprüfung, Testfall (absichtlich falsche Bewegung)
   phys: { skin: Q.get("haut") !== "0", check: Q.get("pruefung") !== "0", test: Q.get("test") === "1" && !Q.has("fault") },
+  // Kleidung der Figur „Stoffsimulation“
+  outfit: {
+    top: { shirt: "shirt", tanktop: "tank", aus: "none" }[Q.get("oben")] || "shirt",
+    bottom: { hose: "pants", shorts: "shorts", aus: "none" }[Q.get("unten")] || "pants",
+    shoes: Q.get("schuhe") === "aus" ? "off" : "on",
+  },
 };
+/** Figuren mit simulierter Kleidung (ohne fest modellierte) */
+const CLOTHED = (fig) => fig.name === "athlete-bare";
 
 const ui = new UI({
   onExercise: (id) => setExercise(id),
@@ -368,7 +379,7 @@ function physStep() {
   phys.lastT = anim.t;
   for (const a of [A, B]) {
     if (!a || (a === B && !S.compare)) continue;
-    if (!a.phys) { a.phys = new ActorPhysics(a); applyPhysTo(a); }
+    if (!a.phys) continue;
     if (phys.jump || dt > 0.3) a.phys.reset();
     a.phys.step(dt);
     const st = a.phys.stats, k = a === A ? 0 : 1;
@@ -377,9 +388,17 @@ function physStep() {
   phys.jump = false;
 }
 
+/** Physik eines Darstellers anlegen – vor dem Posieren (der Aufbau setzt das Skelett kurz in Ruhelage) */
+function ensurePhys(a) {
+  if (!a || a.phys) return;
+  a.phys = new ActorPhysics(a, { cloth: CLOTHED(a.fig), tier: S.tier });
+  applyPhysTo(a);
+  phys.jump = true;
+}
 function applyPhysTo(a) {
   a.phys.soft.setEnabled(S.phys.skin);
   a.phys.monitor.enabled = S.phys.check;
+  if (a.phys.cloth) a.phys.cloth.setOutfit(S.outfit);
 }
 /** Schalter übernehmen (Haut, Prüfung) – Physik startet in Ruhelage neu */
 function applyPhys() {
@@ -473,6 +492,8 @@ function physPanel() {
 function poseAll() {
   const ex = S.ex, D = ex.info.duration, t = Math.min(anim.t, D - 1e-4), T = anim.T;
   const faultA = S.phys.test && !S.compare && ex.testFault ? ex.testFault : null;
+  ensurePhys(A);
+  if (S.compare) ensurePhys(B);
   A.pose(ex, t, T, faultA);
   if (S.compare && B) B.pose(ex, t, T, S.fault);
   physStep();
@@ -493,6 +514,7 @@ function muscles() {
   const ex = S.ex, t = Math.min(anim.t, ex.info.duration - 1e-4);
   A.mus.set(ex.muscles(t, null), S.musK);
   if (B) B.mus.set(ex.muscles(t, S.fault), S.musK);
+  for (const a of [A, B]) if (a && a.phys && a.phys.cloth) a.phys.cloth.setOpacity(S.musK);
 }
 
 /** Hantelscheiben werden durchsichtig, solange sie Teile des Körpers verdecken (Strahl Kamera → Gelenk

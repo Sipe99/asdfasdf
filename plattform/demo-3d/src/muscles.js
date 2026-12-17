@@ -136,17 +136,18 @@ export function computeRegions(fig) {
 export function patchFigure(fig) {
   const U = {
     uMA: { value: new Vector4() }, uMB: { value: new Vector4() }, uMC: { value: new Vector4() },
-    uMOn: { value: 0 }, uMLo: { value: new Color(0xffb22e) }, uMHi: { value: new Color(0xff2d1f) },
+    uMOn: { value: 0 }, uShoeHide: { value: 0 }, uMLo: { value: new Color(0xffb22e) }, uMHi: { value: new Color(0xff2d1f) },
     ...softUniforms(),                                   // elastische Haut (physics/softskin.js), anfangs aus
   };
   for (const m of Object.values(fig.mats)) {
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, U);
       sh.vertexShader = sh.vertexShader
-        .replace("#include <common>", "#include <common>\nattribute vec4 mA; attribute vec4 mB; attribute vec4 mC;\nuniform vec4 uMA; uniform vec4 uMB; uniform vec4 uMC;\nvarying float vMAct; varying float vMCov;")
-        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvec4 ra = mA * uMA, rb = mB * uMB, rc = mC * uMC;\nvMAct = max(max(max(ra.x, ra.y), max(ra.z, ra.w)), max(max(max(rb.x, rb.y), max(rb.z, rb.w)), max(max(rc.x, rc.y), max(rc.z, rc.w))));\nvMCov = min(1.0, dot(mA, vec4(1.0)) + dot(mB, vec4(1.0)) + dot(mC, vec4(1.0)));");
+        .replace("#include <common>", "#include <common>\nattribute vec4 mA; attribute vec4 mB; attribute vec4 mC;\nuniform vec4 uMA; uniform vec4 uMB; uniform vec4 uMC;\nvarying float vMAct; varying float vMCov;\nattribute float aShoeY; varying float vShoeY;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvShoeY = aShoeY;\nvec4 ra = mA * uMA, rb = mB * uMB, rc = mC * uMC;\nvMAct = max(max(max(ra.x, ra.y), max(ra.z, ra.w)), max(max(max(rb.x, rb.y), max(rb.z, rb.w)), max(max(rc.x, rc.y), max(rc.z, rc.w))));\nvMCov = min(1.0, dot(mA, vec4(1.0)) + dot(mB, vec4(1.0)) + dot(mC, vec4(1.0)));");
       sh.fragmentShader = sh.fragmentShader
-        .replace("#include <common>", "#include <common>\nuniform float uMOn; uniform vec3 uMLo; uniform vec3 uMHi;\nvarying float vMAct; varying float vMCov;")
+        .replace("#include <common>", "#include <common>\nuniform float uMOn; uniform vec3 uMLo; uniform vec3 uMHi;\nvarying float vMAct; varying float vMCov;\nuniform float uShoeHide; varying float vShoeY;")
+        .replace("#include <clipping_planes_fragment>", "if (uShoeHide > 0.5 && vShoeY > 0.5) discard;\n#include <clipping_planes_fragment>")   // Fußhaut im deckenden Schuh (physics/shoes.js)
         .replace("#include <map_fragment>", "#include <map_fragment>\nfloat mAct = smoothstep(0.1, 0.95, vMAct) * uMOn;\nvec3 mCol = mix(uMLo, uMHi, smoothstep(0.4, 0.9, vMAct));\nfloat mLum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));\ndiffuseColor.rgb = mix(diffuseColor.rgb, mCol * clamp(mLum * 2.4, 0.38, 1.1), mAct * 0.74);")
         .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += mCol * mAct * 0.06;");
       softShader(sh, U);

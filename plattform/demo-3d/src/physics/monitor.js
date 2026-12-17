@@ -70,7 +70,6 @@ export class CollisionMonitor {
     this.triStamp = new Uint32Array(nt); this.stamp = 0;
     this.enabled = true;
     this.selfCheck = true;
-    this.cloth = null;           // Kleidung meldet sich hier an (cloth.js: check(res, rate))
     this.result = this._empty();
     this.stats = { ms: 0, equip: 0, self: 0, cloth: 0 };
   }
@@ -105,7 +104,7 @@ export class CollisionMonitor {
     // Übersicht je Paar (für die Anzeige); key: Zahl aus Art, Gegenstand und Region
     const key = info.key;
     const p = res.pairs.get(key);
-    if (!p) res.pairs.set(key, { a: info.a, b: info.b, depth, allow, cls });
+    if (!p) res.pairs.set(key, { kind, a: info.a, b: info.b, via: info.via || null, depth, allow, cls });
     else if (depth > p.depth) { p.depth = depth; p.allow = allow; p.cls = Math.max(p.cls, cls); }
     else p.cls = Math.max(p.cls, cls);
   }
@@ -128,13 +127,20 @@ export class CollisionMonitor {
         this._selfMem.push(rs); if (this._selfMem.length > 3) this._selfMem.shift();
         for (const r of this._selfMem) this._merge(res, r);
       }
-      const t2 = performance.now();
-      if (this.cloth) this.cloth.check(res, (kind, depth, allow, info) => this._rate(res, kind, depth, allow, info));
-      st.equip = t1 - t0; st.self = t2 - t1; st.cloth = performance.now() - t2;
+      st.equip = t1 - t0; st.self = performance.now() - t1; st.cloth = 0;
     }
     this.result = res;
     st.ms = performance.now() - t0;
     return res;
+  }
+
+  /** Kleidung prüfen (nach dem Stoffschritt dieses Bildes) und ins Ergebnis übernehmen */
+  checkCloth(cloth) {
+    if (!this.enabled) return;
+    const t0 = performance.now(), res = this.result;
+    cloth.check((kind, depth, allow, info) => this._rate(res, kind, depth, allow, info));
+    this.stats.cloth = performance.now() - t0;
+    this.stats.ms += this.stats.cloth;
   }
 
   _equip(c, res, first, ci) {
@@ -202,7 +208,7 @@ export class CollisionMonitor {
   /** Körper gegen Körper (Auswahl der Hautpunkte, Gitter jedes Bild neu) */
   _self(res) {
     const B = this.body, X = B.x, NR = B.nrm, reg = B.region, rest = B.rest, G = this.grid;
-    const sel = this.sel, ns = sel.length, SP = this.selPos, cloth = this.soft.cloth, pos = [0, 0, 0];
+    const sel = this.sel, ns = sel.length, SP = this.selPos, pos = [0, 0, 0];
     for (let i = 0; i < ns; i++) { const o = sel[i] * 3; SP[i * 3] = X[o]; SP[i * 3 + 1] = X[o + 1]; SP[i * 3 + 2] = X[o + 2]; }
     G.build(SP, ns);
     // je Bild ein Drittel der Punkte (nach drei Bildern alle); Funde gelten drei Bilder lang (Anzeige ohne Flackern)
@@ -230,7 +236,9 @@ export class CollisionMonitor {
       if (bv < 0) continue;
       const ov = bv * 3;
       const s = (X[o] - X[ov]) * NR[ov] + (X[o + 1] - X[ov + 1]) * NR[ov + 1] + (X[o + 2] - X[ov + 2]) * NR[ov + 2];
-      const depth = -s + cloth[u] + cloth[bv];
+      // Stoff zwischen zwei Körperteilen zählt hier nicht: er wird zusammengedrückt, und wie tief sich die
+      // Weichteile eindrücken, hängt nicht davon ab, ob die Figur angezogen ist
+      const depth = -s;
       if (depth < -0.002) continue;
       // nur echte Gegenflächen (Normalen zeigen nicht in dieselbe Richtung)
       if (NR[o] * NR[ov] + NR[o + 1] * NR[ov + 1] + NR[o + 2] * NR[ov + 2] > 0.5) continue;
@@ -260,6 +268,21 @@ export class CollisionMonitor {
     } else if (w.kind === "body") {
       line = `${cap1(w.a)} durchdringt ${reg.acc}.`;
       cause = `Zwei Körperteile überschneiden sich um ${mm(w.depth)} mm – mehr, als die Weichteile beider Stellen nachgeben (etwa ${mm(w.allow)} mm). Ursache ist die Pose: Gelenkwinkel oder Abstand stimmen hier nicht.`;
+    } else if (w.kind === "cloth") {
+      line = `${cap1(w.nom || w.a)} liegt unter der Haut (${reg.nom}).`;
+      cause = `Ein Stoffpunkt liegt ${mm(w.depth)} mm unter der Hautoberfläche – die Stoffsimulation hat den Stoff hier nicht vor der Haut gehalten (sehr schnelle Bewegung oder zwischen zwei Körperteilen eingeklemmter Stoff).`;
+    } else if (w.kind === "clothBody") {
+      line = `${cap1(reg.nom)} drückt durch ${w.nom || w.a}.`;
+      cause = `Ein anderes Körperteil liegt ${mm(w.depth)} mm tief im Stoff – mehr, als die Weichteile dort nachgeben (etwa ${mm(w.allow)} mm). Ursache ist die Pose: Die Körperteile kommen sich hier zu nah.`;
+    } else if (w.kind === "clothEquip") {
+      line = `${w.a} durchdringt ${w.nom || w.via} (${reg.nom}).`;
+      cause = `${cap1(w.a)} ragt ${mm(w.depth)} mm in den Stoff; zusammengedrückt bleiben nur etwa ${mm(w.allow)} mm. Die Bahn des Geräts führt hier durch Kleidung und Körper.`;
+    } else if (w.kind === "clothFloor") {
+      line = `${cap1(w.nom || w.a)} liegt unter dem Boden.`;
+      cause = `Ein Stoffpunkt liegt ${mm(w.depth)} mm unter dem Boden.`;
+    } else if (w.kind === "clothLayer") {
+      line = `${cap1(w.nom || w.a)} ist unter ${w.under || "die Hose"} geraten.`;
+      cause = `Das Oberteil liegt ${mm(w.depth)} mm unter der Hose – die Lagen (Oberteil über der Hose) haben sich vertauscht.`;
     } else {
       line = `${w.a} durchdringt ${reg.acc}.`;
       cause = w.cause || `Stoff liegt ${mm(w.depth)} mm unter der Haut.`;
@@ -285,7 +308,14 @@ export class CollisionMonitor {
     return list.slice(0, max).map((p) => {
       const b = REGIONS[p.b].nom;
       const mm = Math.max(0, p.depth * 1000).toFixed(0);
-      return { cls: p.cls, text: `${p.a} – ${b}: ${kind[p.cls]}${p.cls >= CLS.DRUCK ? `, ${mm} mm (Weichteile ${(p.allow * 1000).toFixed(0)} mm)` : ""}` };
+      const amount = p.cls >= CLS.DRUCK ? `, ${mm} mm (${p.kind === "clothEquip" ? "Stoff" : "Weichteile"} ${(p.allow * 1000).toFixed(0)} mm)` : "";
+      let who = `${p.a} – ${b}`;
+      if (p.kind === "clothEquip") who = `${p.a} – ${b} (über ${p.via})`;
+      else if (p.kind === "clothBody") who = `${cap1(b)} – ${p.a}`;
+      else if (p.kind === "clothFloor") who = `${p.a} – Boden`;
+      else if (p.kind === "clothLayer") who = `${p.a} – ${p.via}`;
+      else if (p.kind === "cloth") who = `${p.a} – Haut (${b})`;
+      return { cls: p.cls, text: `${who}: ${kind[p.cls]}${amount}` };
     });
   }
 }

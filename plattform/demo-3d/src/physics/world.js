@@ -11,6 +11,7 @@ import { CpuBody } from "./body.js";
 import { SoftSkin } from "./softskin.js";
 import { ActorColliders } from "./colliders.js";
 import { CollisionMonitor } from "./monitor.js";
+import { ClothSet } from "./cloth.js";
 
 export class ActorPhysics {
   constructor(actor, opts = {}) {
@@ -27,8 +28,14 @@ export class ActorPhysics {
     this.soft = new SoftSkin(B, actor.mus.U, { substeps: opts.skinSubsteps || 3 });
     this.cols = new ActorColliders(actor);
     this.monitor = new CollisionMonitor(B, this.soft);
+    // Kleidung (nur Figuren ohne fest modellierte Kleidung); scheitert der Aufbau, läuft der Rest ohne sie weiter
+    this.cloth = null;
+    if (opts.cloth) {
+      try { this.cloth = new ClothSet(B, this.soft, actor.scene, opts.tier); }
+      catch (err) { console.error(err); this.clothError = String(err && err.message || err); }
+    }
     this.needReset = true;
-    this.stats = { ms: 0, monMs: 0, skinMs: 0 };
+    this.stats = { ms: 0, monMs: 0, skinMs: 0, clothMs: 0 };
   }
 
   /** Physik zurücksetzen (nächster Schritt beginnt in Ruhelage) */
@@ -52,6 +59,15 @@ export class ActorPhysics {
     }
     if (dt > 0) this.soft.step(Math.min(dt, 1 / 20), cols);
     this.stats.skinMs = this.soft.stats.ms;
+    // Kleidung nach der Haut (folgt deren Dellen), danach Prüfung des Stoffs
+    if (this.cloth && this.cloth.sims.length) {
+      if (first) this.cloth.reset();
+      try { this.cloth.step(dt, cols); }
+      catch (err) { console.error(err); this.clothError = String(err && err.message || err); this.cloth.dispose(); this.cloth = null; }
+      if (this.cloth) { this.monitor.checkCloth(this.cloth); this.stats.clothMs = this.cloth.stats.ms; }
+    } else this.stats.clothMs = 0;
     this.stats.ms = performance.now() - t0;
   }
+
+  dispose() { if (this.cloth) this.cloth.dispose(); this.cloth = null; }
 }
