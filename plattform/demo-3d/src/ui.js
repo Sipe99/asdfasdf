@@ -16,7 +16,7 @@ function el(tag, cls, text) {
 }
 
 /** Segment-Schalter füllen: items [[wert, text], …] */
-function fillSeg(root, items, onPick) {
+export function fillSeg(root, items, onPick) {
   root.textContent = "";
   for (const [v, label] of items) {
     const b = el("button", null, label);
@@ -27,7 +27,7 @@ function fillSeg(root, items, onPick) {
   }
   root.onclick = (e) => { const b = e.target.closest("button[data-v]"); if (b) onPick(b.dataset.v); };
 }
-function markSeg(root, v) {
+export function markSeg(root, v) {
   for (const b of root.querySelectorAll("button[data-v]")) b.setAttribute("aria-pressed", String(b.dataset.v === String(v)));
 }
 

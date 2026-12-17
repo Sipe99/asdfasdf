@@ -113,6 +113,15 @@
         <p class="note">Jeder Körper ist anders: Beweglichkeit, Körperbau, Verletzungen und Ziel verändern die passende Ausführung. Die Figur zeigt eine typische Technik, keine medizinische Empfehlung.</p>
       </section>
 
+      <section class="card" id="clothCard">
+        <div class="card-h"><h2>Kleidung</h2><p class="muted" id="clothPerf"></p></div>
+        <div class="row row-stack"><p class="lbl">Oberteil</p><div class="seg seg-full" id="topSeg" role="group" aria-label="Oberteil"></div></div>
+        <div class="row row-stack"><p class="lbl">Unterteil</p><div class="seg seg-full" id="bottomSeg" role="group" aria-label="Unterteil"></div></div>
+        <div class="row row-stack"><p class="lbl">Schuhe</p><div class="seg seg-full" id="shoeSeg" role="group" aria-label="Schuhe"></div></div>
+        <p class="note" id="clothNote"></p>
+        <div class="row" id="clothSwitchRow" hidden><button type="button" class="btn btn-sm" id="clothSwitch">Figur mit Stoffsimulation zeigen</button></div>
+      </section>
+
       <section class="card" id="physCard">
         <div class="card-h"><h2>Körperphysik</h2><p class="muted" id="physPerf"></p></div>
         <label class="switch sw-row"><span class="sw-t">Elastische Haut<small>Gibt unter Druck nach und schwingt kurz nach</small></span><input type="checkbox" id="physSkin" role="switch"><span class="sw" aria-hidden="true"></span></label>
@@ -133,13 +142,14 @@
 
       <section class="card about">
         <h2>Über diese Demo</h2>
-        <p>Eigenständiger Prototyp, getrennt von der Stunden-App. Die Bewegungen werden in Echtzeit berechnet (inverse Kinematik und Gleichgewicht), nicht per Motion-Capture aufgenommen.</p>
+        <p>Eigenständiger Prototyp, getrennt von der Stunden-App. Die Bewegungen werden in Echtzeit berechnet (inverse Kinematik und Gleichgewicht), nicht per Motion-Capture aufgenommen. Kleidung und Haut werden physikalisch simuliert (Stoff mit Schwerkraft und Kollision, nachgebende Haut); die Kollisionsprüfung meldet echte Durchdringungen.</p>
         <details>
           <summary>Technik, Quellen und Lizenzen</summary>
           <ul class="src">
             <li><b>3D-Darstellung:</b> three.js r187, MIT-Lizenz, Copyright © 2010–2026 three.js authors.</li>
             <li><b>Figuren:</b> Microsoft Rocketbox Avatar Library („Sports_Male_04“, „Sports_Male_01“), MIT-Lizenz, Copyright © 2020 Microsoft. Für die Demo nach glTF umgewandelt, Texturen verkleinert.</li>
             <li><b>Animation, Hände (Griffe aus Hautkontakt), Kamera, Muskel-Einfärbung, Hanteln:</b> eigener Code dieser Demo.</li>
+            <li><b>Körperphysik (Stoff, elastische Haut, Kollisionsprüfung):</b> eigener Code dieser Demo. Verfahren nach Ten Minute Physics (Matthias Müller, MIT-Lizenz) und XPBD (Macklin et al.); die Idee, Kleidung aus der Körperoberfläche zu erzeugen, ist von Breeze (Niklas Niehus, MIT-Lizenz) angeregt. Kein Code daraus übernommen.</li>
           </ul>
           <p class="lic">Beide Bibliotheken stehen unter der MIT-Lizenz: Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p>
         </details>

@@ -1,6 +1,7 @@
 // Automatische Prüfung der 3D-Übungsdemo (Chromium ohne GPU, SwiftShader).
 // Aufruf:  (im Ordner demo-3d einen Webserver starten, z. B. python3 -m http.server 8765)
-//          node test/demo.test.mjs            – PORT=… für anderen Port
+//          node test/demo.test.mjs            – PORT=… für anderen Port, ONLY=1,4 nur diese Abschnitte
+//          (1 Desktop, 2 Smartphone, 3 Querformat, 4 Kleidung, Haut und Kollisionen)
 // Fassung für die Artefakt-Vorschau (three.js vom CDN, Figuren als glTF-JSON) prüfen:
 //          python3 tools/make_artifact.py /tmp/artefakt
 //          (in /tmp/artefakt einen Webserver starten, z. B. python3 -m http.server 8766)
@@ -13,6 +14,8 @@ const port = process.env.PORT || 8765;
 const base = `http://127.0.0.1:${port}/index.html`;
 const results = [];
 const check = (name, ok, info = "") => { results.push({ name, ok: !!ok, info }); console.log((ok ? "OK    " : "FEHLER") + "  " + name + (info ? "  – " + info : "")); };
+const info = (name, text) => console.log("INFO    " + name + "  – " + text);
+const ONLY = (process.env.ONLY || "").split(",").filter(Boolean), run = (k) => !ONLY.length || ONLY.includes(k);
 const IGNORE = /GPU stall|KHR_parallel_shader_compile|Automatic fallback to software WebGL/;
 const ARTIFACT = process.env.ARTIFACT, THREE_DIR = process.env.THREE_DIR;
 const CDN = "https://cdn.jsdelivr.net/npm/three@0.187.0/";
@@ -41,7 +44,7 @@ async function open(query, opts = {}) {
 }
 
 /* ── 1. Desktop: Laden, Bewegungsprüfungen aller Übungen und Fehlerbilder ── */
-{
+if (run("1")) {
   const { page, ctx, log, loadMs } = await open("q=hoch&play=0");
   check("Laden (Desktop, Stufe hoch)", true, (loadMs / 1000).toFixed(1) + " s bis bereit (ohne GPU)");
   const bio = await page.evaluate(async () => {
@@ -324,20 +327,32 @@ async function open(query, opts = {}) {
   await page.click("#camReset");
   await page.waitForTimeout(1300);
   ui.reset = await page.evaluate(() => !window.__demo3d.cam.userMoved && document.getElementById("camReset").hidden);
-  await page.click("#figSeg button[data-v=athlete-bare]");
-  await page.waitForFunction(() => window.__demo3d.S.figName === "athlete-bare" && !window.__demo3d.S.busy, null, { timeout: 120000 });
-  ui.figure = await page.evaluate(() => window.__demo3d.A.fig.name === "athlete-bare");
+  await page.click("#figSeg button[data-v=athlete]");
+  await page.waitForFunction(() => window.__demo3d.S.figName === "athlete" && !window.__demo3d.S.busy, null, { timeout: 120000 });
+  // Figur mit fest modellierter Kleidung: Kleiderwahl gesperrt, Knopf zurück zur Stoffsimulation sichtbar
+  ui.figure = await page.evaluate(() => {
+    const D = window.__demo3d;
+    return D.A.fig.name === "athlete" && !(D.A.phys && D.A.phys.cloth) && !document.getElementById("clothSwitchRow").hidden &&
+      [...document.querySelectorAll("#topSeg button, #bottomSeg button, #shoeSeg button")].every((b) => b.disabled);
+  });
   await page.click("#qSeg button[data-v=niedrig]");
   await page.waitForFunction(() => !window.__demo3d.S.busy && window.__demo3d.A.fig.built.subdiv === 0, null, { timeout: 120000 });
   ui.quality = await page.evaluate(() => window.__demo3d.S.tier === "niedrig");
-  for (const [k, v] of Object.entries(ui)) check("Bedienung: " + { tab: "Übung wechseln", play: "Abspielen", pause: "Pausieren", speed: "Tempo 50 %", loop: "Phase wiederholen", loopStop: "Wiederholung beenden", restart: "Zurücksetzen", muscles: "Muskeln einfärben", compare: "Vergleich mit Fehlerbild und Markierung", compareOff: "Vergleich aus", view: "Ansicht Seite", orbit: "Kamera mit der Maus drehen", reset: "Ansicht zurücksetzen", figure: "Figur wechseln (barfuß)", quality: "Qualität Niedrig" }[k], v);
+  await page.click("#clothSwitch");
+  await page.waitForFunction(() => window.__demo3d.S.figName === "athlete-bare" && !window.__demo3d.S.busy, null, { timeout: 120000 });
+  await page.evaluate(() => window.__demo3d.frames(3));
+  ui.clothBack = await page.evaluate(() => {
+    const D = window.__demo3d, c = D.A.phys && D.A.phys.cloth;
+    return !!c && c.sims.length === 2 && document.getElementById("clothSwitchRow").hidden && [...document.querySelectorAll("#topSeg button")].every((b) => !b.disabled);
+  });
+  for (const [k, v] of Object.entries(ui)) check("Bedienung: " + { tab: "Übung wechseln", play: "Abspielen", pause: "Pausieren", speed: "Tempo 50 %", loop: "Phase wiederholen", loopStop: "Wiederholung beenden", restart: "Zurücksetzen", muscles: "Muskeln einfärben", compare: "Vergleich mit Fehlerbild und Markierung", compareOff: "Vergleich aus", view: "Ansicht Seite", orbit: "Kamera mit der Maus drehen", reset: "Ansicht zurücksetzen", figure: "Figur mit fester Kleidung (Kleiderwahl gesperrt)", quality: "Qualität Niedrig", clothBack: "Zurück zur Figur mit Stoffsimulation" }[k], v);
   const info = await page.evaluate(() => { const r = window.__demo3d.stage.renderer.info.render; return r.triangles; });
   check("Keine Fehler in der Konsole (Desktop)", log.errors.length === 0 && log.failed.length === 0, log.errors.concat(log.failed).slice(0, 5).join(" | ") || `${info} Dreiecke im letzten Bild (Stufe niedrig)`);
   await ctx.close();
 }
 
 /* ── 2. Smartphone hochkant, dunkles Design ── */
-{
+if (run("2")) {
   const { page, ctx, log, loadMs } = await open("play=0&t=2.3", { w: 390, h: 844, mobile: true, dark: true });
   const m = await page.evaluate(() => {
     const D = window.__demo3d, de = document.documentElement;
@@ -372,11 +387,384 @@ async function open(query, opts = {}) {
 }
 
 /* ── 3. Querformat Smartphone ── */
-{
+if (run("3")) {
   const { page, ctx, log } = await open("play=0", { w: 844, h: 390, mobile: true });
   const r = await page.evaluate(() => { const de = document.documentElement, st = document.getElementById("stage").getBoundingClientRect(); return { overflow: de.scrollWidth - de.clientWidth, stageH: Math.round(st.height), stageW: Math.round(st.width) }; });
   check("Smartphone quer: Bühne neben der Leiste, kein Überstand", r.overflow <= 0 && r.stageH > 200, `Bühne ${r.stageW} × ${r.stageH} px`);
   check("Keine Fehler in der Konsole (quer)", log.errors.length === 0 && log.failed.length === 0, log.errors.concat(log.failed).slice(0, 5).join(" | "));
+  await ctx.close();
+}
+
+/* ── 4. Kleidung, elastische Haut und Kollisionsprüfung (Figur „Stoffsimulation“, Stufe hoch) ── */
+if (run("4")) {
+  const { page, ctx, log } = await open("q=hoch&play=0");
+  const state = () => page.evaluate(() => {
+    const D = window.__demo3d, c = D.A.phys && D.A.phys.cloth, U = D.A.mus.U;
+    const seg = (id) => { const b = document.querySelector(`#${id} button[aria-pressed="true"]`); return b ? b.dataset.v : "-"; };
+    return {
+      fig: D.A.fig.name,
+      sims: c ? c.sims.map((s) => s.spec.def.id).sort().join("+") : "-",
+      shown: !!c && c.sims.every((s) => s.mesh.parent && s.mesh.visible),
+      shoes: !!(c && c.shoes && c.shoes.parent && c.shoes.visible),
+      hide: U.uShoeHide ? U.uShoeHide.value : -1,
+      seg: [seg("topSeg"), seg("bottomSeg"), seg("shoeSeg")].join("/"),
+      enabled: [...document.querySelectorAll("#topSeg button, #bottomSeg button, #shoeSeg button")].every((b) => !b.disabled),
+    };
+  });
+
+  /* 4a. Kleidung über die Bedienung wechseln */
+  const s0 = await state();
+  check("Kleidung: Start mit Sportshirt, Trainingshose und Sportschuhen", s0.fig === "athlete-bare" && s0.sims === "pants+shirt" && s0.shown && s0.shoes && s0.hide === 1 && s0.seg === "shirt/pants/on" && s0.enabled,
+    `Figur „Stoffsimulation“, simuliert: ${s0.sims}, Schuhe ${s0.shoes ? "an" : "aus"}, Auswahl ${s0.seg}`);
+  const steps = [["topSeg", "none", "pants", "Oberteil aus"], ["topSeg", "tank", "pants+tank", "Tanktop"], ["bottomSeg", "shorts", "shorts+tank", "Shorts"],
+    ["bottomSeg", "none", "tank", "Hose aus"], ["topSeg", "none", "", "Oberteil aus"], ["shoeSeg", "off", "", "Schuhe aus"]];
+  const seen = [];
+  for (const [seg, v, want, name] of steps) {
+    await page.click(`#${seg} button[data-v=${v}]`);
+    await page.evaluate(() => window.__demo3d.frames(2));
+    const s = await state(), i = { topSeg: 0, bottomSeg: 1, shoeSeg: 2 }[seg];
+    seen.push({ name, ok: s.sims === want && s.seg.split("/")[i] === v && s.shown && (seg !== "shoeSeg" || (!s.shoes && s.hide === 0)), got: s.sims || "nichts" });
+  }
+  check("Kleidung einzeln an- und ausziehen (sofort wirksam)", seen.every((x) => x.ok), seen.map((x) => `${x.name} → ${x.got}`).join("; ") + "; Schuhe aus → Fußhaut sichtbar");
+  // Ausgezogen: Ist die Körperoberfläche vollständig? (Hautnetz geschlossen, alle Dreiecke gezeichnet, nichts verdeckt)
+  const naked = await page.evaluate(() => {
+    const D = window.__demo3d, B = D.A.phys.body, T = B.tri, X = B.rest, m = new Map();
+    for (let t = 0; t < T.length; t += 3) for (let k = 0; k < 3; k++) { const a = T[t + k], b = T[t + (k + 1) % 3], key = Math.min(a, b) * 4194304 + Math.max(a, b); m.set(key, (m.get(key) || 0) + 1); }
+    const adj = new Map();
+    for (const [key, c] of m) {
+      if (c !== 1) continue;
+      const a = Math.floor(key / 4194304), b = key % 4194304;
+      for (const [p, q] of [[a, b], [b, a]]) { if (!adj.has(p)) adj.set(p, []); adj.get(p).push(q); }
+    }
+    const done = new Set(), loops = [];
+    for (const v of adj.keys()) {
+      if (done.has(v)) continue;
+      const st = [v], comp = []; done.add(v);
+      while (st.length) { const x = st.pop(); comp.push(x); for (const y of adj.get(x)) if (!done.has(y)) { done.add(y); st.push(y); } }
+      loops.push({ n: comp.length, y: comp.reduce((a, x) => a + X[x * 3 + 1], 0) / comp.length });
+    }
+    const g = B.mesh.geometry;
+    return {
+      loops, tris: T.length / 3, drawn: (g.index ? g.index.count : g.attributes.position.count) / 3,
+      visible: D.A.fig.meshes.every((mm) => mm.visible && mm.material.visible !== false && !mm.material.alphaTest && mm.geometry.drawRange.start === 0 && mm.geometry.drawRange.count === Infinity),
+      hide: D.A.mus.U.uShoeHide.value, cloth: D.A.phys.cloth.sims.length, shoes: !!D.A.phys.cloth.shoes,
+    };
+  });
+  check("Ausgezogen: Körper vollständig, keine fehlende Hautfläche", naked.visible && naked.hide === 0 && naked.cloth === 0 && !naked.shoes && naked.tris === naked.drawn && naked.loops.length === 1 && naked.loops[0].y > 1.3,
+    `Hautnetz ${naked.tris} Dreiecke, alle gezeichnet; geschlossen bis auf den Halsansatz (Übergang zum Kopf, ${naked.loops.map((l) => l.n).join("/")} Randkanten) – unter der Kleidung ist nichts ausgeschnitten`);
+  for (const [seg, v] of [["topSeg", "shirt"], ["bottomSeg", "pants"], ["shoeSeg", "on"]]) await page.click(`#${seg} button[data-v=${v}]`);
+  await page.evaluate(() => window.__demo3d.frames(2));
+  const s1 = await state();
+  check("Kleidung wieder anziehen", s1.sims === "pants+shirt" && s1.shoes && s1.hide === 1 && s1.seg === "shirt/pants/on", `${s1.sims}, Schuhe ${s1.shoes ? "an" : "aus"}`);
+
+  /* 4b. Stoff: Schwerkraft, Bewegung, Falten; Haut: Nachgeben, Nachschwingen, Skelett unverändert */
+  const ph = await page.evaluate(async () => {
+    const D = window.__demo3d, A = D.A, out = {};
+    const { Vector3 } = await import("three");
+    // Pose t der Übung, Physik dort neu starten: Stoff fällt mit der Schwerkraft in seine Lage
+    const at = async (ex, t) => { if (D.S.ex.info.id !== ex) { await D.setExercise(ex); await D.frames(2); } D.seek(t); D.setPhys({}); D.advance(0); };
+    // Abstand Oberteil ↔ Haut an Bauch und Rücken (Punkte, die in Ruhe vorn bzw. hinten am Rumpf liegen)
+    const gaps = () => {
+      const c = A.phys.cloth, B = A.phys.body, S = c.skin, NR = B.nrm, RN = B.restN, s = c.sims.find((q) => q.spec.def.slot === "top"), sp = s.spec;
+      const g = { front: [], back: [] };
+      for (let i = 0; i < s.n; i++) {
+        const ry = sp.rest[i * 3 + 1];
+        if (sp.region[i] !== 1 || s.eqc[i] || ry < 1.0 || ry > 1.3) continue;
+        const a = sp.near[i] * 3, side = RN[a + 2] > 0.7 ? "front" : RN[a + 2] < -0.7 ? "back" : null;
+        if (!side) continue;
+        const k = s.near[i] * 3, o = i * 3;
+        g[side].push((s.x[o] - S[k]) * NR[k] + (s.x[o + 1] - S[k + 1]) * NR[k + 1] + (s.x[o + 2] - S[k + 2]) * NR[k + 2]);
+      }
+      const avg = (L) => L.reduce((p, q) => p + q, 0) / Math.max(1, L.length);
+      return { front: avg(g.front), back: avg(g.back) };
+    };
+    await at("squat", 0); out.stand = gaps();
+    await at("pushup", 0); out.plank = gaps();
+    // Bewegung: Kreuzheben 1,2 s mit der Animation gerechnet ↔ dieselbe Pose frisch eingeschwungen
+    const snap = () => A.phys.cloth.sims.map((s) => Float32Array.from(s.x));
+    await at("deadlift", 0);
+    const x0 = snap();
+    for (let k = 0; k < 36; k++) D.advance(1 / 30);
+    const xd = snap();
+    D.setPhys({}); D.advance(0);
+    const xs = snap();
+    let moved = 0, lag = 0, lagSum = 0, n = 0;
+    xd.forEach((X, j) => {
+      for (let i = 0; i < X.length; i += 3) {
+        moved += Math.hypot(X[i] - x0[j][i], X[i + 1] - x0[j][i + 1], X[i + 2] - x0[j][i + 2]);
+        const d = Math.hypot(X[i] - xs[j][i], X[i + 1] - xs[j][i + 1], X[i + 2] - xs[j][i + 2]);
+        lag = Math.max(lag, d); lagSum += d; n++;
+      }
+    });
+    out.motion = { moved: moved / n, lag, lagMean: lagSum / n };
+    // Falten: Anteil der Stoffkanten, über die der Stoff deutlich geknickt ist (tiefe Kniebeuge, mit Bewegung)
+    await at("squat", 0);
+    for (let k = 0; k < 69; k++) D.advance(1 / 30);
+    out.fold = {};
+    for (const s of A.phys.cloth.sims) {
+      const Bd = s.spec.bends, BL = s.spec.bendLen, X = s.x;
+      let f = 0;
+      for (let k = 0; k < BL.length; k++) { const a = Bd[k * 2] * 3, b = Bd[k * 2 + 1] * 3; if (Math.hypot(X[a] - X[b], X[a + 1] - X[b + 1], X[a + 2] - X[b + 2]) < 0.8 * BL[k]) f++; }
+      out.fold[s.spec.def.name] = (100 * f) / BL.length;
+    }
+    // Nachschwingen der Weichteile im Ausfallschritt (schnelle Bewegung)
+    await at("lunge", 0);
+    let jig = 0;
+    for (let k = 0; k < 120; k++) { D.advance(1 / 30); for (const J of A.phys.soft.jig) jig = Math.max(jig, Math.hypot(J.d[0], J.d[1], J.d[2])); }
+    out.jig = jig;
+    out.softOn = A.mus.U.uSoftOn.value;
+    // Skelett: mit und ohne elastische Haut identisch (die Haut wirkt nicht auf die Knochen zurück)
+    await at("deadlift", 2.0);
+    const keys = Object.keys(A.fig.rig.b).filter((k) => A.fig.rig.b[k]);
+    const bones = () => { A.fig.root.updateMatrixWorld(true); return keys.map((k) => A.fig.rig.pos(k, new Vector3())); };
+    const b1 = bones(), depth1 = A.phys.soft.stats.maxDepth;
+    D.setPhys({ skin: false }); D.advance(0);
+    const b2 = bones(), off2 = A.phys.soft.u.reduce((p, q) => Math.max(p, Math.abs(q)), 0);
+    D.setPhys({ skin: true }); D.advance(0);
+    out.skel = { diff: Math.max(...b1.map((p, i) => p.distanceTo(b2[i]))), n: keys.length, depth1, off2 };
+    return out;
+  });
+  const mm = (x, d = 1) => (x * 1000).toFixed(d);
+  check("Schwerkraft: Shirt hängt im Liegestütz vom Bauch weg und liegt auf dem Rücken", ph.plank.front - ph.plank.back > 0.005 && ph.plank.front > ph.stand.front + 0.003,
+    `Abstand Shirt–Haut: Liegestütz Bauch ${mm(ph.plank.front)} mm, Rücken ${mm(ph.plank.back)} mm; stehend Bauch ${mm(ph.stand.front)} mm, Rücken ${mm(ph.stand.back)} mm`);
+  check("Stoff bewegt sich mit der Animation und hat Trägheit", ph.motion.moved > 0.05 && ph.motion.lagMean > 0.0005 && ph.motion.lag > 0.003,
+    `Kreuzheben 0 → 1,2 s: Stoff im Mittel ${mm(ph.motion.moved, 0)} mm mitbewegt; gegenüber derselben Pose ohne Vorgeschichte im Mittel ${mm(ph.motion.lagMean)} mm, höchstens ${mm(ph.motion.lag)} mm anders (Nachschwingen)`);
+  info("Falten (tiefe Kniebeuge)", Object.entries(ph.fold).map(([k, v]) => `${k} ${v.toFixed(1)} % der Stoffkanten deutlich geknickt`).join(", "));
+  check("Haut: Nachschwingen der Weichteile bei schneller Bewegung (begrenzt)", ph.jig > 0.0003 && ph.jig <= 0.0061 && ph.softOn === 1, `Ausfallschritt: größte Auslenkung ${mm(ph.jig)} mm (Grenze 6 mm)`);
+  check("Skelett bleibt stabil: Knochen mit und ohne elastische Haut identisch", ph.skel.diff < 1e-6 && ph.skel.depth1 > 0 && ph.skel.off2 === 0,
+    `${ph.skel.n} Gelenke, größte Abweichung ${(ph.skel.diff * 1000).toFixed(4)} mm; Delle mit Haut ${mm(ph.skel.depth1)} mm, ohne Haut keine Verschiebung`);
+
+  /* 4c. Alle Übungen in beiden Kleidungen: keine Kollisionsfehler, Stange am Oberschenkel, sichtbare Haut durch den Stoff */
+  const sweep = await page.evaluate(async () => {
+    const D = window.__demo3d, A = D.A, CELL = 0.02, res = {};
+    function rayTri(ox, oy, oz, dx, dy, dz, X, a, b, c) {
+      const e1x = X[b] - X[a], e1y = X[b + 1] - X[a + 1], e1z = X[b + 2] - X[a + 2], e2x = X[c] - X[a], e2y = X[c + 1] - X[a + 1], e2z = X[c + 2] - X[a + 2];
+      const px = dy * e2z - dz * e2y, py = dz * e2x - dx * e2z, pz = dx * e2y - dy * e2x, det = e1x * px + e1y * py + e1z * pz;
+      if (Math.abs(det) < 1e-14) return null;
+      const inv = 1 / det, tx = ox - X[a], ty = oy - X[a + 1], tz = oz - X[a + 2], u = (tx * px + ty * py + tz * pz) * inv;
+      if (u < 0 || u > 1) return null;
+      const qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x, v = (dx * qx + dy * qy + dz * qz) * inv;
+      if (v < 0 || u + v > 1) return null;
+      return (e2x * qx + e2y * qy + e2z * qz) * inv;
+    }
+    function grid(X, T) {
+      const map = new Map(), nt = T.length / 3;
+      for (let t = 0; t < nt; t++) {
+        let x0 = 9, y0 = 9, z0 = 9, x1 = -9, y1 = -9, z1 = -9;
+        for (let j = 0; j < 3; j++) { const v = T[t * 3 + j] * 3; x0 = Math.min(x0, X[v]); y0 = Math.min(y0, X[v + 1]); z0 = Math.min(z0, X[v + 2]); x1 = Math.max(x1, X[v]); y1 = Math.max(y1, X[v + 1]); z1 = Math.max(z1, X[v + 2]); }
+        for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++) for (let j = Math.floor(y0 / CELL); j <= Math.floor(y1 / CELL); j++) for (let l = Math.floor(z0 / CELL); l <= Math.floor(z1 / CELL); l++) {
+          const k = i + "," + j + "," + l; let a = map.get(k); if (!a) map.set(k, (a = [])); a.push(t);
+        }
+      }
+      return { map, X, T, seen: new Uint32Array(nt), st: 0 };
+    }
+    // nächster Treffer entlang des Strahls in [t0, t1]; keep(t): Dreieck zählt
+    function cast(G, px, py, pz, nx, ny, nz, t0, t1, keep) {
+      const X = G.X, T = G.T;
+      G.st++;
+      let best = null;
+      for (let tt = t0; tt <= t1 + 1e-9; tt += 0.01) {
+        const list = G.map.get(Math.floor((px + tt * nx) / CELL) + "," + Math.floor((py + tt * ny) / CELL) + "," + Math.floor((pz + tt * nz) / CELL));
+        if (!list) continue;
+        for (const t of list) {
+          if (G.seen[t] === G.st) continue; G.seen[t] = G.st;
+          if (keep && !keep(t)) continue;
+          const h = rayTri(px, py, pz, nx, ny, nz, X, T[t * 3] * 3, T[t * 3 + 1] * 3, T[t * 3 + 2] * 3);
+          if (h != null && h >= t0 && h <= t1 && (best == null || Math.abs(h) < Math.abs(best))) best = h;
+        }
+      }
+      return best;
+    }
+    const rig = A.fig.rig, v3 = { x: 0, y: 0, z: 0 };
+    const joint = (name) => { const p = rig.pos(name); return [p.x, p.y, p.z]; };
+    // Hautpunkte, vor denen kein Stoff liegt, obwohl der eigene Stoff dahinter (bis 2 cm) liegt: Haut sticht durch.
+    // Verdeckt (anderes Körperteil oder Gerät auf dem Normalenstrahl davor) zählt nicht. Zonen: Achsel, Schritt, Stange.
+    function pokes(out) {
+      const c = A.phys.cloth, B = A.phys.body, S = c.skin, NR = B.nrm, RB = B.rest, cols = A.phys.cols.list.filter((q) => q.kind !== "plane");
+      const Gs = c.sims.map((s) => ({ s, G: grid(s.x, s.spec.tri) }));
+      let BG = null;
+      const sh = [joint("armL"), joint("armR")], hip = [joint("thighL"), joint("thighR")];
+      const dist = (L, x, y, z) => Math.min(...L.map((j) => Math.hypot(j[0] - x, j[1] - y, j[2] - z)));
+      for (const { s, G } of Gs) {
+        const RC = s.spec.rest;
+        for (const u of s.spec.cover) {
+          const o = u * 3, px = S[o], py = S[o + 1], pz = S[o + 2], nx = NR[o], ny = NR[o + 1], nz = NR[o + 2];
+          const own = (t) => { for (let j = 0; j < 3; j++) { const v = s.spec.tri[t * 3 + j] * 3; if ((RC[v] - RB[o]) ** 2 + (RC[v + 1] - RB[o + 1]) ** 2 + (RC[v + 2] - RB[o + 2]) ** 2 > 0.045 * 0.045) return false; } return true; };
+          const back = cast(G, px, py, pz, nx, ny, nz, -0.02, -0.0005, own);
+          if (back == null) continue;
+          if (Gs.some((H) => cast(H.G, px, py, pz, nx, ny, nz, -0.0005, 0.04, null) != null)) continue;
+          // verdeckt durch ein Gerät?
+          let hid = false;
+          for (const C of cols) { C.at(1); for (let t = 0.0005; t <= 0.04 && !hid; t += 0.001) if (C.sdf(px + nx * t, py + ny * t, pz + nz * t, 0) < 0) hid = true; }
+          // … oder durch ein anderes Körperteil?
+          if (!hid) {
+            BG = BG || grid(S, B.tri);
+            hid = cast(BG, px, py, pz, nx, ny, nz, 0.001, 0.04, (t) => B.tri[t * 3] !== u && B.tri[t * 3 + 1] !== u && B.tri[t * 3 + 2] !== u) != null;
+          }
+          if (hid) continue;
+          const r = B.region[u], d = -back;
+          let near = 9;
+          for (const C of cols) near = Math.min(near, C.sdf(px, py, pz, 0));
+          // Falten, in denen Stoff zwischen zwei Körperteilen eingeklemmt ist: Achsel (Rumpf/Oberarm nahe der Schulter),
+          // Hüftbeuge und Schritt (Becken/Oberschenkel nahe der Hüfte, Haut zeigt nach unten)
+          const dh = dist(hip, px, py, pz);
+          const zone = (r === 1 || r === 3 || r === 4) && dist(sh, px, py, pz) < 0.14 ? "Achsel"
+            : (r === 2 && dh < 0.14) || ((r === 2 || r === 9 || r === 10) && dh < 0.2 && ny < -0.5) ? "Hüftbeuge/Schritt" : near < 0.04 ? "Stange" : "frei";
+          const z = out[zone] || (out[zone] = { d: 0, n: 0, at: "" });
+          z.n++;
+          if (d > z.d) {
+            const RN = ["Kopf", "Rumpf", "Becken", "Oberarm links", "Oberarm rechts", "Unterarm links", "Unterarm rechts", "Hand links", "Hand rechts", "Oberschenkel links", "Oberschenkel rechts", "Schienbein links", "Schienbein rechts", "Fuß links", "Fuß rechts"];
+            z.d = d; z.at = `${s.spec.def.name} über ${RN[r]}, ${D.S.ex.info.name} ${D.anim.t.toFixed(2)} s, Schulter ${(dist(sh, px, py, pz) * 100).toFixed(0)} cm, Hüfte ${(dist(hip, px, py, pz) * 100).toFixed(0)} cm, Gerät ${(near * 100).toFixed(0)} cm, Normale ${[nx, ny, nz].map((q) => q.toFixed(2)).join("/")}`;
+          }
+        }
+      }
+    }
+    const OUTFITS = [["Sportshirt + Trainingshose", { top: "shirt", bottom: "pants", shoes: "on" }], ["Tanktop + Shorts", { top: "tank", bottom: "shorts", shoes: "on" }]];
+    for (const [oname, o] of OUTFITS) {
+      // Kleidung wie über die Bedienung setzen
+      for (const [id, v] of [["topSeg", o.top], ["bottomSeg", o.bottom]]) document.querySelector(`#${id} button[data-v=${v}]`).click();
+      await D.frames(2);
+      for (const ex of ["squat", "deadlift", "lunge", "pushup", "curl"]) {
+        await D.setExercise(ex); await D.frames(2);
+        D.seek(0); D.setPhys({}); D.advance(0);
+        const dur = D.S.ex.info.duration, N = Math.round(dur * 30);
+        const r = { level: 0, worst: null, ms: 0, msMax: 0, poke: {}, bar: null };
+        const bar = { skin: 0, skinCov: 0, eqc: 0, equipCls: 0, clothEquipCls: 0, back: 0 };
+        for (let k = 0; k < N; k++) {
+          D.advance(1 / 30);
+          const P = A.phys, M = P.monitor.result, t = D.anim.t;
+          r.ms += P.stats.clothMs; r.msMax = Math.max(r.msMax, P.stats.clothMs);
+          if (M.level > r.level) { r.level = M.level; r.worst = M.worst ? `${M.worst.kind} ${M.worst.a}/${M.worst.b} ${(M.worst.depth * 1000).toFixed(1)} mm bei ${t.toFixed(2)} s` : null; }
+          if (k % 6 === 3) pokes(r.poke);
+          if (ex === "deadlift") {
+            const soft = P.soft, reg = P.body.region, cov = soft.cloth;
+            // Stange gleitet an den Oberschenkeln (1,3 … 4,0 s): Haut unter dem Stoff gibt nach, Hosenstoff liegt an der Stange
+            if (t > 1.3 && t < 4.0) {
+              for (let i = 0; i < soft.nAct; i++) { const u = soft.list[i]; if ((reg[u] === 9 || reg[u] === 10) && soft.depth[u] > 0) { bar.skin = Math.max(bar.skin, soft.depth[u]); if (cov[u] > 0) bar.skinCov = Math.max(bar.skinCov, soft.depth[u]); } }
+              const pants = P.cloth.sims.find((q) => q.spec.def.slot === "bottom");
+              bar.eqc = Math.max(bar.eqc, pants.eqc.reduce((p, q) => p + q, 0));
+              for (const p of M.pairs.values()) {
+                if (p.kind === "equip" && (p.b === 9 || p.b === 10)) bar.equipCls = Math.max(bar.equipCls, p.cls);
+                if (p.kind === "clothEquip" && (p.b === 9 || p.b === 10)) bar.clothEquipCls = Math.max(bar.clothEquipCls, p.cls);
+              }
+            }
+            // Stange am Boden (5,0 … 5,5 s): Oberschenkelhaut wieder in Ruhelage
+            if (t > 5.0 && t < 5.5) {
+              const UC = soft.uc;
+              for (let u = 0; u < P.body.n; u++) if (reg[u] === 9 || reg[u] === 10) bar.back = Math.max(bar.back, Math.hypot(UC[u * 3], UC[u * 3 + 1], UC[u * 3 + 2]));
+            }
+          }
+        }
+        r.ms /= N;
+        if (ex === "deadlift") r.bar = bar;
+        res[oname + "|" + ex] = r;
+      }
+    }
+    for (const [id, v] of [["topSeg", "shirt"], ["bottomSeg", "pants"]]) document.querySelector(`#${id} button[data-v=${v}]`).click();
+    await D.frames(2);
+    return res;
+  });
+  const exName = { squat: "Kniebeuge", deadlift: "Kreuzheben", lunge: "Ausfallschritt", pushup: "Liegestütz", curl: "Bizepscurl" };
+  for (const [k, r] of Object.entries(sweep)) {
+    const [oname, ex] = k.split("|");
+    check(`Keine Kollisionsfehler: ${exName[ex]} (${oname})`, r.level < 3,
+      `höchste Stufe ${["frei", "Berührung", "Druckkontakt", "Durchdringung"][r.level]}${r.level >= 3 ? " – " + r.worst : ""}; Stoff ${r.ms.toFixed(1)} ms je Bild (max. ${r.msMax.toFixed(1)})`);
+  }
+  // Haut durch den Stoff: außerhalb der Zonen höchstens 2,5 mm (Messgenauigkeit: Stoffdreiecke ~2 cm); Zonen als Hinweis
+  const zones = {};
+  for (const r of Object.values(sweep)) for (const [z, v] of Object.entries(r.poke)) { const a = zones[z] || (zones[z] = { d: 0, n: 0, at: "" }); a.n += v.n; if (v.d > a.d) { a.d = v.d; a.at = v.at; } }
+  const free = zones.frei || { d: 0, n: 0, at: "" };
+  check("Keine Haut sichtbar durch den Stoff (außerhalb von Achsel, Hüftbeuge/Schritt und Stangenkontakt)", free.d <= 0.0025,
+    free.n ? `höchstens ${mm(free.d)} mm (${free.at}), ${free.n} Stichproben-Treffer` : "kein Treffer in allen Übungen und beiden Kleidungen");
+  for (const z of ["Achsel", "Hüftbeuge/Schritt", "Stange"]) if (zones[z]) info(`Haut vor dem Stoff – Zone ${z} (bekannte Grenze)`, `bis ${mm(zones[z].d)} mm (${zones[z].at}), ${zones[z].n} Stichproben-Treffer`);
+  for (const oname of ["Sportshirt + Trainingshose", "Tanktop + Shorts"]) {
+    const b = sweep[oname + "|deadlift"].bar;
+    check(`Kreuzheben (${oname}): Stange drückt über den Stoff die Oberschenkelhaut ein – Berührung/Druck, kein Fehler`,
+      b.skinCov > 0.0005 && b.eqc > 0 && b.equipCls >= 1 && b.equipCls <= 2 && b.clothEquipCls >= 1 && b.clothEquipCls <= 2,
+      `Delle unter dem Stoff bis ${mm(b.skinCov)} mm, ${b.eqc} Stoffpunkte an der Stange, Einstufung Haut ${["–", "Berührung", "Druckkontakt", "Fehler"][b.equipCls]}, Stoff ${["–", "Berührung", "Druckkontakt", "Fehler"][b.clothEquipCls]}`);
+    check(`Kreuzheben (${oname}): Haut federt zurück, sobald die Stange am Boden liegt`, b.back < 0.0002, `restliche Verschiebung am Oberschenkel ${mm(b.back, 2)} mm`);
+  }
+
+  /* 4d. Erkennen echter Durchdringungen */
+  // Testfall je Übung: absichtlich falsche Bewegung → Meldung mit Übung und Phase
+  const tests = await page.evaluate(async () => {
+    const D = window.__demo3d, out = {};
+    for (const ex of ["squat", "deadlift", "lunge", "pushup", "curl"]) {
+      await D.setExercise(ex); await D.frames(2);
+      D.setPhys({ test: true });
+      D.seek(0); D.setPhys({}); D.advance(0);
+      let msg = null;
+      for (let k = 0; k < Math.round(D.S.ex.info.duration * 30) && !msg; k++) { D.advance(1 / 30); if (D.col.msg) msg = D.col.msg; }
+      out[ex] = msg ? { title: msg.title, line: msg.line, ex: msg.ex, phase: msg.phase } : null;
+      D.setPhys({ test: false });
+    }
+    return out;
+  });
+  for (const [ex, m] of Object.entries(tests)) check(`Testfall erkannt: ${exName[ex]}`, m && m.title === "KOLLISIONSFEHLER" && /Phase: \d von \d/.test(m.phase), m ? `${m.line} ${m.ex} ${m.phase}` : "keine Meldung");
+  // Wiedergabe: Testfall „Kollision erzwingen“ beim Kreuzheben hält an und zeigt die Meldung; „Weiter“ spielt weiter
+  await page.evaluate(async () => { await window.__demo3d.setExercise("deadlift"); await window.__demo3d.frames(2); });
+  await page.click("#physTest");
+  await page.waitForFunction(() => { const D = window.__demo3d; return D.col.msg && !D.anim.playing && !D.anim.tween && D.anim.t > 0.02; }, null, { timeout: 180000 });
+  const box = await page.evaluate(() => {
+    const t = (id) => document.getElementById(id).textContent.trim();
+    return { shown: !document.getElementById("colErr").hidden, head: document.querySelector("#colErr").textContent.includes("KOLLISIONSFEHLER"), line: t("colErrLine"), ex: t("colErrEx"), ph: t("colErrPh"), cause: t("colErrCause"), playing: window.__demo3d.anim.playing };
+  });
+  check("Kollisionsmeldung hält die Wiedergabe an (Kreuzheben, Testfall)", box.shown && box.head && !box.playing && box.ex === "Übung: Kreuzheben." && /^Phase: \d von 6/.test(box.ph) && box.cause.length > 20,
+    `„KOLLISIONSFEHLER – ${box.line} ${box.ex} ${box.ph}“ Ursache: ${box.cause.slice(0, 90)}…`);
+  await page.click("#colGo");
+  await page.waitForTimeout(300);
+  const go = await page.evaluate(() => ({ playing: window.__demo3d.anim.playing, hidden: document.getElementById("colErr").hidden }));
+  check("„Weiter“ blendet die Meldung aus und spielt weiter", go.playing && go.hidden, go.playing ? "spielt" : "steht");
+  await page.click("#physTest");
+  await page.evaluate(() => { window.__demo3d.seek(0); });
+  // Stoff künstlich 12 mm unter die Haut gesetzt: die Prüfung muss es als Durchdringung melden
+  const inj = await page.evaluate(() => {
+    const D = window.__demo3d, P = D.A.phys, c = P.cloth, s = c.sims.find((q) => q.spec.def.id === "shirt");
+    D.setPhys({}); D.advance(0);
+    let i = -1;
+    for (let j = 0; j < s.n && i < 0; j++) if (s.spec.region[j] === 1 && !s.eqc[j] && s.fv[j] < 0 && s.spec.rest[j * 3 + 1] > 1.1) i = j;
+    const o = i * 3, keep = s.x.slice(o, o + 3);
+    for (let k = 0; k < 3; k++) s.x[o + k] = s.sc1[o + k] - s.sn[o + k] * 0.012;
+    P.monitor.checkCloth(c);
+    const w = P.monitor.result.worst, msg = P.monitor.message({ exName: "Kreuzheben", phase: 1, phaseCount: 6, phaseName: "", t: 0, fault: null });
+    s.x.set(keep, o);
+    D.setPhys({}); D.advance(0);
+    return { level: P.monitor.result.level, kind: w && w.kind, depth: w && w.depth, line: msg && msg.line };
+  });
+  check("Stoff unter der Haut wird als Durchdringung gemeldet (eingefügter Fehler)", inj.kind === "cloth" && inj.depth > 0.01 && /Sportshirt/i.test(inj.line || ""), `${inj.line} (${mm(inj.depth || 0)} mm)`);
+
+  /* 4e. Feste Kleidung: keine Fehlalarme; Rechenzeit je Stufe */
+  const perfT = await page.evaluate(async () => {
+    const D = window.__demo3d, A = D.A, out = {};
+    for (const tier of ["hoch", "mittel", "niedrig"]) {
+      D.setQuality(tier);
+      while (D.S.busy) await new Promise((r) => setTimeout(r, 100));
+      await D.setExercise("deadlift"); await D.frames(2);
+      D.seek(0); D.setPhys({}); D.advance(0);
+      let ms = 0, cl = 0, sk = 0, mo = 0;
+      for (let k = 0; k < 60; k++) { D.advance(1 / 30); const s = A.phys.stats; ms += s.ms; cl += s.clothMs; sk += s.skinMs; mo += s.monMs; }
+      out[tier] = { ms: ms / 60, cloth: cl / 60, skin: sk / 60, mon: mo / 60, n: A.phys.cloth.stats.n, sub: A.phys.cloth.sub };
+    }
+    D.setQuality("hoch");
+    while (D.S.busy) await new Promise((r) => setTimeout(r, 100));
+    return out;
+  });
+  info("Rechenzeit Physik je Bild (CPU, ohne Zeichnen)", Object.entries(perfT).map(([k, v]) => `${k}: ${v.ms.toFixed(1)} ms (Stoff ${v.cloth.toFixed(1)} ms, ${v.n} Stoffpunkte, ${v.sub} Teilschritte; Haut ${v.skin.toFixed(1)} ms; Prüfung ${v.mon.toFixed(1)} ms)`).join(" · "));
+  await page.evaluate(() => window.__demo3d.setFigure("athlete"));
+  await page.waitForFunction(() => window.__demo3d.S.figName === "athlete" && !window.__demo3d.S.busy, null, { timeout: 120000 });
+  const fixed = await page.evaluate(async () => {
+    const D = window.__demo3d, out = {};
+    for (const ex of ["squat", "deadlift", "lunge", "pushup", "curl"]) {
+      await D.setExercise(ex); await D.frames(2);
+      D.seek(0); D.setPhys({}); D.advance(0);
+      let level = 0, worst = "";
+      for (let k = 0; k < Math.round(D.S.ex.info.duration * 30); k++) { D.advance(1 / 30); const M = D.A.phys.monitor.result; if (M.level > level) { level = M.level; worst = M.worst ? `${M.worst.kind} ${M.worst.a}` : ""; } }
+      out[ex] = { level, worst };
+    }
+    return out;
+  });
+  check("Feste Kleidung: keine Fehlalarme in allen Übungen", Object.values(fixed).every((r) => r.level < 3), Object.entries(fixed).map(([k, r]) => `${exName[k]} ${["frei", "Berührung", "Druck", "FEHLER " + r.worst][r.level]}`).join(", "));
+  check("Keine Fehler in der Konsole (Kleidung und Physik)", log.errors.length === 0 && log.failed.length === 0, log.errors.concat(log.failed).slice(0, 5).join(" | "));
   await ctx.close();
 }
 

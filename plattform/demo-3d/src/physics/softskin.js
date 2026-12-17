@@ -23,6 +23,10 @@ import { RID } from "./body.js";
 
 const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export const TEXW = 128;
+// Zugabe unter Stoff an dünnen Geräten (Stange Ø 28 mm, Griffe): Der Stoff ist ein Dreiecksnetz mit etwa 2 cm
+// Punktabstand. Liegt er um die Stange, verläuft jede Dreieckskante als Sehne bis zu 3–4 mm innerhalb der Rundung;
+// die eingedrückte Haut muss hinter diesen Sehnen bleiben, sonst sähe man sie entlang der Stange durch den Stoff.
+const CHORD = 0.0025;
 
 /** Shader-Ergänzung (wird vom Muskel-Patch in figure-Materialien eingesetzt) */
 export function softShader(sh, U) {
@@ -228,7 +232,8 @@ export class SoftSkin {
             let pushed = 0;
             for (let c = 0; c < nc; c++) {
               if (!(mk & (1 << c))) continue;
-              const d = colliders[c].pushOut(px, py, pz, this.cloth[u], g);
+              const C = colliders[c], th = this.cloth[u];
+              const d = C.pushOut(px, py, pz, th > 0 && C.kind === "capsule" ? th + CHORD : th, g);
               if (d <= 0) continue;
               // Haut wird nie nach außen gezogen: zeigt der Ausweg vom Körper weg (Gerät gleitet über die Haut
               // oder steckt schon tiefer als sein Radius), bleibt nur der Anteil entlang der Oberfläche
@@ -282,7 +287,7 @@ export class SoftSkin {
     // 2. Nachschwingen je Weichteilregion (gedämpfter Schwinger, angetrieben von der Beschleunigung der Region)
     this._jiggle(dt);
     // 3. Gesamtverschiebung, Texturen
-    this._compose();
+    this._compose(colliders);
     this._sPrev.set(S1);
     this.stats.active = na; this.stats.maxDepth = maxDepth; this.stats.ms = performance.now() - t0;
   }
@@ -318,12 +323,35 @@ export class SoftSkin {
     }
   }
 
-  _compose() {
+  _compose(colliders) {
     const n = this.n, U = this.u, UC = this.uc, B = this.body;
     U.set(UC);
+    let jig = false;
     for (const J of this.jig) {
       if (Math.abs(J.d[0]) + Math.abs(J.d[1]) + Math.abs(J.d[2]) < 1e-6) continue;
+      jig = true;
       for (let i = 0; i < J.ids.length; i++) { const o = J.ids[i] * 3, w = J.w[i]; U[o] += J.d[0] * w; U[o + 1] += J.d[1] * w; U[o + 2] += J.d[2] * w; }
+    }
+    // Wo ein Gerät (oder der Boden) anliegt, hält es das Gewebe fest: Das Nachschwingen darf die Haut dort nicht
+    // nach außen schieben – sonst drückte es sie in die Stange und durch den Stoff, den die Stange an die Haut
+    // presst. Auswärts gerichteter Anteil ab 2 cm Abstand zum Gerät (abzüglich Stoffdicke) ganz frei, darunter
+    // weich ausgeblendet, bis 4 mm ganz gesperrt.
+    if (jig && colliders && this.nAct) {
+      const list = this.list, cm = this.cmask, S = B.x, NR = B.nrm, nc = Math.min(colliders.length, 31);
+      for (let i = 0; i < this.nAct; i++) {
+        const u = list[i], mk = cm[u];
+        if (!mk) continue;
+        const o = u * 3, nx = NR[o], ny = NR[o + 1], nz = NR[o + 2];
+        const jn = (U[o] - UC[o]) * nx + (U[o + 1] - UC[o + 1]) * ny + (U[o + 2] - UC[o + 2]) * nz;
+        if (jn <= 0) continue;
+        const px = S[o] + UC[o], py = S[o + 1] + UC[o + 1], pz = S[o + 2] + UC[o + 2];
+        let gap = Infinity;
+        for (let c = 0; c < nc; c++) if (mk & (1 << c)) gap = Math.min(gap, colliders[c].sdf(px, py, pz, 0));
+        const k = 1 - ss(0.004, 0.02, gap - this.cloth[u]);
+        if (k <= 0) continue;
+        const r = jn * k;
+        U[o] -= nx * r; U[o + 1] -= ny * r; U[o + 2] -= nz * r;
+      }
     }
     // Welche Punkte weichen ab? Diese und ihre Nachbarn brauchen neue Normalen.
     const dirty = this._dirty, { off, nb } = B.adj;

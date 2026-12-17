@@ -67,6 +67,7 @@ export class ActorPhysics {
       if (this.cloth) { this.monitor.checkCloth(this.cloth); this.stats.clothMs = this.cloth.stats.ms; }
     } else this.stats.clothMs = 0;
     this.stats.ms = performance.now() - t0;
+    this.stats.first = first;                          // Neustart (mit Einschwingen): nicht in Mittelwerte
   }
 
   dispose() { if (this.cloth) this.cloth.dispose(); this.cloth = null; }

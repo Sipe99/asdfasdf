@@ -25,9 +25,23 @@ selbst („Über diese Demo“ → „Technik, Quellen und Lizenzen“).
 | Pillow 13 (Python) | Texturen umwandeln | MIT-CMU (HPND) |
 | Playwright + Chromium | automatische Prüfung | Apache-2.0 / BSD |
 
+## Vorbilder für die Körperphysik (Verfahren, kein Code übernommen)
+
+| Vorbild | Was daraus stammt | Lizenz |
+|---|---|---|
+| Ten Minute Physics, Matthias Müller (github.com/matthias-research/pages: „10 – Soft Bodies“, „11 – Hashing“, „14 – Cloth“, „15 – Self Collision“) | Verfahren: XPBD-Bedingungen, räumliches Hash-Gitter, Stoff mit Kanten- und Biegebedingungen, Eigenkollision | MIT, Copyright © 2021 Matthias Müller |
+| Breeze, Niklas Niehus (github.com/holtsetio/breeze) | Idee: Kleidung aus der Körperoberfläche erzeugen und am Körper befestigen; Biegung über zwei Nachbardreiecke, Reibung, Stoffmaterial mit Glanz | MIT, Copyright © 2025 Niklas Niehus |
+| M. Macklin et al.: „XPBD“ (2016), „Small Steps in Physics Simulation“ (2019) | Verfahren (Fachartikel) | – |
+| C. Ericson: „Real-Time Collision Detection“ (2005), Abschn. 5.1.5 | nächster Punkt auf einem Dreieck (Verfahren) | – |
+| A. Vlachos et al.: „Curved PN Triangles“ (2001) | geglättete Oberfläche (Verfahren) | – |
+
+Stoffsimulation, elastische Haut, Kollisionsprüfung, Schnittmuster und Schuhe (`src/physics/`, `src/physui.js`)
+sind eigener Code dieser Demo. Aus den beiden Projekten wurde der Quellcode gelesen, aber nichts kopiert;
+Breeze rechnet auf der Grafikkarte (WebGPU), diese Demo auf dem Prozessor (siehe README).
+
 ## Eigener Code
 
-Animation, Pose-Löser, Hände, Kamera, Muskel-Einfärbung, Hanteln, Oberfläche und Tests (`src/`, `styles.css`,
+Animation, Pose-Löser, Hände, Kamera, Muskel-Einfärbung, Hanteln, Körperphysik, Oberfläche und Tests (`src/`, `styles.css`,
 `index.html`, `tools/`, `test/`) wurden für diese Demo neu geschrieben und gehören zum Projekt wie
 die übrige App. Es wurden keine Animationen, Modelle oder Texturen aus anderen Quellen verwendet.
 

@@ -5,11 +5,13 @@
    „Kollision erzwingen“ und die Kollisionsmeldung auf der Bühne. Kennt kein
    3D und keine Physik: Alles kommt fertig aufbereitet aus main.js.
    ───────────────────────────────────────────────────────────────────────────── */
+import { fillSeg, markSeg } from "./ui.js";
+
 const $ = (id) => document.getElementById(id);
 const num = (x, d = 1) => x.toFixed(d).replace(".", ",");
 
 export class PhysUI {
-  /** h: { onSkin(on), onCheck(on), onTest(on), onContinue() } */
+  /** h: { onSkin(on), onCheck(on), onTest(on), onContinue(), onOutfit({top|bottom|shoes}), onClothFigure() } */
   constructor(h) {
     this.h = h;
     this.e = {};
@@ -21,6 +23,12 @@ export class PhysUI {
     e.physTest.onclick = () => h.onTest(e.physTest.getAttribute("aria-pressed") !== "true");
     e.colGo.onclick = () => h.onContinue();
     e.colOff.onclick = () => h.onCheck(false);
+    // Kleidung
+    for (const id of ["topSeg", "bottomSeg", "shoeSeg", "clothNote", "clothPerf", "clothSwitchRow", "clothSwitch"]) e[id] = $(id);
+    fillSeg(e.topSeg, [["shirt", "Sportshirt"], ["tank", "Tanktop"], ["none", "Kein Oberteil"]], (v) => h.onOutfit({ top: v }));
+    fillSeg(e.bottomSeg, [["pants", "Trainingshose"], ["shorts", "Shorts"], ["none", "Keine Hose"]], (v) => h.onOutfit({ bottom: v }));
+    fillSeg(e.shoeSeg, [["on", "Sportschuhe"], ["off", "Keine Schuhe"]], (v) => h.onOutfit({ shoes: v }));
+    e.clothSwitch.onclick = () => h.onClothFigure();
     this._list = null;
     this._shown = null;
   }
@@ -39,6 +47,24 @@ export class PhysUI {
     e.testChip.hidden = !s.test;
     e.testChip.textContent = s.test ? "Testfall: " + s.testName.replace(/^Test:\s*/, "") : "";
   }
+
+  /**
+   * Kleidung: o = { top, bottom, shoes }; s = { sim: Figur mit Stoffsimulation, blocked: Grund, warum die
+   * Simulation auf diesem Gerät aus ist (oder null), retry: Umschalten trotzdem anbieten }
+   */
+  setOutfit(o, s) {
+    const e = this.e;
+    markSeg(e.topSeg, o.top); markSeg(e.bottomSeg, o.bottom); markSeg(e.shoeSeg, o.shoes);
+    for (const seg of [e.topSeg, e.bottomSeg, e.shoeSeg]) for (const b of seg.querySelectorAll("button")) b.disabled = !s.sim;
+    e.clothSwitchRow.hidden = s.sim || (s.blocked && !s.retry);
+    e.clothNote.textContent = s.sim
+      ? "Shirt, Tanktop, Hose und Shorts sind simulierter Stoff: Er hängt an Schultern bzw. Hüfte, fällt mit der Schwerkraft, wirft Falten, schwingt nach und liegt auf der Haut – die Hantel drückt ihn an den Körper. Die Schuhe sind fest und gehen mit dem Fuß mit."
+      : s.blocked
+        ? `Die Stoffsimulation ist auf diesem Gerät ausgeschaltet: ${s.blocked}. Gezeigt wird die Figur mit fest modellierter Kleidung.`
+        : "Diese Figur trägt fest modellierte Kleidung. Zum An- und Ausziehen die Figur „Stoffsimulation“ wählen.";
+  }
+  /** Rechenzeit des Stoffs (ms je Bild) oder null */
+  setClothPerf(ms) { this.e.clothPerf.textContent = ms == null ? "" : `Stoff ${num(ms)} ms je Bild`; }
 
   /** groups: [{ title, items: [{ cls, text }] }] – nur bei Änderung neu aufbauen */
   setContacts(groups) {

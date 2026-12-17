@@ -89,10 +89,11 @@ class Shield {
   /**
    * Je Bild: zu jedem Punkt darunter die Stoffdreiecke über ihm finden – auf dem Normalenstrahl des Punkts,
    * oder (Stoff schräg über einer Hautkante, der Strahl verfehlt ihn) senkrecht auf das Dreieck; „außen“ ist
-   * dann die Hautnormale unter den drei Stoffpunkten. P: Lagen der Punkte darunter, NR: Normalen (über nid)
+   * dann die Hautnormale unter den drei Stoffpunkten. P: Lagen der Punkte darunter, NR: Normalen (über nid),
+   * X: Lagen der Stoffpunkte für die Suche (vorhergesagt, siehe begin)
    */
-  track(P, NR) {
-    const sim = this.sim, X = sim.x, SN = sim.sn, T = sim.spec.tri, { off, nb } = sim.spec.adj, VT = sim.spec.vtri, o3 = this._o, o5 = this._o5;
+  track(P, NR, X = this.sim.x) {
+    const sim = this.sim, SN = sim.sn, T = sim.spec.tri, { off, nb } = sim.spec.adj, VT = sim.spec.vtri, o3 = this._o, o5 = this._o5;
     const PID = this.pid, NID = this.nid, CP = this.cp, TR = this.tri, BU = this.bu, BV = this.bv, DIR = this.dir, BT = this.bt;
     const RP = this.rest, RC = sim.spec.rest, R2 = 0.045 * 0.045;
     // nur Stoff, der in Ruhe über dem Punkt lag (sonst schöbe z. B. die Haut am Arm die Rumpfseite des Shirts weg)
@@ -117,9 +118,14 @@ class Shield {
         c = bc;
       }
       CP[k] = c;
-      // Dreiecke um den nächsten Stoffpunkt (ohne Treffer: auch die um seine Nachbarn)
-      let nh = 0;
-      for (let ring = 0; ring < 2 && nh === 0; ring++) {
+      // Dreiecke um den nächsten Stoffpunkt. Trifft dort kein Dreieck den Normalenstrahl, auch die Dreiecke um
+      // seine Nachbarn auf Strahltreffer prüfen: Straff über eine Hautkante gespannter Stoff (hintere Achselfalte
+      // bei vorgehobenem Arm) läuft sonst durch die Haut – das durchstoßene Dreieck hängt dann oft nur am
+      // Nachbarpunkt. Ganz ohne Strahltreffer: Lot auf ein Dreieck (erst Ring 0, dann Ring 1).
+      let nh = 0, rayHit = false;
+      for (let pass = 0; pass < 3; pass++) {
+        if ((pass === 1 && rayHit) || (pass === 2 && nh > 0)) continue;
+        const ring = pass ? 1 : 0, tryRay = pass < 2, tryPerp = pass !== 1;
         const lo = ring ? off[c] : 0, hi = ring ? off[c + 1] : 1;
         for (let r = lo; r < hi; r++) {
           const cc = ring ? nb[r] : c;
@@ -130,9 +136,10 @@ class Shield {
             const ia = T[t * 3], ib = T[t * 3 + 1], ic = T[t * 3 + 2];
             if (dup || !own(po, ia) || !own(po, ib) || !own(po, ic)) continue;
             let tt = Infinity, uu = 0, vv = 0, dx = nx, dy = ny, dz = nz;
-            if (rayTri(sx, sy, sz, nx, ny, nz, X, ia * 3, ib * 3, ic * 3, o3, 0.02) && o3[0] >= -0.03 && o3[0] < SH_REACH) {
-              tt = o3[0]; uu = o3[1]; vv = o3[2];
-            } else {
+            if (tryRay && rayTri(sx, sy, sz, nx, ny, nz, X, ia * 3, ib * 3, ic * 3, o3, 0.02) && o3[0] >= -0.03 && o3[0] < SH_REACH) {
+              tt = o3[0]; uu = o3[1]; vv = o3[2]; rayHit = true;
+            } else if (!tryPerp) continue;
+            else {
               const a = ia * 3, b = ib * 3, e = ic * 3;
               closestOnTri(X[a], X[a + 1], X[a + 2], X[b], X[b + 1], X[b + 2], X[e], X[e + 1], X[e + 2], sx, sy, sz, o5);
               const u = o5[3], v = o5[4], w = 1 - u - v;
@@ -205,6 +212,8 @@ export class ClothSim {
     for (let i = 0; i < n; i++) this.w[i] = 1 / Math.max(1e-6, spec.mass[i]);
     this.A0 = new Float32Array(n * 3); this.A1 = new Float32Array(n * 3);   // Sitzlage letztes / dieses Bild
     this.near = Int32Array.from(spec.near);                                // nächster Hautpunkt
+    this.ak = Int32Array.from(spec.near);                                  // … der Sitzlage (eigene Suche)
+    this.xq = new Float32Array(n * 3);                                     // vorhergesagte Lage (Suchen je Bild)
     // nächster Punkt der Hautfläche (Dreieck + Schwerpunktkoordinaten; je Bild nachgeführt) – an scharfen
     // Kanten (Brustmuskel vor der Achsel, Hüftbeuge) liegt der Stoff sonst vor dem nächsten Hautpunkt,
     // aber unter der Fläche daneben
@@ -277,14 +286,14 @@ export class ClothSim {
   reset() {
     this.anchors(this.A1);
     this.A0.set(this.A1); this.x.set(this.A1); this.xp.set(this.A1); this.v.fill(0);
-    this.near.set(this.spec.near); this.fv.fill(-1); this.ft.fill(-1);
+    this.near.set(this.spec.near); this.ak.set(this.spec.near); this.fv.fill(-1); this.ft.fill(-1);
     this.skinShield.cp.set(this.spec.coverCp);
     this._walk(); this._surf(); this._foreign(true);
   }
 
-  /** Nächsten Hautpunkt je Stoffpunkt nachführen (Gieriger Weg über die Hautnachbarn) */
-  _walk() {
-    const S = this.set.skin, X = this.x, K = this.near, { off, nb } = this.body.adj;
+  /** Nächsten Hautpunkt je Punkt nachführen (gieriger Weg über die Hautnachbarn); X: Punkte, K: Hautpunkte */
+  _walk(X = this.x, K = this.near) {
+    const S = this.set.skin, { off, nb } = this.body.adj;
     for (let i = 0, n = this.n; i < n; i++) {
       const o = i * 3, px = X[o], py = X[o + 1], pz = X[o + 2];
       let k = K[i], ko = k * 3;
@@ -307,9 +316,9 @@ export class ClothSim {
    * nächste Punkt auf einer Kante, weiter ins Nachbardreieck, auf einer Ecke in den Fächer um sie).
    * Ergebnis: Flächenpunkt am Bildanfang (sc0) und -ende (sc1), Normale dort (sn).
    */
-  _surf() {
+  _surf(X = this.x) {
     const set = this.set, S = set.skin, SP = set.skinPrev, NR = this.body.nrm, T = this.body.tri, VT = this.body.vt;
-    const TA = set.tadj, X = this.x, K = this.near, FT = this.ft, FB = this.fb, C0 = this.sc0, C1 = this.sc1, SN = this.sn, o5 = this._o5;
+    const TA = set.tadj, K = this.near, FT = this.ft, FB = this.fb, C0 = this.sc0, C1 = this.sc1, SN = this.sn, o5 = this._o5;
     let px = 0, py = 0, pz = 0;
     const test = (t) => {
       const a = T[t * 3] * 3, b = T[t * 3 + 1] * 3, c = T[t * 3 + 2] * 3;
@@ -356,8 +365,8 @@ export class ClothSim {
   }
 
   /** Fremde Körperteile in der Nähe (andere Region, Fläche zeigt zum Stoff): je Bild ein Viertel neu gesucht */
-  _foreign(all) {
-    const set = this.set, S = set.skin, NR = this.body.nrm, reg = this.body.region, X = this.x, K = this.near, FV = this.fv;
+  _foreign(all, X = this.x) {
+    const set = this.set, S = set.skin, NR = this.body.nrm, reg = this.body.region, K = this.near, FV = this.fv;
     const Gs = set.skinGrid, R2 = FOREIGN_R * FOREIGN_R, { off, nb } = this.body.adj;
     const k0 = this.slice;
     this.slice = (this.slice + 1) % 4;
@@ -403,12 +412,30 @@ export class ClothSim {
   begin(dt, cols) {
     this.A0.set(this.A1);
     this.anchors(this.A1);
-    this._walk();
-    this._surf();
-    this._foreign(false);
+    const S = this.set.skin, NR = this.body.nrm;
+    // Sitzlage nie unter der Haut (in starken Beugungen – Hüftbeuge, Kniekehle – wird das Hautdreieck der
+    // Befestigung gestaucht; die Sitzlage rückt dann vor die Haut). Maßgeblich ist der Hautpunkt nächst der
+    // Sitzlage, nicht der nächst dem Stoffpunkt: Rutscht lockerer Stoff seitlich um ein Bein, läge dessen
+    // Tangentialebene schräg zur Sitzlage – die Sitzlage würde Bild für Bild weiter um das Bein und schließlich
+    // hindurch auf die Gegenseite geschoben (Stoffdreiecke quer durch das Bein).
+    const A1 = this.A1, AK = this.ak;
+    this._walk(A1, AK);
+    for (let i = 0, n = this.n; i < n; i++) {
+      const o = i * 3, ko = AK[i] * 3;
+      const d = (A1[o] - S[ko]) * NR[ko] + (A1[o + 1] - S[ko + 1]) * NR[ko + 1] + (A1[o + 2] - S[ko + 2]) * NR[ko + 2];
+      if (d < TH_SKIN) { const c = TH_SKIN - d; A1[o] += c * NR[ko]; A1[o + 1] += c * NR[ko + 1]; A1[o + 2] += c * NR[ko + 2]; }
+    }
+    // Alle Suchen dieses Bildes an der vorhergesagten Lage: Stoff bewegt sich mit seiner Sitzlage. Bei schnellen
+    // Bewegungen (Bein im Ausfallschritt: 8 cm je Bild) läge die alte Lage sonst weit hinter der Haut – der
+    // nächste Hautpunkt wäre dann auf der falschen Seite des Beins und der Stoff würde seitlich weggedrückt.
+    const XQ = this.xq, Xc = this.x, Ap = this.A0, An = this.A1;
+    for (let k = 0, m = this.n * 3; k < m; k++) XQ[k] = Xc[k] + An[k] - Ap[k];
+    this._walk(XQ, this.near);
+    this._surf(XQ);
+    this._foreign(false, XQ);
     // Eingeklemmt zwischen eigener und fremder Haut: Stoff liegt in der Mitte (ist die Lücke zu klein, bleibt
     // er an der eigenen Haut und liegt dann in der Falte zwischen beiden Körperteilen)
-    const S = this.set.skin, NR = this.body.nrm, K = this.near, FV = this.fv, X0 = this.x;
+    const K = this.near, FV = this.fv, X0 = XQ;
     for (let i = 0, n = this.n; i < n; i++) {
       const f = FV[i];
       if (f < 0) { this.lth[i] = TH_SKIN; continue; }
@@ -422,17 +449,9 @@ export class ClothSim {
       else if (G > 0) { this.lth[i] = this.fth[i] = G / 2; }
       else { this.lth[i] = 0; FV[i] = -1; }
     }
-    // Sitzlage nie unter der Haut (in starken Beugungen – Hüftbeuge, Kniekehle – wird das Hautdreieck der
-    // Befestigung gestaucht; die Sitzlage rückt dann vor die Haut)
-    const A1 = this.A1;
-    for (let i = 0, n = this.n; i < n; i++) {
-      const o = i * 3, ko = K[i] * 3;
-      const d = (A1[o] - S[ko]) * NR[ko] + (A1[o + 1] - S[ko + 1]) * NR[ko + 1] + (A1[o + 2] - S[ko + 2]) * NR[ko + 2];
-      if (d < TH_SKIN) { const c = TH_SKIN - d; A1[o] += c * NR[ko]; A1[o + 1] += c * NR[ko + 1]; A1[o + 2] += c * NR[ko + 2]; }
-    }
     // Geräte: Kandidaten in Reichweite (Spielraum + Weg in diesem Bild); dünne Formen auch mit Dreiecken
     this.cand.length = 0;
-    const X = this.x, sl = this.spec.slack, VT = this.spec.vtri, TS = this.tstamp;
+    const X = XQ, sl = this.spec.slack, VT = this.spec.vtri, TS = this.tstamp;
     this.eqc.fill(0);
     for (const c of cols) {
       if (c.kind === "plane" || !c.cloth) continue;
@@ -448,7 +467,7 @@ export class ClothSim {
       this.cand.push({ c, ids: Int32Array.from(list), tris });
     }
     if (this.selfOn) this._pairs();
-    this.skinShield.track(S, NR);
+    this.skinShield.track(S, NR, XQ);
   }
 
   /** Selbstkontakt: Paare nicht benachbarter Punkte, die sich näher als SELF_R kommen (Gitter je Bild) */

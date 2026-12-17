@@ -85,7 +85,7 @@ const S = {
   muscles: Q.get("muskeln") === "1",
   musK: Q.get("muskeln") === "1" ? 1 : 0,                // eingeblendeter Anteil der Muskelfarbe
   view: VIEWS[Q.get("view")] ? Q.get("view") : "schraeg",
-  figName: AVATARS[Q.get("fig")] ? Q.get("fig") : "athlete",
+  figName: AVATARS[Q.get("fig")] ? Q.get("fig") : "athlete-bare",
   qChoice: qParam || "auto",
   tier: qParam || detectTier(false),
   loop: null,
@@ -101,6 +101,9 @@ const S = {
     bottom: { hose: "pants", shorts: "shorts", aus: "none" }[Q.get("unten")] || "pants",
     shoes: Q.get("schuhe") === "aus" ? "off" : "on",
   },
+  clothBlocked: null,                                     // Grund, warum die Stoffsimulation aus ist (Gerät zu langsam, Fehler)
+  clothRetry: true,                                       // Stoffsimulation darf trotzdem gewählt werden
+  clothForced: false,                                     // nach dem Abschalten selbst wieder gewählt: bleibt an
 };
 /** Figuren mit simulierter Kleidung (ohne fest modellierte) */
 const CLOTHED = (fig) => fig.name === "athlete-bare";
@@ -127,7 +130,7 @@ const ui = new UI({
   onMuscles: (on) => { S.muscles = on; },
   onCompare: (on) => setCompare(on),
   onFault: (id) => setCompare(true, id),
-  onFigure: (name) => setFigure(name),
+  onFigure: (name) => pickFigure(name),
   onQuality: (v) => setQuality(v),
   onRetry: () => { if (S.retry) S.retry(); },
 });
@@ -137,6 +140,8 @@ const pui = new PhysUI({
   onCheck: (on) => { S.phys.check = on; if (!on) S.phys.test = false; applyPhys(); },
   onTest: (on) => setTest(on),
   onContinue: () => colContinue(),
+  onOutfit: (o) => setOutfit(o),
+  onClothFigure: () => pickFigure("athlete-bare"),
 });
 
 const anim = new Animator();
@@ -154,9 +159,12 @@ async function loadFigure(name, tier) {
   const bufs = await fetchAll(figureFiles(name, T.tex), (l, t) => ui.loading(title, l, t, fmtBytes));
   ui.loading("Figur wird aufbereitet …");
   await nextFrame();
-  const fig = await buildFigure(name, bufs, { subdiv: T.subdiv, aniso: stage.maxAniso });
+  // Figur mit Stoffsimulation immer fein unterteilt: Der Stoff entsteht aus dem Körpernetz; aus dem groben
+  // Netz würden die Stoffdreiecke so groß, dass die gewölbte Haut zwischen den Stoffpunkten durchdrückt.
+  const subdiv = name === "athlete-bare" ? Math.max(1, T.subdiv) : T.subdiv;
+  const fig = await buildFigure(name, bufs, { subdiv, aniso: stage.maxAniso });
   computeRegions(fig);                                   // Muskelregionen (für Original und Klone)
-  fig.built = { tex: T.tex, subdiv: T.subdiv };
+  fig.built = { tex: T.tex, subdiv };
   return fig;
 }
 
@@ -324,17 +332,19 @@ async function setFigure(name, force = false) {
   ui.setFigure(S.figName);
   S.busy = false;
   poseDirty = true;
+  clothUI();
 }
 
 function setQuality(choice) {
   S.qChoice = choice;
   S.tier = choice === "auto" ? detectTier(false) : choice;
   stage.applyTier(S.tier);
+  clothTier();
   perf.warm = 3; perf.t = 0; perf.n = 0;
   needLayout = true;
   ui.setQuality(choice, S.tier, S.fps);
-  const T = TIERS[S.tier], b = A && A.fig.built;
-  if (b && (b.tex !== T.tex || b.subdiv !== T.subdiv)) setFigure(S.figName, true);
+  const T = TIERS[S.tier], b = A && A.fig.built, sd = S.figName === "athlete-bare" ? Math.max(1, T.subdiv) : T.subdiv;
+  if (b && (b.tex !== T.tex || b.subdiv !== sd)) setFigure(S.figName, true);
 }
 
 /* ── Wiedergabe ── */
@@ -371,7 +381,7 @@ function stopLoop() {
 }
 
 /* ── Physik: läuft in Animationszeit (Zeitlupe = langsamere Physik, Pause = Stillstand) ── */
-const phys = { lastT: null, jump: true, ms: [0, 0], skin: [0, 0], mon: [0, 0], panelT: 0 };
+const phys = { lastT: null, jump: true, ms: [0, 0], skin: [0, 0], mon: [0, 0], cloth: [0, 0], panelT: 0 };
 function physStep() {
   const D = S.ex.info.duration;
   let dt = 0;
@@ -383,9 +393,49 @@ function physStep() {
     if (phys.jump || dt > 0.3) a.phys.reset();
     a.phys.step(dt);
     const st = a.phys.stats, k = a === A ? 0 : 1;
-    phys.ms[k] += (st.ms - phys.ms[k]) * 0.1; phys.skin[k] += (st.skinMs - phys.skin[k]) * 0.1; phys.mon[k] += (st.monMs - phys.mon[k]) * 0.1;
+    if (!st.first) {
+      phys.ms[k] += (st.ms - phys.ms[k]) * 0.1; phys.skin[k] += (st.skinMs - phys.skin[k]) * 0.1; phys.mon[k] += (st.monMs - phys.mon[k]) * 0.1;
+      phys.cloth[k] += (st.clothMs - phys.cloth[k]) * 0.1;
+    }
+    // Stoffsimulation gescheitert (Ausnahme beim Aufbau oder Rechnen): Figur mit fester Kleidung zeigen
+    if (a.phys.clothError && CLOTHED(a.fig) && !phys.failing) {
+      phys.failing = true;
+      console.warn("Stoffsimulation aus:", a.phys.clothError);
+      setTimeout(() => clothFallback("Fehler in der Stoffsimulation (" + a.phys.clothError + ")", false), 0);
+    }
   }
   phys.jump = false;
+}
+
+/** Figur von Hand gewählt: Stoffsimulation nach automatischem Abschalten bewusst wieder an */
+function pickFigure(name) {
+  if (name === "athlete-bare" && S.clothBlocked) { S.clothBlocked = null; S.clothForced = true; }
+  setFigure(name);
+}
+/** Kleidung ändern (Oberteil, Unterteil, Schuhe) – sofort sichtbar, der Stoff legt sich in der aktuellen Haltung neu an */
+function setOutfit(o) {
+  if (S.busy) return;
+  Object.assign(S.outfit, o);
+  applyPhys();
+  clothUI();
+}
+function clothUI() {
+  const sim = !!(A && CLOTHED(A.fig) && (!A.phys || A.phys.cloth));
+  pui.setOutfit(S.outfit, { sim, blocked: S.clothBlocked, retry: S.clothRetry });
+}
+/** Stoffsimulation abschalten (Gerät zu langsam oder Fehler): Figur mit fest modellierter Kleidung */
+async function clothFallback(reason, retry) {
+  S.clothBlocked = reason;
+  S.clothRetry = retry;
+  ui.setHint("Stoffsimulation aus (" + reason + ") – Figur mit fester Kleidung");
+  setTimeout(() => ui.setHint(""), 9000);
+  if (S.figName === "athlete-bare") await setFigure("athlete");
+  phys.failing = false;
+  clothUI();
+}
+/** Qualitätsstufe auch für den Stoff übernehmen (Teilschritte, Eigenkollision) */
+function clothTier() {
+  for (const a of [A, B]) if (a && a.phys && a.phys.cloth) a.phys.cloth.setTier(S.tier);
 }
 
 /** Physik eines Darstellers anlegen – vor dem Posieren (der Aufbau setzt das Skelett kurz in Ruhelage) */
@@ -394,6 +444,7 @@ function ensurePhys(a) {
   a.phys = new ActorPhysics(a, { cloth: CLOTHED(a.fig), tier: S.tier });
   applyPhysTo(a);
   phys.jump = true;
+  if (a === A) clothUI();
 }
 function applyPhysTo(a) {
   a.phys.soft.setEnabled(S.phys.skin);
@@ -486,6 +537,8 @@ function physPanel() {
   const two = S.compare && B && B.phys ? 1 : 0;
   if (!A.phys) pui.setPerf(null);
   else pui.setPerf(phys.ms[0] + (two ? phys.ms[1] : 0), { skin: phys.skin[0] + (two ? phys.skin[1] : 0), check: phys.mon[0] + (two ? phys.mon[1] : 0) });
+  const cl = A.phys && A.phys.cloth && A.phys.cloth.sims.length;
+  pui.setClothPerf(cl ? phys.cloth[0] + (two ? phys.cloth[1] : 0) : null);
 }
 
 /* ── Pose, Muskeln, Anzeige ── */
@@ -578,8 +631,12 @@ function measure(dt, raw) {
     if (i < TIER_ORDER.length - 1) {
       S.tier = TIER_ORDER[i + 1];
       stage.applyTier(S.tier);
+      clothTier();
       needLayout = true;
       perf.warm = 3;
+    } else if (S.fps < 24 && !S.clothForced && S.figName === "athlete-bare" && A && A.phys && A.phys.cloth && A.phys.cloth.sims.length && !S.busy) {
+      // schon die niedrigste Stufe und immer noch ruckelig: Stoffsimulation abschalten (Wahl bleibt möglich)
+      clothFallback(`zu wenig Rechenleistung (${Math.round(S.fps)} Bilder je Sekunde auf der niedrigsten Stufe)`, true);
     }
   }
   ui.setQuality(S.qChoice, S.tier, S.fps);
@@ -646,7 +703,8 @@ async function start() {
   }
   applyTheme();
   ui.setExercises(EXERCISES, S.ex.info.id);
-  ui.setFigures(Object.keys(AVATARS).map((k) => [k, k === "athlete" ? "Sportkleidung" : "Barfuß"]), S.figName);
+  ui.setFigures(["athlete-bare", "athlete"].filter((k) => AVATARS[k]).map((k) => [k, k === "athlete" ? "Feste Kleidung" : "Stoffsimulation"]), S.figName);
+  clothUI();
   ui.setQuality(S.qChoice, S.tier, 0);
   const sp = [0.25, 0.5, 0.75, 1].includes(+Q.get("speed")) ? +Q.get("speed") : 1;
   anim.setSpeed(sp);

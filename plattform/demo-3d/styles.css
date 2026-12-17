@@ -138,6 +138,9 @@ svg{fill:currentColor}
 .seg button{min-height:38px;min-width:44px;padding:0 10px;border:0;border-radius:9px;background:transparent;font-size:14px;font-weight:560;cursor:pointer;white-space:nowrap}
 .seg button:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
 .seg button[aria-pressed=true]{background:var(--panel);box-shadow:0 1px 2px rgb(0 0 0/.12),0 0 0 1px var(--line)}
+.row-stack{flex-direction:column;align-items:stretch;gap:6px}.row-stack .lbl{margin:0;text-align:left}
+.seg-full{display:flex;width:100%}.seg-full button{flex:1 1 0;min-width:0;padding:0 6px;font-size:13px;white-space:normal;line-height:1.15}
+.seg button:disabled{opacity:.45;cursor:default}.seg button:disabled:hover{background:transparent}
 .seg-glass{background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .speed{flex:none}
 
