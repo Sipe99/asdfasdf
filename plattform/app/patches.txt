@@ -1296,3 +1296,10 @@ renderSheetBody(hasReal ? existing.note : "");
 renderSheetBody(hasReal ? existing.note : "");
     entryDraftBase = { state: entryDraftState(), isNew: !hasReal };   // Stand beim Öffnen – Vergleich für die Rückfrage beim Verlassen
 @@ END
+
+@@ NAME webcam-thurntaler
+@@ ANCHOR
+ link:"https://www.bergfex.com/sillian/webcams/", title:"Thurntaler (Sillian)", sub:"Öffnet die externe Live-Seite", kw:"sillian hochpustertal osttirol ski" },
+@@ REPLACE
+ link:"https://www.bergfex.com/sillian/webcams/c10133/", title:"Thurntaler (Sillian)", sub:"Bergstation 6er-Sesselbahn, 2.408 m · öffnet bergfex", kw:"sillian hochpustertal osttirol ski sesselbahn bergfex" },
+@@ END

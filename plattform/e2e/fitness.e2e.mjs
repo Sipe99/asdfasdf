@@ -236,6 +236,10 @@ section("Startseite, Navigation, bisherige Teile", async () => {
   const cams = await page.evaluate(() => { const g = document.getElementById("webcam-grid"); return g ? g.children.length : -1; });
   check(cams > 0, "Webcams: Kamerakarten werden wie bisher angezeigt (" + cams + ")");
   check(await page.locator("#webcam-refresh-btn").count() === 1 && await page.locator("#webcam-more-btn").count() === 1, "Webcams: Aktualisieren und Suche vorhanden");
+  await tap(page, "#webcam-more-btn"); await page.fill("#wcs-input", "thurntaler"); await sleep(300);
+  const camUrl = await page.evaluate(() => { const o = window.open; let u = ""; window.open = (x) => { u = x; return null; }; const b = document.querySelector('.wm-open[data-open="thurntaler"]'); if (b) b.click(); window.open = o; return u; });
+  check(camUrl === "https://www.bergfex.com/sillian/webcams/c10133/", "Webcams: Thurntaler öffnet genau die Kamera „Bergstation 6er-Sesselbahn“");
+  await tap(page, "#webcam-search-close"); await sleep(400);
   await tap(page, '.fx-root [data-a="back"]');
   check(await page.locator(".fx-root.fx-pg-hub").count() === 1, "Zurück führt zur Fitness-Startseite");
 
