@@ -1,38 +1,110 @@
     /* ─────────────────────────────────────────────────────────────────────────────────────────────
        Fitness & Gesundheit 2.0 · 80_ui.js – Seiten des Fitness-Bereichs
-       Start (Webcams · Training · Yoga), Training, Yoga, Webcams, Ernährung (bisherige Teile),
-       Wochenplan, Fortschritt. Ein Klick-Verteiler je Seite (data-a="…"), keine Inline-Handler (CSP).
+       Start mit den Bereichen Webcams · Training · Yoga zum Aufklappen (gleiche Seite, v0.8.10),
+       dazu eigene Seiten: Ernährung (bisherige Teile), Wochenplan, Fortschritt. Ein Klick-Verteiler je Seite (data-a="…"), keine Inline-Handler (CSP).
        ───────────────────────────────────────────────────────────────────────────────────────────── */
-    const UI = { page: "hub", stack: [], anim: false, seg: { training: "prog", yoga: "prog" },
-      lib: { q: "", type: "", area: "", muscle: "", level: 0, dur: "", fav: false }, planOff: 0, calCursor: null, hist: "all", table: false };
-    const PAGES = {}, AFTER = {};
+    const newLib = ()=>({ q: "", type: "", area: "", muscle: "", level: 0, dur: "", fav: false });
+    const UI = { page: "hub", stack: [], anim: false, hubScroll: 0, open: { webcams: false, training: false, yoga: false }, seg: { training: "prog", yoga: "prog" },
+      lib: { training: newLib(), yoga: newLib() }, planOff: 0, calCursor: null, hist: "all", table: false };
+    const PAGES = {}, AFTER = {};      // eigene Seiten
+    const PANELS = {}, BIND = {};      // aufklappbare Bereiche der Startseite
     const COVER = { "yoga-morning": "mountain-breath", "yoga-lowback": "knee-hug-double", "yoga-bws": "thread-needle", "yoga-neck": "neck-side-stretch",
       "yoga-hips": "warrior-2", "yoga-regen": "child-pose", "yoga-full": "down-dog", "tr-back": "bird-dog", "tr-glutes": "glute-bridge", "tr-core": "side-plank",
       "tr-lift": "hip-hinge", "tr-full": "squat", "tr-posture": "wall-angel", "site-before": "arm-circles", "site-break": "standing-back-extension",
       "site-standing": "calf-stretch", "site-after": "knee-rolls", "site-heavy": "savasana", "site-freeday": "dead-bug", "quick-10": "plank-knee" };
-    const TITLES = { hub: "Fitness", webcams: "Webcams", training: "Training", yoga: "Yoga", plan: "Wochenplan", progress: "Fortschritt", food: "Ernährung" };
+    const TITLES = { hub: "Fitness", plan: "Wochenplan", progress: "Fortschritt", food: "Ernährung" };
 
     function stopWebcams(){ try{ if(webcamRefreshTimer){ clearInterval(webcamRefreshTimer); webcamRefreshTimer = null; } }catch(e){} }
-    function scrollTop(){ try{ const m = view.closest("main"); if(m) m.scrollTop = 0; view.scrollTop = 0; }catch(e){} }
+    function scroller(){ return view.closest("main") || view; }
+    function scrollTo(y){ try{ scroller().scrollTop = y; }catch(e){} }
     function nav(page){
       if(!PAGES[page] || page === UI.page) return;
+      if(UI.page === "hub") UI.hubScroll = scroller().scrollTop;
       if(page === "hub") UI.stack = []; else UI.stack.push(UI.page);
       UI.page = page; UI.anim = true;
       renderPage();
-      scrollTop();
+      scrollTo(0);
     }
-    function back(){ UI.page = UI.stack.pop() || "hub"; UI.anim = true; renderPage(); scrollTop(); }
+    function back(){ UI.page = UI.stack.pop() || "hub"; UI.anim = true; renderPage(); scrollTo(UI.page === "hub" ? UI.hubScroll : 0); }
+
+    /* ── Aufklappen: Höhe und Scrollstand laufen in einer gemeinsamen Bewegung ─────────────────── */
+    let accStop = null;                // beendet eine laufende Bewegung sofort (Endzustand)
+    function panelEl(key){ return view.querySelector('.fx-acc[data-key="' + key + '"]'); }
+    function camState(){ return JSON.stringify([WEBCAM_VISIBLE, WEBCAM_ORDER, WEBCAM_FAVORITES]); }
+    function bindPanel(key){
+      const el = panelEl(key);
+      if(!el || !UI.open[key] || !BIND[key]) return;
+      const box = el.querySelector(".fx-acc-in");
+      BIND[key](box);
+      if(key === "webcams") box.__camKey = camState();
+    }
+    function fillPanel(key){ const el = panelEl(key); if(el && UI.open[key]){ el.querySelector(".fx-acc-in").innerHTML = PANELS[key](); bindPanel(key); } }
+    // Kurve wie bei iOS-Blättern: schnell los, weich aus
+    function accEase(t){ return 1 - Math.pow(1 - t, 3); }
+    function toggleAcc(key){
+      const el = panelEl(key);
+      if(!el) return;
+      if(accStop) accStop();
+      const open = !UI.open[key], body = el.querySelector(".fx-acc-body"), m = scroller();
+      const btn = el.querySelector(".fx-big");
+      UI.open[key] = open;
+      if(open) fillPanel(key);
+      btn.setAttribute("aria-expanded", String(open));
+      const finish = ()=>{
+        accStop = null;
+        body.style.height = ""; el.classList.remove("moving");
+        if(!open){ el.classList.remove("open"); el.querySelector(".fx-acc-in").innerHTML = ""; if(key === "webcams") stopWebcams(); }
+      };
+      const s0 = m.scrollTop, mTop = m.getBoundingClientRect().top;
+      const pad = parseFloat(getComputedStyle(m).scrollPaddingTop) || 8;
+      const headY = Math.max(0, s0 + el.getBoundingClientRect().top - mTop - pad);     // Scrollstand, bei dem der Bereich oben anliegt
+      if(open) el.classList.add("open");
+      else el.classList.remove("open-look");
+      if(open) el.classList.add("open-look");
+      const full = body.scrollHeight, seen = m.clientHeight;
+      // Auf: Bereich nach oben holen, wenn er erst im unteren Teil des Bildschirms beginnt. Zu: zurück zur Kopfzeile, falls sie schon weggescrollt ist.
+      const s1 = open ? (headY - s0 > seen * .3 ? headY : s0) : Math.min(s0, headY);
+      const h0 = open ? 0 : (s1 < s0 ? full : Math.min(full, seen)), h1 = open ? Math.min(full, seen) : 0;   // unterhalb des Bildschirms muss nichts bewegt werden
+      if(reducedMotion()){ finish(); if(s1 !== s0) m.scrollTop = s1; return; }
+      el.classList.add("moving");
+      body.style.height = h0 + "px";
+      const ms = open ? 680 : 480;
+      let follow = s1 !== s0, raf = 0, t0 = null;
+      const letGo = ()=>{ follow = false; };                                            // Finger oder Mausrad hat Vorrang
+      const done = ()=>{ cancelAnimationFrame(raf); m.removeEventListener("touchmove", letGo); m.removeEventListener("wheel", letGo); finish(); };
+      m.addEventListener("touchmove", letGo, { passive: true }); m.addEventListener("wheel", letGo, { passive: true });
+      accStop = done;
+      const step = (now)=>{
+        if(!el.isConnected){ done(); return; }
+        if(t0 === null) t0 = now;
+        const t = clamp((now - t0) / ms, 0, 1), e = accEase(t);
+        body.style.height = (h0 + (h1 - h0) * e).toFixed(1) + "px";
+        if(follow) m.scrollTop = s0 + (s1 - s0) * e;
+        if(t < 1) raf = requestAnimationFrame(step); else done();
+      };
+      raf = requestAnimationFrame(step);
+    }
 
     // Einstieg vom Router der App (renderFitness)
     function renderPage(){
       if(!PAGES[UI.page]) UI.page = "hub";
-      if(UI.page !== "webcams") stopWebcams();
+      if(accStop) accStop();
+      const camOn = UI.page === "hub" && UI.open.webcams;
+      if(!camOn) stopWebcams();
+      // Offene Webcams beim Neuzeichnen behalten: sonst laden alle Bilder neu und flackern
+      const oldCam = camOn ? view.querySelector('.fx-acc[data-key="webcams"] .fx-acc-in') : null;
       try{ headerTitle.textContent = TITLES[UI.page] || "Fitness"; }catch(e){}
       view.innerHTML = '<div class="fx-root fx-pg-' + UI.page + (UI.anim && !reducedMotion() ? " fx-anim" : "") + '">' + PAGES[UI.page]() + "</div>";
       UI.anim = false;
       const root = view.querySelector(".fx-root");
       bindRoot(root, ACT);
       if(AFTER[UI.page]) AFTER[UI.page](root);
+      if(UI.page === "hub") Object.keys(UI.open).forEach((key)=>{
+        if(!UI.open[key]) return;
+        const cur = panelEl(key).querySelector(".fx-acc-in");
+        if(key === "webcams" && oldCam && oldCam.childElementCount && oldCam.__camKey === camState()) cur.replaceWith(oldCam);
+        else{ cur.innerHTML = PANELS[key](); bindPanel(key); }
+      });
       miniSync();
     }
     // Ein Klick-Verteiler für eine Seite oder ein Blatt
@@ -95,11 +167,6 @@
       return '<div class="fx-banner' + (cls ? " " + cls : "") + '">' + '<span class="fx-banner-ic">' + icon(ic, 20) + "</span>" +
         '<div class="fx-banner-t">' + html + "</div>" + (actions ? '<div class="fx-banner-act">' + actions + "</div>" : "") + "</div>";
     }
-    function crossLinks(){
-      return '<div class="fx-cross"><button type="button" class="fx-tile-s" data-a="go" data-p="plan">' + icon("calendar", 20) + "<span>Wochenplan</span></button>" +
-        '<button type="button" class="fx-tile-s" data-a="go" data-p="progress">' + icon("chart", 20) + "<span>Fortschritt</span></button>" +
-        '<button type="button" class="fx-tile-s" data-a="settings">' + icon("gear", 20) + "<span>Einstellungen</span></button></div>";
-    }
     function safetyFoot(){
       return '<div class="fx-foot"><div class="fx-foot-links"><button type="button" class="fx-link" data-a="safety">' + icon("shield", 15) + " Sicherheit & Warnzeichen</button>" +
         '<button type="button" class="fx-link" data-a="sources">' + icon("book", 15) + " Quellen</button></div>" +
@@ -141,9 +208,15 @@
         if(st.current >= 2) status += " · Serie: " + st.current + " Tage";
       }
       const goal = plan().goal.sessions;
-      const big = (p, ic, title, sub, cls)=> '<button type="button" class="fx-big ' + cls + '" data-a="go" data-p="' + p + '">' +
-        '<span class="fx-big-orb">' + icon(ic, 30) + '</span><span class="fx-big-t"><span class="fx-big-title">' + title + '</span><span class="fx-big-sub">' + sub + "</span></span>" +
-        '<span class="fx-big-go">' + icon("right", 20) + "</span></button>";
+      const big = (p, ic, title, sub, cls)=>{
+        const on = !!UI.open[p];
+        return '<section class="fx-acc fx-acc-' + p + " fx-pg-" + p + (on ? " open open-look" : "") + '" data-key="' + p + '">' +
+          '<button type="button" class="fx-big ' + cls + '" data-a="acc" data-p="' + p + '" aria-expanded="' + on + '" aria-controls="fx-acc-' + p + '">' +
+          '<span class="fx-big-orb">' + icon(ic, 30) + '</span><span class="fx-big-t"><span class="fx-big-title">' + title + '</span><span class="fx-big-sub">' + sub + "</span></span>" +
+          '<span class="fx-big-go">' + icon("down", 20) + "</span></button>" +
+          '<div class="fx-acc-body" id="fx-acc-' + p + '"><div class="fx-acc-in"></div>' +
+          '<button type="button" class="fx-acc-close" data-a="acc" data-p="' + p + '">' + icon("down", 16) + " " + title + " zuklappen</button></div></section>";
+      };
       return '<div class="fx-hero"><div class="fx-eyebrow">Fitness & Gesundheit</div><div class="fx-status">' + esc(status) + "</div></div>" +
         resumeBanner() + todayBanner() +
         '<div class="fx-big-list">' +
@@ -160,9 +233,8 @@
         safetyFoot();
     };
 
-    /* ── Webcams (bisheriger Teil, unverändert) ────────────────────────────────────────────────── */
-    PAGES.webcams = ()=> pageHead("Webcams", "Berge und Autobahn, klar getrennt") +
-      '<div class="card"><div class="card-body">' +
+    /* ── Webcams (bisheriger Teil) ────────────────────────────────────────────────── */
+    PANELS.webcams = ()=>
       '<div style="font-size:11px; color:var(--text-soft); margin-bottom:12px; line-height:1.5;">★ = Favorit auf der Startseite · Karte gedrückt halten = Reihenfolge ändern.</div>' +
       '<div class="webcam-edit-bar" id="webcam-edit-bar"><span>Gedrückt halten und ziehen zum Sortieren</span><button type="button" class="webcam-done-btn">Fertig</button></div>' +
       '<div class="webcam-subhead">⛰️ Bergkameras</div><div id="webcam-grid" class="webcam-grid"></div>' +
@@ -170,9 +242,8 @@
       '<button type="button" class="primary-btn webcam-search-btn" id="webcam-more-btn">🔍 Weitere Kameras suchen</button>' +
       '<div style="display:flex; align-items:center; justify-content:space-between; margin-top:14px;"><span id="webcam-updated" style="font-size:10px; color:var(--text-soft);"></span>' +
       '<button class="secondary-btn" id="webcam-refresh-btn" style="margin-top:0; padding:7px 14px; font-size:11.5px; width:auto;">↻ Aktualisieren</button></div>' +
-      '<div style="font-size:9.5px; color:var(--text-soft); margin-top:8px;">Bilder: <a href="https://www.foto-webcam.eu" target="_blank" rel="noopener" style="color:var(--text-soft);">foto-webcam.eu</a> · Antippen öffnet die Original-Webcam</div>' +
-      "</div></div>";
-    AFTER.webcams = ()=>{ try{ initWebcamGrid(); }catch(e){ console.error("Webcams konnten nicht geladen werden", e); } };
+      '<div style="font-size:9.5px; color:var(--text-soft); margin-top:8px;">Bilder: <a href="https://www.foto-webcam.eu" target="_blank" rel="noopener" style="color:var(--text-soft);">foto-webcam.eu</a> · Antippen öffnet die Original-Webcam</div>';
+    BIND.webcams = ()=>{ try{ initWebcamGrid(); }catch(e){ console.error("Webcams konnten nicht geladen werden", e); } };
 
     /* ── Ernährung & Rezepte (bisheriger Teil, unverändert) ────────────────────────────────────── */
     PAGES.food = ()=>{
@@ -214,10 +285,10 @@
     };
 
     /* ── Training ────────────────────────────────────────────────────────────────────────────────── */
-    PAGES.training = ()=>{
+    PANELS.training = ()=>{
       const seg = UI.seg.training;
-      let h = pageHead("Training", "Rücken, Rumpf und Gesäß – Kraft & Stabilität") + segCtl("training", [["prog", "Programme"], ["ex", "Übungen"]], seg);
-      if(seg === "ex") return h + libraryHtml("training") + safetyFoot();
+      let h = segCtl("training", [["prog", "Programme"], ["ex", "Übungen"]], seg);
+      if(seg === "ex") return h + libraryHtml("training");
       h += '<button type="button" class="fx-assist" data-a="assist"><span class="fx-assist-ic">' + icon("sparkle", 24) + '</span><span class="fx-assist-t"><b>Was passt heute?</b><span>Zeit, Bereich und Tagesform angeben – der Assistent wählt ein passendes Programm.</span></span>' + icon("right", 18) + "</button>";
       h += section("Baustellen-Modus", "Kurze Einheiten rund um den Arbeitstag – die meisten im Stehen, ohne Matte.");
       h += progList(PROGRAMS.filter((p)=> p.kind === "site"));
@@ -229,11 +300,9 @@
       const own = ST.data.custom;
       h += own.length ? progList(own) : '<div class="fx-empty">Noch keine eigenen Programme.</div>';
       h += '<button type="button" class="secondary-btn fx-btn-add" data-a="newCustom">' + icon("plus", 16) + " Eigenes Programm erstellen</button>";
-      h += crossLinks();
-      h += legacyStudioHtml();
-      return h + safetyFoot();
+      return h + legacyStudioHtml();
     };
-    AFTER.training = (root)=>{ if(UI.seg.training === "ex") bindLibrary(root, "training"); else bindLegacyStudio(root); };
+    BIND.training = (root)=>{ if(UI.seg.training === "ex") bindLibrary(root, "training"); else bindLegacyStudio(root); };
     // Bisherige Studio-Pläne zum Abhaken und händisches Trainings-Log (unverändert weiterverwendet)
     function legacyStudioHtml(){
       try{
@@ -266,16 +335,15 @@
     }
 
     /* ── Yoga ────────────────────────────────────────────────────────────────────────────────────── */
-    PAGES.yoga = ()=>{
+    PANELS.yoga = ()=>{
       const seg = UI.seg.yoga;
-      let h = pageHead("Yoga", "Mobilisation & Dehnung – geführt mit Timer") + segCtl("yoga", [["prog", "Programme"], ["ex", "Haltungen & Dehnungen"]], seg);
-      if(seg === "ex") return h + libraryHtml("yoga") + safetyFoot();
+      let h = segCtl("yoga", [["prog", "Programme"], ["ex", "Haltungen & Dehnungen"]], seg);
+      if(seg === "ex") return h + libraryHtml("yoga");
       h += '<div class="fx-intro">Jede Übung mit großem Bild, Countdown und Vorschau auf die nächste. Pausieren, überspringen oder wiederholen geht jederzeit. Sanft üben – nichts erzwingen.</div>';
       h += progList(PROGRAMS.filter((p)=> p.kind === "yoga"));
-      h += crossLinks();
-      return h + safetyFoot();
+      return h;
     };
-    AFTER.yoga = (root)=>{ if(UI.seg.yoga === "ex") bindLibrary(root, "yoga"); };
+    BIND.yoga = (root)=>{ if(UI.seg.yoga === "ex") bindLibrary(root, "yoga"); };
 
     /* ── Übungs-Bibliothek mit Suche, Filtern und Favoriten ────────────────────────────────────── */
     const DUR = { short: "bis 1 Min.", mid: "1–3 Min.", long: "über 3 Min." };
@@ -287,7 +355,7 @@
     }
     function scopeTypes(scope){ return scope === "yoga" ? ["yoga", "mobil", "dehnung", "atmung"] : ["kraft", "mobil", "dehnung", "yoga", "atmung"]; }
     function libResults(scope){
-      const f = UI.lib, types = scopeTypes(scope);
+      const f = UI.lib[scope], types = scopeTypes(scope);
       const words = searchNorm(f.q).split(/\s+/).filter(Boolean);
       return EXERCISES.filter((e)=>{
         if(!types.includes(e.type)) return false;
@@ -302,7 +370,7 @@
       });
     }
     function libraryHtml(scope){
-      const f = UI.lib, types = scopeTypes(scope);
+      const f = UI.lib[scope], types = scopeTypes(scope);
       const chip = (a, v, label, on)=> '<button type="button" class="fx-chip' + (on ? " on" : "") + '" data-a="' + a + '" data-v="' + v + '" aria-pressed="' + on + '">' + label + "</button>";
       const sel = (id, label, opts, val)=> '<label class="fx-sel"><span>' + label + '</span><select id="' + id + '"><option value="">Alle</option>' +
         opts.map(([v, l])=> '<option value="' + v + '"' + (String(val) === String(v) ? " selected" : "") + ">" + esc(l) + "</option>").join("") + "</select></label>";
@@ -319,16 +387,16 @@
       const list = libResults(scope);
       const box = root.querySelector("#fx-lib-list");
       if(!box) return;
-      box.innerHTML = list.length ? list.map(exRow).join("") : '<div class="fx-empty">' + (UI.lib.fav ? "Keine Favoriten mit diesen Filtern. Tippe bei einer Übung auf den Stern." : "Keine Übung gefunden – Filter lockern?") + "</div>";
+      box.innerHTML = list.length ? list.map(exRow).join("") : '<div class="fx-empty">' + (UI.lib[scope].fav ? "Keine Favoriten mit diesen Filtern. Tippe bei einer Übung auf den Stern." : "Keine Übung gefunden – Filter lockern?") + "</div>";
       const c = root.querySelector("#fx-lib-count");
       if(c) c.textContent = plural(list.length, "Übung", "Übungen");
     }
     function bindLibrary(root, scope){
       const q = root.querySelector("#fx-q");
-      if(q) q.addEventListener("input", ()=>{ UI.lib.q = q.value; renderLibList(root, scope); });
+      if(q) q.addEventListener("input", ()=>{ UI.lib[scope].q = q.value; renderLibList(root, scope); });
       [["fx-f-area", "area"], ["fx-f-muscle", "muscle"], ["fx-f-level", "level"], ["fx-f-dur", "dur"]].forEach(([id, k])=>{
         const el = root.querySelector("#" + id);
-        if(el) el.addEventListener("change", ()=>{ UI.lib[k] = k === "level" ? Number(el.value) || 0 : el.value; renderLibList(root, scope); });
+        if(el) el.addEventListener("change", ()=>{ UI.lib[scope][k] = k === "level" ? Number(el.value) || 0 : el.value; renderLibList(root, scope); });
       });
       renderLibList(root, scope);
     }
@@ -531,10 +599,13 @@
     };
 
     /* ── Aktionen der Seiten ─────────────────────────────────────────────────────────────────────── */
+    // Zu welcher Übungsliste (Training oder Yoga) gehört das angetippte Element? Beide können gleichzeitig offen sein.
+    function libOf(t){ const p = t.closest(".fx-acc"); return p ? { root: p.querySelector(".fx-acc-in"), scope: p.dataset.key } : null; }
     const ACT = {
       go: (t)=> nav(t.dataset.p),
       back: ()=> back(),
-      seg: (t)=>{ UI.seg[t.dataset.k] = t.dataset.v; renderPage(); },
+      acc: (t)=> toggleAcc(t.dataset.p),
+      seg: (t)=>{ UI.seg[t.dataset.k] = t.dataset.v; fillPanel(t.dataset.k); },
       prog: (t)=> openProgram(t.dataset.id),
       ex: (t)=> openExercise(t.dataset.id),
       start: (t)=> startProgram(t.dataset.id),
@@ -543,12 +614,12 @@
       safety: ()=> openSafety(),
       sources: ()=> openSources(),
       fav: (t)=>{ const on = toggleFav(t.dataset.k, t.dataset.id); t.classList.toggle("on", on); t.setAttribute("aria-pressed", String(on)); t.setAttribute("aria-label", on ? "Aus Favoriten entfernen" : "Zu Favoriten");
-        if(UI.lib.fav && t.dataset.k === "ex"){ const r = view.querySelector(".fx-root"); if(r) renderLibList(r, UI.page === "yoga" ? "yoga" : "training"); } },
+        const l = libOf(t); if(l && UI.lib[l.scope].fav && t.dataset.k === "ex") renderLibList(l.root, l.scope); },
       resume: ()=> resumeActive(),
       discard: ()=>{ clearActive(); renderPage(); showToast("Unterbrochene Einheit verworfen"); },
       newCustom: ()=> openEditor(null),
-      libType: (t)=>{ UI.lib.type = t.dataset.v; const r = view.querySelector(".fx-root"); r.querySelectorAll('[data-a="libType"]').forEach((c)=>{ const on = c.dataset.v === UI.lib.type; c.classList.toggle("on", on); c.setAttribute("aria-pressed", String(on)); }); renderLibList(r, UI.page === "yoga" ? "yoga" : "training"); },
-      libFav: (t)=>{ UI.lib.fav = !UI.lib.fav; t.classList.toggle("on", UI.lib.fav); t.setAttribute("aria-pressed", String(UI.lib.fav)); renderLibList(view.querySelector(".fx-root"), UI.page === "yoga" ? "yoga" : "training"); },
+      libType: (t)=>{ const l = libOf(t), f = UI.lib[l.scope]; f.type = t.dataset.v; l.root.querySelectorAll('[data-a="libType"]').forEach((c)=>{ const on = c.dataset.v === f.type; c.classList.toggle("on", on); c.setAttribute("aria-pressed", String(on)); }); renderLibList(l.root, l.scope); },
+      libFav: (t)=>{ const l = libOf(t), f = UI.lib[l.scope]; f.fav = !f.fav; t.classList.toggle("on", f.fav); t.setAttribute("aria-pressed", String(f.fav)); renderLibList(l.root, l.scope); },
       planWeek: (t)=>{ UI.planOff = clamp(UI.planOff + Number(t.dataset.v), -8, 8); renderPage(); },
       planDay: (t)=> openPlanDay(t.dataset.d),
       planWizard: ()=> openPlanWizard(),

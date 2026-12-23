@@ -147,7 +147,7 @@
   .fx-star.on{ color:var(--fx-accent); }
   .fx-star.on svg{ fill:currentColor; }
 
-  /* ---------- Start: drei große Glas-Knöpfe ---------- */
+  /* ---------- Start: drei große Glas-Bereiche zum Aufklappen ---------- */
   .fx-hero{ margin:6px 2px 16px 2px; }
   .fx-eyebrow{ font-size:11.5px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:var(--fx-accent-ink); }
   .fx-status{ font-size:15px; font-weight:650; color:var(--text); margin-top:4px; line-height:1.4; }
@@ -190,6 +190,38 @@
     width:36px; height:36px; border-radius:50%; flex:none; display:flex; align-items:center; justify-content:center;
     background:var(--fx-track); color:var(--text);
   }
+  /* Aufklappen: Kopf und Inhalt sind eine gemeinsame Glasfläche. Höhe und Scrollstand bewegt toggleAcc() in 80_ui.js. */
+  .fx-root{ overflow-anchor:none; }
+  .fx-acc{ --tint:var(--baustellenorange); position:relative; min-width:0; border-radius:30px; }
+  .fx-acc-webcams{ --tint:#3E5C76; }
+  .fx-acc-yoga{ --tint:#4C7A5D; }
+  body.dark .fx-acc-webcams{ --tint:#6F93B3; }
+  body.dark .fx-acc-yoga{ --tint:#76AE89; }
+  .fx-acc .fx-big{ transition:transform .2s cubic-bezier(.22,1,.36,1), box-shadow .2s ease, border-radius .4s cubic-bezier(.22,1,.36,1); }
+  .fx-acc.open-look .fx-big{ border-radius:30px 30px 0 0; border-bottom-color:transparent; box-shadow:inset 0 1px 1px rgba(255,255,255,.55); }
+  body.dark .fx-acc.open-look .fx-big{ box-shadow:inset 0 1px 1px rgba(255,255,255,.12); }
+  .fx-acc.moving .fx-acc-in *{ -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }   /* Unschärfe der inneren Karten pausiert während der Bewegung – bleibt auf dem Handy flüssig */
+  .fx-acc.open .fx-big:active{ transform:none; }
+  .fx-acc .fx-big-go svg{ transition:transform .5s cubic-bezier(.22,1,.36,1); }
+  .fx-acc.open-look .fx-big-go svg{ transform:rotate(180deg); }
+  .fx-acc-body{ display:none; }
+  .fx-acc.open .fx-acc-body{
+    display:block; overflow:hidden; border-radius:0 0 30px 30px;
+    border:1px solid var(--glass-border); border-top:none;
+    background:linear-gradient(180deg, color-mix(in srgb, var(--tint) 9%, transparent), transparent 260px), var(--glass-bg);
+    box-shadow:var(--glass-shadow);
+  }
+  body.glass-bg .fx-acc.open .fx-acc-body{ background:linear-gradient(180deg, color-mix(in srgb, var(--tint) 9%, transparent), transparent 260px), var(--glass-bg-solid-ish); }
+  .fx-acc-in{ padding:14px 14px 4px 14px; opacity:0; transform:translateY(-14px); transition:opacity .22s ease, transform .3s ease; }
+  .fx-acc.open-look .fx-acc-in{ opacity:1; transform:none; }
+  .fx-acc.open-look.moving .fx-acc-in{ animation:fxAccIn .6s cubic-bezier(.22,1,.36,1) both; }
+  @keyframes fxAccIn{ from{ opacity:0; transform:translateY(-18px); } to{ opacity:1; transform:none; } }
+  .fx-acc-close{
+    display:flex; align-items:center; justify-content:center; gap:6px; margin:10px auto 16px auto; min-height:44px; padding:8px 18px; cursor:pointer;
+    border-radius:999px; border:1px solid var(--glass-border); background:var(--glass-bg-strong); color:var(--text); font-size:13.5px; font-weight:700;
+  }
+  .fx-root .fx-acc-close{ font-size:13.5px; font-weight:700; }
+  .fx-acc-close svg{ transform:rotate(180deg); }
   @keyframes fxSheen{ 0%, 78%{ transform:skewX(-18deg) translateX(0); } 100%{ transform:skewX(-18deg) translateX(560%); } }
   .fx-mini-grid{ display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:12px; margin-bottom:6px; }
   .fx-tile{
@@ -202,18 +234,9 @@
   .fx-tile > svg{ color:var(--fx-accent-ink); margin-bottom:4px; }
   .fx-tile-t{ font-size:14.5px; font-weight:750; line-height:1.25; }
   .fx-tile-s2{ font-size:12px; color:var(--text-soft); line-height:1.35; }
-  .fx-cross{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin:22px 0 6px 0; }
-  .fx-tile-s > span{ max-width:100%; text-align:center; overflow-wrap:anywhere; -webkit-hyphens:auto; hyphens:auto; }
-  @media (max-width:359px){ .fx-tile-s{ font-size:11.5px; padding:10px 4px; } }
-  .fx-tile-s{
-    display:flex; flex-direction:column; align-items:center; gap:6px; padding:12px 6px; min-height:72px; cursor:pointer;
-    border-radius:20px; border:1px solid var(--glass-border); background:var(--glass-bg); color:var(--text); font-size:12.5px; font-weight:700;
-    -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
-  }
-  .fx-tile-s svg{ color:var(--fx-accent-ink); }
   .fx-anim .fx-big, .fx-anim .fx-tile, .fx-anim .fx-prog, .fx-anim .fx-banner{ animation:fxUp .5s cubic-bezier(.22,1,.36,1) both; }
-  .fx-anim .fx-big:nth-child(2){ animation-delay:.06s; }
-  .fx-anim .fx-big:nth-child(3){ animation-delay:.12s; }
+  .fx-anim .fx-acc:nth-child(2) .fx-big{ animation-delay:.06s; }
+  .fx-anim .fx-acc:nth-child(3) .fx-big{ animation-delay:.12s; }
   .fx-anim .fx-tile:nth-child(2){ animation-delay:.04s; }
   .fx-anim .fx-tile:nth-child(3){ animation-delay:.08s; }
   .fx-anim .fx-tile:nth-child(4){ animation-delay:.12s; }
