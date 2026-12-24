@@ -21,7 +21,7 @@ fs.mkdirSync(OUT, { recursive: true });
 
 /* ── Daten des Moduls direkt laden (dieselben Quelldateien, die in die App gebaut werden) ───────────── */
 function loadFitData() {
-  const src = ["10_base.js", "30_exercises.js", "31_exercises.js", "40_programs.js"].map((f) => fs.readFileSync(path.join(FIT, f), "utf8")).join("\n");
+  const src = ["10_base.js", "30_exercises.js", "30_geraete.js", "31_exercises.js", "40_programs.js"].map((f) => fs.readFileSync(path.join(FIT, f), "utf8")).join("\n");
   return new Function(src + "\nreturn { PROGRAMS, PROG, EX, EXERCISES, SOURCES, SAFETY, compileSteps, totalSec, programSec, exDefaults, stepSec, programFromExercise };")();
 }
 const M = loadFitData();
@@ -645,6 +645,27 @@ section("Assistent, Wochenplan, eigenes Programm, Einstellungen", async () => {
   const g0 = Number(await txt(page, '.fx-goal-set .fx-stepper:first-child b'));
   await tap(page, '[data-a="goal"][data-k="sessions"][data-v="1"]');
   check(Number(await txt(page, '.fx-goal-set .fx-stepper:first-child b')) === g0 + 1, "eigenes Wochenziel einstellbar (" + g0 + " → " + (g0 + 1) + ")");
+  // Wochenendplan mit eigenen Geräten: Freitag und Sonntag, andere Tage bleiben
+  const daysBefore = (await mirror(page)).plan.days;
+  await tap(page, '.fx-root [data-a="back"]');
+  await tap(page, ".fx-big-train"); await sleep(600);
+  const home = await page.$$eval('.fx-pg-training .fx-prog[data-id^="home-"]', (els) => els.map((e) => e.dataset.id));
+  check(home.join() === "home-fri,home-sun", "Training: „Dein Wochenende“ mit Freitag und Sonntag steht ganz oben");
+  await tap(page, '[data-a="homePlan"]');
+  const hp = (await mirror(page)).plan;
+  check(hp.days[4].prog === "home-fri" && hp.days[6].prog === "home-sun" && [0, 1, 2, 3, 5].every((i) => JSON.stringify(hp.days[i]) === JSON.stringify(daysBefore[i])), "… ein Tipp übernimmt Freitag und Sonntag, alle anderen Tage bleiben unverändert");
+  check(hp.goal.sessions === hp.days.filter(Boolean).length && await page.locator('[data-a="homePlan"]').count() === 0, "… Wochenziel passt dazu, danach steht dort „Steht im Wochenplan“");
+  await tap(page, '.fx-prog[data-id="home-sun"]');
+  await waitTopSheet(page, /Du brauchst/);
+  const hs = await topSheet(page).textContent();
+  check(/Butterfly-Maschine, Kurzhanteln, Langhantel, Schrägbank/.test(hs) && /Kreuzheben/.test(hs) && !/Latzug/i.test(hs), "… Sonntag zeigt die benötigten Geräte");
+  await topSheet(page).locator('[data-a="start"]').click(); await sleep(700);
+  check(await page.locator(".fx-player svg").count() > 0, "… Sonntag lässt sich starten, Player öffnet sich");
+  await page.reload(); await sleep(1500);
+  await openFitness(page);
+  check((await mirror(page)).plan.days[4].prog === "home-fri", "… nach Neuladen noch im Wochenplan");
+  if (await page.locator('[data-a="discard"]').count()) await tap(page, '[data-a="discard"]');
+  await tap(page, '.fx-tile[data-p="plan"]');
   await tap(page, '[data-a="planWizard"]');
   await waitTopSheet(page, /Vorschlag übernehmen/);
   await topSheet(page).locator('[data-a="apply"]').click(); await sleep(500);

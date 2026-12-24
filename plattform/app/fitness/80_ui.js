@@ -8,7 +8,7 @@
       lib: { training: newLib(), yoga: newLib() }, planOff: 0, calCursor: null, hist: "all", table: false };
     const PAGES = {}, AFTER = {};      // eigene Seiten
     const PANELS = {}, BIND = {};      // aufklappbare Bereiche der Startseite
-    const COVER = { "yoga-morning": "mountain-breath", "yoga-lowback": "knee-hug-double", "yoga-bws": "thread-needle", "yoga-neck": "neck-side-stretch",
+    const COVER = { "home-fri": "bench-press", "home-sun": "butterfly", "yoga-morning": "mountain-breath", "yoga-lowback": "knee-hug-double", "yoga-bws": "thread-needle", "yoga-neck": "neck-side-stretch",
       "yoga-hips": "warrior-2", "yoga-regen": "child-pose", "yoga-full": "down-dog", "tr-back": "bird-dog", "tr-glutes": "glute-bridge", "tr-core": "side-plank",
       "tr-lift": "hip-hinge", "tr-full": "squat", "tr-posture": "wall-angel", "site-before": "arm-circles", "site-break": "standing-back-extension",
       "site-standing": "calf-stretch", "site-after": "knee-rolls", "site-heavy": "savasana", "site-freeday": "dead-bug", "quick-10": "plank-knee" };
@@ -289,6 +289,10 @@
       const seg = UI.seg.training;
       let h = segCtl("training", [["prog", "Programme"], ["ex", "Übungen"]], seg);
       if(seg === "ex") return h + libraryHtml("training");
+      h += section("Dein Wochenende", "Freitag und Sonntag trainieren, Samstag frei. Abgestimmt auf deine Geräte zu Hause.");
+      h += progList(PROGRAMS.filter((p)=> p.kind === "home"));
+      h += homePlanOn() ? banner("check", "<b>Steht im Wochenplan:</b> jeden Freitag und Sonntag", '<button type="button" class="fx-pill fx-pill-ghost" data-a="go" data-p="plan">Ansehen</button>', "fx-banner-ok fx-home-plan")
+        : '<button type="button" class="primary-btn fx-home-plan" data-a="homePlan">' + icon("calendar", 16) + " In den Wochenplan übernehmen</button>";
       h += '<button type="button" class="fx-assist" data-a="assist"><span class="fx-assist-ic">' + icon("sparkle", 24) + '</span><span class="fx-assist-t"><b>Was passt heute?</b><span>Zeit, Bereich und Tagesform angeben – der Assistent wählt ein passendes Programm.</span></span>' + icon("right", 18) + "</button>";
       h += section("Baustellen-Modus", "Kurze Einheiten rund um den Arbeitstag – die meisten im Stehen, ohne Matte.");
       h += progList(PROGRAMS.filter((p)=> p.kind === "site"));
@@ -404,7 +408,7 @@
     /* ── Wochenplan ──────────────────────────────────────────────────────────────────────────────── */
     function progOptions(selected){
       const grp = (label, list)=> list.length ? '<optgroup label="' + esc(label) + '">' + list.map((p)=> '<option value="' + esc(p.id) + '"' + (p.id === selected ? " selected" : "") + ">" + esc(p.name) + "</option>").join("") + "</optgroup>" : "";
-      return '<option value="">Frei</option>' + grp("Yoga", PROGRAMS.filter((p)=> p.kind === "yoga")) + grp("Training", PROGRAMS.filter((p)=> p.kind === "training" || p.kind === "quick")) +
+      return '<option value="">Frei</option>' + grp("Meine Geräte", PROGRAMS.filter((p)=> p.kind === "home")) + grp("Yoga", PROGRAMS.filter((p)=> p.kind === "yoga")) + grp("Training", PROGRAMS.filter((p)=> p.kind === "training" || p.kind === "quick")) +
         grp("Baustellen-Modus", PROGRAMS.filter((p)=> p.kind === "site")) + grp("Eigene Programme", ST.data.custom);
     }
     function meter(value, max, label){
@@ -618,6 +622,7 @@
       resume: ()=> resumeActive(),
       discard: ()=>{ clearActive(); renderPage(); showToast("Unterbrochene Einheit verworfen"); },
       newCustom: ()=> openEditor(null),
+      homePlan: ()=>{ applyHomePlan(); renderPage(); showToast("Freitag und Sonntag stehen im Wochenplan"); },
       libType: (t)=>{ const l = libOf(t), f = UI.lib[l.scope]; f.type = t.dataset.v; l.root.querySelectorAll('[data-a="libType"]').forEach((c)=>{ const on = c.dataset.v === f.type; c.classList.toggle("on", on); c.setAttribute("aria-pressed", String(on)); }); renderLibList(l.root, l.scope); },
       libFav: (t)=>{ const l = libOf(t), f = UI.lib[l.scope]; f.fav = !f.fav; t.classList.toggle("on", f.fav); t.setAttribute("aria-pressed", String(f.fav)); renderLibList(l.root, l.scope); },
       planWeek: (t)=>{ UI.planOff = clamp(UI.planOff + Number(t.dataset.v), -8, 8); renderPage(); },

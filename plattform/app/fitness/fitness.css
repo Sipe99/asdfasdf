@@ -6,6 +6,7 @@
     --fx-body:#33475C;
     --fx-body-far:#8C9AAA;
     --fx-prop:#B9B2A4;
+    --fx-load:#6E7682;
     --fx-prop-fill:color-mix(in srgb, #B9B2A4 55%, transparent);
     --fx-accent:var(--baustellenorange);
     --fx-accent-ink:#A8441C;                 /* Text in Orange: Kontrast ≥ 4,5:1 auf hellem Grund */
@@ -24,6 +25,7 @@
     --fx-body:#DCE1E8;
     --fx-body-far:#7D8794;
     --fx-prop:#666D78;
+    --fx-load:#A4ADBA;
     --fx-prop-fill:color-mix(in srgb, #666D78 60%, transparent);
     --fx-accent-ink:#F08A5D;
     --fx-good:#7BC496;
@@ -48,6 +50,11 @@
   .fx-fig .fx-floor{ stroke:var(--line); stroke-width:2; stroke-linecap:round; }
   .fx-fig .fx-prop{ stroke:var(--fx-prop); stroke-width:4; fill:none; stroke-linecap:round; stroke-linejoin:round; }
   .fx-fig .fx-prop-fill{ fill:var(--fx-prop-fill); stroke-width:1.5; }
+  .fx-fig .fx-pad{ stroke-width:8; }
+  .fx-fig .fx-load{ stroke:var(--fx-load); stroke-linecap:round; fill:none; }
+  .fx-fig .fx-load-plate{ fill:color-mix(in srgb, var(--fx-load) 45%, transparent); }
+  .fx-fig .fx-load-hub{ fill:var(--fx-load); }
+  .fx-home-plan{ margin:12px 0 18px 0; }
   .fx-fig .fx-wall{ fill:var(--fx-prop-fill); }
   .fx-fig .fx-ghost{ opacity:.2; }
   .fx-fig .fx-ghost .fx-far{ stroke:var(--fx-body); }

@@ -503,6 +503,8 @@
       "glute-bridge": "Brücke Gesäßbrücke Schulterbrücke Po heben", "single-leg-bridge": "Brücke einbeinig Gesäßbrücke", "hip-thrust-bench": "Brücke Bank Gesäß",
       "bird-dog": "Vierfüßlerstand Arm Bein diagonal", "dead-bug": "toter Käfer", "plank": "Brett Planke Stütz", "plank-knee": "Brett Planke Stütz",
       "side-plank": "seitlicher Unterarmstütz Side Plank", "side-plank-knee": "Seitplanke seitlicher Unterarmstütz", "squat": "Squat Hocke",
+      "goblet-squat": "Squat Hocke Hantel", "bench-press": "Bench Press Drückbank", "db-row": "Row Rudern Latissimus", "db-shoulder-press": "Shoulder Press Überkopfdrücken",
+      "deadlift": "Deadlift", "incline-db-press": "Incline Press Schrägbank", "incline-db-row": "Row Latissimus", "butterfly": "Pec Deck Fliegende Brustmaschine",
       "split-squat": "Lunge Ausfallschritt", "wall-sit": "Wandsitz Stuhl an der Wand", "wall-pushup": "Liegestütze Push-up", "knee-pushup": "Liegestütze Push-up",
       "calf-raise": "Zehenstand Calf Raise", "child-pose": "Kindeshaltung Päckchen", "down-dog": "Hund Downward Dog", "savasana": "Totenstellung Entspannung",
       "belly-breathing": "Atmung Bauchatmung Zwerchfell Atemübung", "hip-flexor-stretch": "Psoas Hüftbeuger", "hamstring-stretch-supine": "Oberschenkelrückseite Ischiocrurale",
