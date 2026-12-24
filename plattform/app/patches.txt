@@ -1301,5 +1301,80 @@ renderSheetBody(hasReal ? existing.note : "");
 @@ ANCHOR
  link:"https://www.bergfex.com/sillian/webcams/", title:"Thurntaler (Sillian)", sub:"Öffnet die externe Live-Seite", kw:"sillian hochpustertal osttirol ski" },
 @@ REPLACE
- link:"https://www.bergfex.com/sillian/webcams/c10133/", title:"Thurntaler (Sillian)", sub:"Bergstation 6er-Sesselbahn, 2.408 m · öffnet bergfex", kw:"sillian hochpustertal osttirol ski sesselbahn bergfex" },
+ slug:"https://www.webcamssillian.schultz.at/webcam/6er-Sesselbahn/", credit:"webcamssillian.schultz.at", title:"Thurntaler (Sillian)", sub:"Bergstation 6er-Sesselbahn · Blick nach Osten", kw:"sillian hochpustertal osttirol ski sesselbahn bergfex" },
+    // Thurntaler: Bild direkt vom Betreiber (Megacam). Erlaubt laut dessen Seite „…/6er-Sesselbahn/infos/“, wenn Antippen dorthin führt, die Quelle als
+    // anklickbarer Link lesbar ist und das Bild (21:9) weder beschnitten noch verzerrt wird.
+@@ END
+
+@@ NAME webcam-page
+@@ ANCHOR
+  function webcamUrl(slug, size, bust){ return `https://www.foto-webcam.eu/webcam/${slug}/current/${size}.jpg?${bust}`; }
+@@ REPLACE
+  // slug = Kürzel bei foto-webcam.eu oder vollständige Kamera-Adresse eines anderen Betreibers mit derselben Technik (endet auf „/“)
+  function webcamPage(slug){ return /^https:/.test(slug) ? slug : `https://www.foto-webcam.eu/webcam/${slug}/`; }
+  function webcamUrl(slug, size, bust){ return `${webcamPage(slug)}current/${size}.jpg?${bust}`; }
+  // Zurück in der App (Handy war gesperrt, andere App offen): Timer standen still – sofort das neueste Bild holen
+  let webcamLoadedAt = 0;
+  document.addEventListener("visibilitychange", ()=>{ if(!document.hidden && webcamRefreshTimer && Date.now() - webcamLoadedAt > 60000) refreshAllWebcams(false); });
+@@ END
+
+@@ NAME webcam-loaded-at
+@@ ANCHOR
+  function loadWebcamImages(gridEl){
+    const bust = Date.now();
+@@ REPLACE
+  function loadWebcamImages(gridEl){
+    const bust = Date.now();
+    webcamLoadedAt = bust;
+@@ END
+
+@@ NAME webcam-card
+@@ ANCHOR
+      return `<div class="webcam-card" data-id="${w.id}" data-slug="${w.slug}">
+@@ REPLACE
+      return `<div class="webcam-card${w.credit ? " webcam-wide" : ""}" data-id="${w.id}" data-slug="${w.slug}">
+@@ END
+
+@@ NAME webcam-credit
+@@ ANCHOR
+        <div class="webcam-sub">${escapeHtml(w.sub)}</div>
+        ${star}
+@@ REPLACE
+        <div class="webcam-sub">${escapeHtml(w.sub)}${w.credit ? ` · Bild: <a class="webcam-credit" href="${webcamPage(w.slug)}" target="_blank" rel="noopener" draggable="false">${escapeHtml(w.credit)}</a>` : ""}</div>
+        ${star}
+@@ END
+
+@@ NAME webcam-click
+@@ ANCHOR
+      if(gridEl.classList.contains("webcam-edit-mode") || suppressClick){ suppressClick = false; return; }
+      if(card.dataset.slug) window.open(`https://www.foto-webcam.eu/webcam/${card.dataset.slug}/`, "_blank", "noopener");
+@@ REPLACE
+      const credit = e.target.closest("a");
+      if(gridEl.classList.contains("webcam-edit-mode") || suppressClick){ suppressClick = false; if(credit) e.preventDefault(); return; }
+      if(credit) return;   // Quellen-Link öffnet sich selbst
+      if(card.dataset.slug) window.open(webcamPage(card.dataset.slug), "_blank", "noopener");
+@@ END
+
+@@ NAME webcam-open-url
+@@ ANCHOR
+return w.slug ? `https://www.foto-webcam.eu/webcam/${w.slug}/` : w.link; }
+@@ REPLACE
+return w.slug ? webcamPage(w.slug) : w.link; }
+@@ END
+
+@@ NAME webcam-search-credit
+@@ ANCHOR
+style="color:var(--text-soft);">foto-webcam.eu</a> · Autobahn-Übersichten
+@@ REPLACE
+style="color:var(--text-soft);">foto-webcam.eu</a>, Thurntaler: <a href="https://www.webcamssillian.schultz.at/webcam/6er-Sesselbahn/" target="_blank" rel="noopener" style="color:var(--text-soft);">webcamssillian.schultz.at</a> · Autobahn-Übersichten
+@@ END
+
+@@ NAME webcam-wide-css
+@@ ANCHOR
+  .wm-thumb img{ width:100%; height:100%; object-fit:cover; display:block; }
+@@ REPLACE
+  .wm-thumb img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .webcam-wide .webcam-img-wrap{ aspect-ratio:21/9; }
+  .webcam-wide .webcam-img, .wm-thumb img[data-slug^="https:"]{ object-fit:contain; }   /* Betreiber erlaubt kein Beschneiden */
+  .webcam-credit{ color:inherit; text-decoration:underline; }
 @@ END
