@@ -2291,6 +2291,9 @@
   .wm-row:active{ transform:scale(.98); background:var(--bg-2); }
   .wm-thumb{ width:64px; height:40px; flex-shrink:0; border-radius:9px; overflow:hidden; background:var(--bg-2); display:flex; align-items:center; justify-content:center; font-size:16px; }
   .wm-thumb img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .webcam-wide .webcam-img-wrap{ aspect-ratio:21/9; }
+  .webcam-wide .webcam-img, .wm-thumb img[data-slug^="https:"]{ object-fit:contain; }   /* Betreiber erlaubt kein Beschneiden */
+  .webcam-credit{ color:inherit; text-decoration:underline; }
   .wm-text{ flex:1; min-width:0; }
   .wm-title{ font-size:13px; font-weight:700; color:var(--text); }
   .wm-sub{ font-size:10.5px; color:var(--text-soft); margin-top:1px; }
@@ -8798,7 +8801,9 @@ ${escapeHtml(txt)}</textarea></div>
     { id:"winklern",    cat:"berg", bl:"Kärnten", slug:"winklern",         title:"Winklern im Mölltal",          sub:"Penzelberg, 1.370 m",            kw:"moelltal kaernten" },
     { id:"matrei2",     cat:"berg", bl:"Osttirol", slug:"strumerhof",       title:"Matrei – Strumerhof",          sub:"Blick nach Südosten",            kw:"osttirol" },
     { id:"moelltaler2", cat:"berg", bl:"Kärnten", slug:"gletscher-alteck", title:"Mölltaler Gletscher – Alteck", sub:"Bergstation Altecklift",         kw:"moelltal flattach kaernten gletscher ski" },
-    { id:"thurntaler",  cat:"berg", bl:"Osttirol", link:"https://www.bergfex.com/sillian/webcams/c10133/", title:"Thurntaler (Sillian)", sub:"Bergstation 6er-Sesselbahn, 2.408 m · öffnet bergfex", kw:"sillian hochpustertal osttirol ski sesselbahn bergfex" },
+    { id:"thurntaler",  cat:"berg", bl:"Osttirol", slug:"https://www.webcamssillian.schultz.at/webcam/6er-Sesselbahn/", credit:"webcamssillian.schultz.at", title:"Thurntaler (Sillian)", sub:"Bergstation 6er-Sesselbahn · Blick nach Osten", kw:"sillian hochpustertal osttirol ski sesselbahn bergfex" },
+    // Thurntaler: Bild direkt vom Betreiber (Megacam). Erlaubt laut dessen Seite „…/6er-Sesselbahn/infos/“, wenn Antippen dorthin führt, die Quelle als
+    // anklickbarer Link lesbar ist und das Bild (21:9) weder beschnitten noch verzerrt wird.
     // ---- Autobahn (öffnet die offizielle Live-Seite, kein Einbetten möglich) ----
     { id:"a1-salzburg",   cat:"autobahn", bl:"Salzburg", link:"https://auto-motor.at/Auto-Service/Autobahn-Webcams-Oesterreich/Webcams-A1-Westautobahn.html",
       title:"A1 Westautobahn · Salzburg", sub:"Wals, Knoten Salzburg, Walserberg", kw:"a1 west westautobahn salzburg wals walserberg knoten flughafen" },
@@ -9032,7 +9037,12 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
     showToast(on ? "Favorit – erscheint auf der Startseite" : "Aus Favoriten entfernt");
   }
 
-  function webcamUrl(slug, size, bust){ return `https://www.foto-webcam.eu/webcam/${slug}/current/${size}.jpg?${bust}`; }
+  // slug = Kürzel bei foto-webcam.eu oder vollständige Kamera-Adresse eines anderen Betreibers mit derselben Technik (endet auf „/“)
+  function webcamPage(slug){ return /^https:/.test(slug) ? slug : `https://www.foto-webcam.eu/webcam/${slug}/`; }
+  function webcamUrl(slug, size, bust){ return `${webcamPage(slug)}current/${size}.jpg?${bust}`; }
+  // Zurück in der App (Handy war gesperrt, andere App offen): Timer standen still – sofort das neueste Bild holen
+  let webcamLoadedAt = 0;
+  document.addEventListener("visibilitychange", ()=>{ if(!document.hidden && webcamRefreshTimer && Date.now() - webcamLoadedAt > 60000) refreshAllWebcams(false); });
   function setWebcamSrc(img, slug, bust){
     img.dataset.try = "0";
     img.onerror = ()=>{
@@ -9044,6 +9054,7 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
   }
   function loadWebcamImages(gridEl){
     const bust = Date.now();
+    webcamLoadedAt = bust;
     gridEl.querySelectorAll(".webcam-card[data-slug]").forEach(card=>{
       card.classList.remove("webcam-fail");
       const img = card.querySelector("img");
@@ -9067,10 +9078,10 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
     const fav = WEBCAM_FAVORITES.includes(w.id);
     const star = `<button type="button" class="webcam-fav-star ${fav?'on':''}" data-fav="${w.id}" aria-label="Favorit">${fav?'★':'☆'}</button>`;
     if(w.slug){
-      return `<div class="webcam-card" data-id="${w.id}" data-slug="${w.slug}">
+      return `<div class="webcam-card${w.credit ? " webcam-wide" : ""}" data-id="${w.id}" data-slug="${w.slug}">
         <div class="webcam-img-wrap"><img class="webcam-img" alt="${escapeHtml(w.title)}" draggable="false" /></div>
         <div class="webcam-label">${escapeHtml(w.title)}</div>
-        <div class="webcam-sub">${escapeHtml(w.sub)}</div>
+        <div class="webcam-sub">${escapeHtml(w.sub)}${w.credit ? ` · Bild: <a class="webcam-credit" href="${webcamPage(w.slug)}" target="_blank" rel="noopener" draggable="false">${escapeHtml(w.credit)}</a>` : ""}</div>
         ${star}
       </div>`;
     }
@@ -9235,8 +9246,10 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
       const star = e.target.closest(".webcam-fav-star");
       if(star){ e.stopPropagation(); toggleWebcamFavorite(star.dataset.fav); return; }
       const card = e.target.closest(".webcam-card"); if(!card) return;
-      if(gridEl.classList.contains("webcam-edit-mode") || suppressClick){ suppressClick = false; return; }
-      if(card.dataset.slug) window.open(`https://www.foto-webcam.eu/webcam/${card.dataset.slug}/`, "_blank", "noopener");
+      const credit = e.target.closest("a");
+      if(gridEl.classList.contains("webcam-edit-mode") || suppressClick){ suppressClick = false; if(credit) e.preventDefault(); return; }
+      if(credit) return;   // Quellen-Link öffnet sich selbst
+      if(card.dataset.slug) window.open(webcamPage(card.dataset.slug), "_blank", "noopener");
       else if(card.dataset.link) window.open(card.dataset.link, "_blank", "noopener");
     });
 
@@ -9288,7 +9301,7 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
     if(bl === "Tirol") return list.includes("Tirol") || list.includes("Osttirol");
     return list.includes(bl);
   }
-  function webcamOpenUrl(w){ return w.slug ? `https://www.foto-webcam.eu/webcam/${w.slug}/` : w.link; }
+  function webcamOpenUrl(w){ return w.slug ? webcamPage(w.slug) : w.link; }
 
   function openWebcamSearch(){
     ensureWebcamPrefs();
@@ -9308,7 +9321,7 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
       <div id="wcs-note"></div>
       <div id="wcs-results"></div>
       <button type="button" class="secondary-btn" id="wcs-web-btn" style="margin-top:12px;"></button>
-      <div class="wcs-attr">Bergbilder: <a href="https://www.foto-webcam.eu" target="_blank" rel="noopener" style="color:var(--text-soft);">foto-webcam.eu</a> · Autobahn-Übersichten: auto-motor.at in Kooperation mit der ASFINAG</div>
+      <div class="wcs-attr">Bergbilder: <a href="https://www.foto-webcam.eu" target="_blank" rel="noopener" style="color:var(--text-soft);">foto-webcam.eu</a>, Thurntaler: <a href="https://www.webcamssillian.schultz.at/webcam/6er-Sesselbahn/" target="_blank" rel="noopener" style="color:var(--text-soft);">webcamssillian.schultz.at</a> · Autobahn-Übersichten: auto-motor.at in Kooperation mit der ASFINAG</div>
     `;
     const input = body.querySelector("#wcs-input");
     input.oninput = ()=>{ wcsLimit = 12; renderWebcamSearch(true); };

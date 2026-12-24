@@ -241,8 +241,19 @@ section("Startseite, Navigation, bisherige Teile", async () => {
   check(await page.locator("#webcam-refresh-btn").count() === 1 && await page.locator("#webcam-more-btn").count() === 1, "Webcams: Aktualisieren und Suche vorhanden");
   await tap(page, "#webcam-more-btn"); await page.fill("#wcs-input", "thurntaler"); await sleep(300);
   const camUrl = await page.evaluate(() => { const o = window.open; let u = ""; window.open = (x) => { u = x; return null; }; const b = document.querySelector('.wm-open[data-open="thurntaler"]'); if (b) b.click(); window.open = o; return u; });
-  check(camUrl === "https://www.bergfex.com/sillian/webcams/c10133/", "Webcams: Thurntaler öffnet genau die Kamera „Bergstation 6er-Sesselbahn“");
+  const TH = "https://www.webcamssillian.schultz.at/webcam/6er-Sesselbahn/";
+  check(camUrl === TH, "Webcams: Thurntaler öffnet die Kamera „Bergstation 6er-Sesselbahn“ beim Betreiber");
+  await tap(page, '.wm-row[data-wm="thurntaler"]');
+  const thReq = page.waitForRequest((r) => r.url().startsWith(TH + "current/"), { timeout: 5000 }).catch(() => null);
   await tap(page, "#webcam-search-close"); await sleep(400);
+  const r1 = await thReq;
+  check(!!r1 && /current\/\d+\.jpg\?\d+$/.test(r1.url()), "Thurntaler: Live-Bild kommt vom Betreiber, mit Zeitstempel (nie aus dem Zwischenspeicher)");
+  const th = await page.evaluate(() => { const c = document.querySelector('#webcam-grid .webcam-card[data-id="thurntaler"]'), i = c.querySelector("img"); const o = window.open; const u = []; window.open = (x) => { u.push(x); return null; }; c.querySelector(".webcam-label").click(); window.open = o;
+    return { u, fit: getComputedStyle(i).objectFit, a: c.querySelector("a.webcam-credit").href }; });
+  check(th.u.join() === TH && th.a === TH && th.fit === "contain", "… Antippen und Quellen-Link führen zum Betreiber, Bild wird nicht beschnitten");
+  const thReq2 = page.waitForRequest((r) => r.url().startsWith(TH + "current/") && r.url() !== r1.url() && r.url().split("?")[1] !== r1.url().split("?")[1], { timeout: 5000 }).catch(() => null);
+  await tap(page, "#webcam-refresh-btn");
+  check(!!(await thReq2), "… „Aktualisieren“ holt ein neues Bild");
 
   // Training
   await tap(page, ".fx-big-train");
