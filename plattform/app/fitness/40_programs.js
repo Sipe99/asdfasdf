@@ -3,13 +3,32 @@
        Ein Programm ist eine Liste von Übungen mit Dosierung. compileSteps() macht daraus die genaue
        Schrittfolge (Vorbereitung, Übung, Seitenwechsel, Satz, Satzpause, Übergang). Die angezeigte Dauer
        wird immer aus dieser Schrittfolge berechnet – nie geschätzt oder fest eingetragen.
-       Felder: id, kind (yoga|training|site|quick|custom|single), name, short, desc, focus (Bereiche),
+       Felder: id, kind (home|yoga|training|site|quick|custom|single), name, short, desc, focus (Bereiche),
        level 1–3, intensity 1–3, range [min, max] Minuten (Zielkorridor Anfänger, wird getestet), rangeAdv (Fortgeschrittene),
        sets [Anfänger, Fortgeschritten] (Satzzahl für das ganze Programm, optional), prep, trans
        (Übergang zwischen Übungen, s), sw (Seitenwechsel, s), tags, safety, items [{ ex, sec | sets/reps/hold,
        rest, adv (Übung für Fortgeschrittene), note }].
        ───────────────────────────────────────────────────────────────────────────────────────────── */
+    const HOME_SAFETY = "Gewicht so wählen, dass am Satzende noch 2 bis 3 saubere Wiederholungen gehen würden. Schaffst du alle Sätze sauber, nimm beim nächsten Mal etwas mehr. Vor dem ersten Satz mit Hanteln einmal ganz leicht aufwärmen.";
     const PROGRAMS = [
+      /* ── WOCHENENDPLAN MIT DEN GERÄTEN ZU HAUSE (Freitag + Sonntag, Samstag frei) ─────────────── */
+      {
+        id: "home-fri", kind: "home", name: "Freitag: Ganzkörper A", short: "Kniebeuge, Bankdrücken, Rudern, Schultern",
+        desc: "Erster Ganzkörpertag nach der Arbeitswoche: Beine, Brust, Rücken, Schultern und Rumpf mit Kurzhanteln und Langhantel. Davor kurz aufwärmen, danach dehnen.",
+        focus: ["ganz", "beine", "bws"], level: 2, intensity: 3, range: [18, 26], rangeAdv: [28, 38], tags: ["kraft", "geraete"],
+        prep: 10, trans: 45, sw: 5, safety: HOME_SAFETY,
+        items: [{ ex: "march", sec: 90 }, { ex: "arm-circles", sec: 30 }, { ex: "goblet-squat" }, { ex: "bench-press" }, { ex: "db-row" }, { ex: "db-shoulder-press" },
+          { ex: "plank-knee", adv: "plank" }, { ex: "doorway-stretch", sec: 25 }, { ex: "hip-flexor-stretch", sec: 30 }]
+      },
+      {
+        id: "home-sun", kind: "home", name: "Sonntag: Ganzkörper B", short: "Kreuzheben, Schrägbank, Rudern, Butterfly",
+        desc: "Zweiter Ganzkörpertag mit anderen Übungen: Heben aus der Hüfte, Brust auf der Schrägbank und an der Butterfly-Maschine, oberer Rücken, Beine und Bauch.",
+        focus: ["ganz", "ruecken", "bws"], level: 2, intensity: 3, range: [20, 28], rangeAdv: [33, 43], tags: ["kraft", "geraete"],
+        prep: 10, trans: 45, sw: 5, safety: HOME_SAFETY,
+        items: [{ ex: "march", sec: 90 }, { ex: "hip-hinge", sec: 40, note: "Ohne Gewicht, als Vorbereitung auf das Kreuzheben." }, { ex: "deadlift" }, { ex: "incline-db-press" },
+          { ex: "incline-db-row" }, { ex: "butterfly" }, { ex: "split-squat" }, { ex: "dead-bug" }, { ex: "child-pose", sec: 45 }]
+      },
+
       /* ── YOGA (zeitgesteuert, Übergang 10 s, Seitenwechsel 5 s) ─────────────────────────────── */
       {
         id: "yoga-morning", kind: "yoga", name: "Morgenmobilisation", short: "Wach werden im Stehen – ohne Matte",
@@ -194,7 +213,7 @@
     ];
     const PROG = {};
     PROGRAMS.forEach((p)=>{ PROG[p.id] = p; });
-    const KIND_LABEL = { yoga: "Yoga", training: "Training", site: "Baustellen-Modus", quick: "Schnelltraining", custom: "Eigenes Programm", single: "Einzelübung" };
+    const KIND_LABEL = { home: "Meine Geräte", yoga: "Yoga", training: "Training", site: "Baustellen-Modus", quick: "Schnelltraining", custom: "Eigenes Programm", single: "Einzelübung" };
 
     /* ── Dosierung je Übung (Anfänger/Fortgeschritten, Programm-Vorgaben, eigene Anpassung) ─────── */
     function pickLv(v, adv){ return Array.isArray(v) ? v[adv ? 1 : 0] : v; }
@@ -270,13 +289,14 @@
     function programSec(p, opt){ return totalSec(compileSteps(p, opt)); }
     // Was braucht man? (aus den Illustrationen abgeleitet: Matte, Stuhl, Wand, Bank)
     function programEquip(p){
-      const set = {};
+      const set = {}, gear = {};
       (p.items || []).forEach((it)=>{
         const e = EX[it.ex]; if(!e || !e.fig) return;
+        (e.equip || []).forEach((k)=>{ gear[k] = 1; });
         if(e.fig.floor === "mat") set.mat = 1;
         (e.fig.props || []).forEach((pr)=>{ set[pr.k] = 1; });
       });
-      const out = [];
+      const out = Object.keys(EQUIP).filter((k)=> gear[k]).map((k)=> EQUIP[k]);
       if(set.mat) out.push("Matte oder Teppich");
       if(set.chair) out.push("stabiler Stuhl");
       if(set.wall) out.push("Wand");

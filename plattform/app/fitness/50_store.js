@@ -298,6 +298,18 @@
       plan().updatedAt = nowIso();
       save();
     }
+    // Wochenendplan mit den eigenen Geräten: Freitag A, Sonntag B – alle anderen Tage bleiben, wie sie sind
+    const HOME_PLAN = { 4: "home-fri", 6: "home-sun" };
+    function homePlanOn(){ return Object.keys(HOME_PLAN).every((i)=>{ const d = plan().days[i]; return !!d && d.prog === HOME_PLAN[i]; }); }
+    function applyHomePlan(){
+      const p = plan();
+      Object.keys(HOME_PLAN).forEach((i)=>{ p.days[i] = { prog: HOME_PLAN[i] }; });
+      const list = p.days.filter(Boolean).map((d)=> getProgram(d.prog)).filter(Boolean);
+      p.goal.sessions = list.length;
+      p.goal.minutes = Math.round(list.reduce((a, x)=> a + programSec(x, compileOpts()), 0) / 60 / 5) * 5;
+      p.updatedAt = nowIso();
+      save();
+    }
     function setOverride(dateStr, val){
       if(val) plan().over[dateStr] = Object.assign({ prog: null, skip: false, from: "", to: "" }, val);
       else delete plan().over[dateStr];

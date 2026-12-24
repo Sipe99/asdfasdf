@@ -114,6 +114,11 @@
         url: "https://www.who.int/publications/i/item/9789240015128",
         used: "Erwachsene: 150–300 Min. mäßige Ausdauerbewegung pro Woche und an mindestens 2 Tagen Kräftigung aller großen Muskelgruppen; Sitzzeiten unterbrechen."
       },
+      "acsm-2026": {
+        title: "Resistance Training Guidelines, Update 2026", org: "ACSM – American College of Sports Medicine (USA)",
+        url: "https://acsm.org/resistance-training-guidelines-update-2026/",
+        used: "Alle großen Muskelgruppen mindestens zweimal pro Woche trainieren; Training bis zum völligen Muskelversagen bringt keinen verlässlichen Vorteil; Training zu Hause wirkt ebenfalls."
+      },
       "who-2020-bjsm": {
         title: "World Health Organization 2020 guidelines on physical activity and sedentary behaviour (Bull et al., Br J Sports Med 2020)", org: "PubMed Central",
         url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC7719906/",

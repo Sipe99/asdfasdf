@@ -21,7 +21,7 @@ fs.mkdirSync(OUT, { recursive: true });
 
 /* ── Daten des Moduls direkt laden (dieselben Quelldateien, die in die App gebaut werden) ───────────── */
 function loadFitData() {
-  const src = ["10_base.js", "30_exercises.js", "31_exercises.js", "40_programs.js"].map((f) => fs.readFileSync(path.join(FIT, f), "utf8")).join("\n");
+  const src = ["10_base.js", "30_exercises.js", "30_geraete.js", "31_exercises.js", "40_programs.js"].map((f) => fs.readFileSync(path.join(FIT, f), "utf8")).join("\n");
   return new Function(src + "\nreturn { PROGRAMS, PROG, EX, EXERCISES, SOURCES, SAFETY, compileSteps, totalSec, programSec, exDefaults, stepSec, programFromExercise };")();
 }
 const M = loadFitData();
@@ -231,17 +231,27 @@ section("Startseite, Navigation, bisherige Teile", async () => {
 
   // Webcams: bisheriger Teil funktioniert weiter
   await tap(page, ".fx-big-cam");
-  check(await page.locator(".fx-root.fx-pg-webcams").count() === 1 && (await txt(page, "#header-title")) === "Webcams", "Webcams: eigene Unterseite");
-  await sleep(700);
+  await sleep(900);
+  const isOpen = (k) => page.evaluate((x) => { const e = document.querySelector('.fx-acc[data-key="' + x + '"]'); return e.classList.contains("open") && !e.classList.contains("moving") && e.querySelector(".fx-big").getAttribute("aria-expanded") === "true" && e.querySelector(".fx-acc-body").offsetHeight > 200; }, k);
+  check(await isOpen("webcams") && await page.locator(".fx-root.fx-pg-hub").count() === 1 && (await txt(page, "#header-title")) === "Fitness", "Webcams: klappt auf derselben Seite nach unten auf");
+  const arrow = await page.evaluate(() => [".fx-big-cam", ".fx-big-train"].map((s) => document.querySelector(s + " .fx-big-go svg").getBoundingClientRect() && getComputedStyle(document.querySelector(s + " .fx-big-go svg")).transform));
+  check(arrow[0] !== "none" && arrow[1] === "none", "… Pfeil dreht sich nur beim offenen Bereich");
   const cams = await page.evaluate(() => { const g = document.getElementById("webcam-grid"); return g ? g.children.length : -1; });
   check(cams > 0, "Webcams: Kamerakarten werden wie bisher angezeigt (" + cams + ")");
   check(await page.locator("#webcam-refresh-btn").count() === 1 && await page.locator("#webcam-more-btn").count() === 1, "Webcams: Aktualisieren und Suche vorhanden");
-  await tap(page, '.fx-root [data-a="back"]');
-  check(await page.locator(".fx-root.fx-pg-hub").count() === 1, "Zurück führt zur Fitness-Startseite");
+  await tap(page, "#webcam-more-btn"); await page.fill("#wcs-input", "thurntaler"); await sleep(300);
+  const camUrl = await page.evaluate(() => { const o = window.open; let u = ""; window.open = (x) => { u = x; return null; }; const b = document.querySelector('.wm-open[data-open="thurntaler"]'); if (b) b.click(); window.open = o; return u; });
+  check(camUrl === "https://www.bergfex.com/sillian/webcams/c10133/", "Webcams: Thurntaler öffnet genau die Kamera „Bergstation 6er-Sesselbahn“");
+  await tap(page, "#webcam-search-close"); await sleep(400);
 
   // Training
   await tap(page, ".fx-big-train");
-  check(await page.locator(".fx-root.fx-pg-training").count() === 1 && (await txt(page, "#header-title")) === "Training", "Training: eigene Unterseite");
+  await sleep(700);
+  check(await isOpen("training") && await isOpen("webcams"), "Training: klappt darunter auf, Webcams bleiben offen");
+  check(await page.evaluate(() => document.querySelector(".fx-acc-training").getBoundingClientRect().top >= document.querySelector(".fx-acc-webcams").getBoundingClientRect().bottom), "… Reihenfolge: erst Webcams bis zum Ende, dann Training");
+  await tap(page, '.fx-acc-webcams .fx-acc-close'); await sleep(500);
+  const shut = await page.evaluate(() => { const e = document.querySelector(".fx-acc-webcams"), r = e.querySelector(".fx-big").getBoundingClientRect(); return { open: e.classList.contains("open"), n: e.querySelector(".fx-acc-in").childElementCount, vis: r.top >= 0 && r.bottom <= innerHeight }; });
+  check(!shut.open && shut.n === 0 && shut.vis, "„Webcams zuklappen“ schließt den Bereich, die Kopfzeile bleibt im Bild");
   const trIds = await page.$$eval(".fx-pg-training .fx-prog", (els) => els.map((e) => e.dataset.id));
   check(["site-before", "site-break", "site-standing", "site-after", "site-heavy", "site-freeday", "quick-10", "tr-back", "tr-lift"].every((id) => trIds.includes(id)), "Training: Baustellen-Modus, 10-Minuten-Programm und Kraftprogramme");
   check(await page.locator("#plan-switch .plan-tab").count() > 0 && await page.locator("#fit-add-workout").count() === 1, "Training: bisherige Studio-Pläne und Trainings-Log bleiben erhalten");
@@ -281,7 +291,7 @@ section("Startseite, Navigation, bisherige Teile", async () => {
   check(await topSheet(page).locator("svg").count() > 0 && /eigene Darstellung/.test(exText), "… mit Illustration (eigene Grafik, keine fremden Bildrechte)");
   await closeTop(page);
   await tap(page, '.fx-seg-b[data-v="prog"]');
-  await tap(page, '.fx-root [data-a="back"]');
+  await tap(page, ".fx-big-train"); await sleep(500);
 
   // Yoga
   await tap(page, ".fx-big-yoga");
@@ -294,7 +304,7 @@ section("Startseite, Navigation, bisherige Teile", async () => {
   const pText = await topSheet(page).innerText();
   check(/11 Übungen/.test(pText) && /ca\. 11 Min\./.test(pText), "Programm-Detail: Übungsliste und Dauer (11 Übungen, ca. 11 Min.)");
   await closeTop(page);
-  await tap(page, '.fx-root [data-a="back"]');
+  await tap(page, ".fx-big-yoga"); await sleep(500);
 
   // Ernährung (bisheriger Teil)
   await tap(page, '.fx-tile[data-p="food"]');
@@ -517,7 +527,6 @@ section("Fortschritt: nur Abgeschlossenes zählt, Speicherung, Fortsetzen nach N
   await tap(page, '#fx-player [data-a="askEnd"]');
   await tap(page, '#fx-player [data-a="endNow"]');
   await tap(page, '#fx-player [data-a="closeDone"]');
-  await tap(page, '.fx-root [data-a="back"]');
   check(/Diese Woche: 1 Einheit/.test(await txt(page, ".fx-status")), "Startseite: „Diese Woche: 1 Einheit“ – die abgebrochene zählt nicht");
   await tap(page, '.fx-tile[data-p="progress"]');
   const stats = await page.$$eval(".fx-stat", (els) => els.map((e) => Array.from(e.children).map((c) => c.textContent.trim()).join(" ")));
@@ -636,6 +645,27 @@ section("Assistent, Wochenplan, eigenes Programm, Einstellungen", async () => {
   const g0 = Number(await txt(page, '.fx-goal-set .fx-stepper:first-child b'));
   await tap(page, '[data-a="goal"][data-k="sessions"][data-v="1"]');
   check(Number(await txt(page, '.fx-goal-set .fx-stepper:first-child b')) === g0 + 1, "eigenes Wochenziel einstellbar (" + g0 + " → " + (g0 + 1) + ")");
+  // Wochenendplan mit eigenen Geräten: Freitag und Sonntag, andere Tage bleiben
+  const daysBefore = (await mirror(page)).plan.days;
+  await tap(page, '.fx-root [data-a="back"]');
+  await tap(page, ".fx-big-train"); await sleep(600);
+  const home = await page.$$eval('.fx-pg-training .fx-prog[data-id^="home-"]', (els) => els.map((e) => e.dataset.id));
+  check(home.join() === "home-fri,home-sun", "Training: „Dein Wochenende“ mit Freitag und Sonntag steht ganz oben");
+  await tap(page, '[data-a="homePlan"]');
+  const hp = (await mirror(page)).plan;
+  check(hp.days[4].prog === "home-fri" && hp.days[6].prog === "home-sun" && [0, 1, 2, 3, 5].every((i) => JSON.stringify(hp.days[i]) === JSON.stringify(daysBefore[i])), "… ein Tipp übernimmt Freitag und Sonntag, alle anderen Tage bleiben unverändert");
+  check(hp.goal.sessions === hp.days.filter(Boolean).length && await page.locator('[data-a="homePlan"]').count() === 0, "… Wochenziel passt dazu, danach steht dort „Steht im Wochenplan“");
+  await tap(page, '.fx-prog[data-id="home-sun"]');
+  await waitTopSheet(page, /Du brauchst/);
+  const hs = await topSheet(page).textContent();
+  check(/Butterfly-Maschine, Kurzhanteln, Langhantel, Schrägbank/.test(hs) && /Kreuzheben/.test(hs) && !/Latzug/i.test(hs), "… Sonntag zeigt die benötigten Geräte");
+  await topSheet(page).locator('[data-a="start"]').click(); await sleep(700);
+  check(await page.locator(".fx-player svg").count() > 0, "… Sonntag lässt sich starten, Player öffnet sich");
+  await page.reload(); await sleep(1500);
+  await openFitness(page);
+  check((await mirror(page)).plan.days[4].prog === "home-fri", "… nach Neuladen noch im Wochenplan");
+  if (await page.locator('[data-a="discard"]').count()) await tap(page, '[data-a="discard"]');
+  await tap(page, '.fx-tile[data-p="plan"]');
   await tap(page, '[data-a="planWizard"]');
   await waitTopSheet(page, /Vorschlag übernehmen/);
   await topSheet(page).locator('[data-a="apply"]').click(); await sleep(500);
@@ -673,7 +703,7 @@ section("Assistent, Wochenplan, eigenes Programm, Einstellungen", async () => {
   check(!(await mirror(page)).custom.some((c) => c.id === cp.id) && await page.locator('.fx-prog[data-id="' + cp.id + '"]').count() === 0, "… danach ist es weg");
   await closeAll(page);
   // Einstellungen
-  await tap(page, '.fx-cross [data-a="settings"]');
+  await tap(page, '.fx-hub-set [data-a="settings"]');
   await waitTopSheet(page, /Fitness-Einstellungen/);
   await topSheet(page).locator('[data-a="tg"][data-k="sound"]').click(); await sleep(250);
   await topSheet(page).locator('[data-a="pause"][data-v="long"]').click(); await sleep(250);
@@ -706,15 +736,15 @@ section("Darstellung: 320–1280 px, hell/dunkel", async () => {
       const look = async (name) => { const o = await noOverflow(page); if (o.doc > 1 || o.root > 1 || o.player > 1 || o.wide.length) problems.push(tag + " " + name + ": " + JSON.stringify(o)); };
       await look("Start");
       if (w === 390 || w === 320) { await page.screenshot({ path: OUT + "/fx-v-" + tag + "-start.png" }); shots++; }
-      for (const p of ["training", "yoga", "plan", "progress"]) {
-        await page.evaluate((x) => { const b = document.querySelector('.fx-root [data-a="go"][data-p="' + x + '"]') || document.querySelector('.fx-root [data-a="back"]'); b.click(); }, p);
-        await sleep(350);
-        if (!(await page.locator(".fx-root.fx-pg-" + p).count())) { await page.evaluate((x) => { const b = document.querySelector('.fx-root [data-a="go"][data-p="' + x + '"]'); if (b) b.click(); }, p); await sleep(350); }
+      for (const p of ["webcams", "training", "yoga", "plan", "progress"]) {
+        const acc = p === "webcams" || p === "training" || p === "yoga";
+        await press(page, acc ? '.fx-big[data-p="' + p + '"]' : '.fx-root [data-a="go"][data-p="' + p + '"]'); await sleep(acc ? 800 : 350);
         await look(p);
-        await page.evaluate(() => document.querySelector('.fx-root [data-a="back"]').click()); await sleep(300);
+        if (acc && w === 390) { await page.screenshot({ path: OUT + "/fx-v-" + tag + "-" + p + ".png" }); shots++; }
+        await press(page, acc ? '.fx-big[data-p="' + p + '"]' : '.fx-root [data-a="back"]'); await sleep(acc ? 650 : 300);
       }
       // Player und Programm-Blatt
-      await page.evaluate(() => document.querySelector('.fx-root [data-a="go"][data-p="yoga"]').click()); await sleep(300);
+      await page.evaluate(() => document.querySelector('.fx-big[data-p="yoga"]').click()); await sleep(800);
       await tap(page, '.fx-prog[data-id="yoga-hips"]');
       await waitTopSheet(page, /Starten/);
       await look("Programm-Blatt");

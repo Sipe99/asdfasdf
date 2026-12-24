@@ -152,7 +152,7 @@
       };
       const sh = openSheet(e.name, draw(), {
         solo: ()=> startProgram("ex:" + e.id),
-        fav: ()=>{ toggleFav("ex", e.id); sh.set(draw()); if(UI.page === "training" || UI.page === "yoga") renderPage(); },
+        fav: ()=>{ toggleFav("ex", e.id); sh.set(draw()); if(UI.page === "hub" && (UI.open.training || UI.open.yoga)) renderPage(); },
         safety: ()=> openSafety()
       });
     }

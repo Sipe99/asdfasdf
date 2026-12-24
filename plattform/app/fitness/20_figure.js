@@ -87,9 +87,13 @@
         return out;
       }
       function ground(J){ let low = -Infinity; pts(J).forEach(([p, r])=>{ low = Math.max(low, p[1] + r); }); shift(J, 0, -low); }
-      function bbox(frames, upperOnly){
+      function bbox(frames, upperOnly, load){
         let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
         frames.forEach((J)=> pts(J, upperOnly).forEach(([p, r])=>{
+          x0 = Math.min(x0, p[0] - r); x1 = Math.max(x1, p[0] + r); y0 = Math.min(y0, p[1] - r); y1 = Math.max(y1, p[1] + r);
+        }));
+        if(load) frames.forEach((J)=> [J.W1, J.W2].forEach((p)=>{
+          const r = LOAD_R[load] || 0;
           x0 = Math.min(x0, p[0] - r); x1 = Math.max(x1, p[0] + r); y0 = Math.min(y0, p[1] - r); y1 = Math.max(y1, p[1] + r);
         }));
         return { x0, y0, x1, y1, w: x1 - x0, h: y1 - y0 };
@@ -103,7 +107,24 @@
       }
 
       // Formen eines Bildes – immer dieselbe Reihenfolge, damit sie sich animieren lassen
-      function shapes(J, hl){
+      // Gewicht in den Händen (fig.load): bar = Langhantel von der Seite, db = Kurzhantel je Hand, db1 = nur vordere Hand,
+      // goblet = eine Kurzhantel vor der Brust, pads = Polster der Butterfly-Maschine
+      const LOAD_R = { bar: 15, db: 10, db1: 7, goblet: 9, pads: 7 };
+      function loadShapes(J, load, list, line){
+        if(load === "bar"){
+          list.push({ tag: "circle", cls: "fx-load fx-load-plate", sw: 2.5, a: { cx: J.W1[0], cy: J.W1[1], r: 13.5 } });
+          list.push({ tag: "circle", cls: "fx-load-hub", a: { cx: J.W1[0], cy: J.W1[1], r: 3 } });
+        }else if(load === "pads"){
+          line(J.E1, J.W1, 8, "fx-load"); line(J.E2, J.W2, 8, "fx-load");
+        }else if(load === "goblet"){
+          const x = J.W1[0], y = J.W1[1];
+          line([x, y - 5], [x, y + 7], 3.5, "fx-load"); line([x - 4, y - 6], [x + 4, y - 6], 5, "fx-load"); line([x - 4, y + 8], [x + 4, y + 8], 5, "fx-load");
+        }else (load === "db1" ? [J.W1] : [J.W2, J.W1]).forEach((p)=>{
+          const x = p[0], y = p[1];
+          line([x - 7, y], [x + 7, y], 3.5, "fx-load"); line([x - 7, y - 4], [x - 7, y + 4], 5, "fx-load"); line([x + 7, y - 4], [x + 7, y + 4], 5, "fx-load");
+        });
+      }
+      function shapes(J, hl, load){
         const list = [];
         const line = (p, q, sw, cls)=> list.push({ tag: "line", cls, sw, a: { x1: p[0], y1: p[1], x2: q[0], y2: q[1] } });
         const P = J.P;
@@ -123,6 +144,7 @@
         line(J.H1, J.K1, SW.thigh, "fx-b"); line(J.K1, J.A1, SW.shin, "fx-b"); line(J.A1, J.T1, SW.foot, "fx-b");
         line(J.S1, J.E1, SW.upper, "fx-b"); line(J.E1, J.W1, SW.fore, "fx-b");
         (hl || []).forEach((k)=> highlight(k, J, list));
+        if(load) loadShapes(J, load, list, line);
         return list;
       }
       function highlight(key, J, list){
@@ -230,7 +252,7 @@
         const ak = fig.anchor || "hip";
         const ref = frames[0][ak];
         all.forEach((J)=>{ const dx = ref[0] - J[ak][0]; if(dx) shift(J, dx, 0); });
-        const box = bbox(frames.concat(extra), crop);
+        const box = bbox(frames.concat(extra), crop, fig.load);
         const pad = 7;
         let s, ox, oy;
         if(crop){
@@ -254,15 +276,27 @@
           }else if(pr.k === "bench"){
             const sp = X(propPose.S1), ty = sp[1] + 8 * s, xl = sp[0] - 36 * s, xr = sp[0] + 7 * s;
             out.push('<rect class="fx-prop fx-prop-fill" x="' + r1(xl) + '" y="' + r1(ty) + '" width="' + r1(xr - xl) + '" height="' + r1(Math.max(4, FLOOR - ty)) + '" rx="3"/>');
+          }else if(pr.k === "pad"){
+            // Bankpolster unter dem Körper: von Gelenk a nach b, dazu zwei Beine; waagrecht (y/dy) oder entlang des Rumpfs
+            const n = pr.side > 0 ? propPose.fwd : propPose.back;
+            let a = propPose[pr.a], b = propPose[pr.b];
+            if(pr.y){ const y = propPose[pr.y][1] + SW.thigh / 2 + 3; a = [a[0], y]; b = [b[0], y]; }
+            else{ a = add(a, n, SW.torso / 2 + 3.5); b = add(b, n, SW.torso / 2 + 3.5); }
+            const p = X(a), q = X(b), leg = (f)=>{ const m = mix(p, q, f); return "M" + fp(m) + "L" + r1(m[0]) + " " + FLOOR; };
+            out.push('<path class="fx-prop" d="' + leg(0.18) + leg(0.85) + '"/><path class="fx-prop fx-pad" d="M' + fp(p) + "L" + fp(q) + '"/>');
+          }else if(pr.k === "back"){
+            // Rückenlehne hinter der Figur (Frontansicht)
+            const c = X(propPose.top), w2 = 15 * s;
+            out.push('<rect class="fx-prop fx-prop-fill" x="' + r1(c[0] - w2) + '" y="' + r1(c[1] - 8 * s) + '" width="' + r1(2 * w2) + '" height="' + r1(H - c[1] + 8 * s) + '" rx="8"/>');
           }else if(pr.k === "wall"){
             const jp = X(propPose[pr.j || "W1"]), x = jp[0] + (pr.dx || 0) * s, w = 7;
             out.push('<rect class="fx-wall" x="' + r1(pr.dx < 0 ? x - w : x) + '" y="6" width="' + w + '" height="' + (FLOOR - 5) + '" rx="2"/>');
           }
         });
         out.push('<g transform="translate(' + r1(ox) + " " + r1(oy) + ") scale(" + Math.round(s * 1000) / 1000 + ')">');
-        if(ghost) out.push('<g class="fx-ghost">' + shapes(extra[0], null).map((sh)=> shapeSvg(sh)).join("") + "</g>");
+        if(ghost) out.push('<g class="fx-ghost">' + shapes(extra[0], null, fig.load).map((sh)=> shapeSvg(sh)).join("") + "</g>");
         const hlKeys = opt.hl === false ? null : (Array.isArray(opt.hl) ? opt.hl : fig.hl);   // hervorgehobene Zielmuskeln
-        const lists = frames.map((J)=> shapes(J, hlKeys));
+        const lists = frames.map((J)=> shapes(J, hlKeys, fig.load));
         const base = lists[0];
         base.forEach((sh, i)=>{
           let anim = "";

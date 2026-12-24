@@ -2646,6 +2646,7 @@
     --fx-body:#33475C;
     --fx-body-far:#8C9AAA;
     --fx-prop:#B9B2A4;
+    --fx-load:#6E7682;
     --fx-prop-fill:color-mix(in srgb, #B9B2A4 55%, transparent);
     --fx-accent:var(--baustellenorange);
     --fx-accent-ink:#A8441C;                 /* Text in Orange: Kontrast ≥ 4,5:1 auf hellem Grund */
@@ -2664,6 +2665,7 @@
     --fx-body:#DCE1E8;
     --fx-body-far:#7D8794;
     --fx-prop:#666D78;
+    --fx-load:#A4ADBA;
     --fx-prop-fill:color-mix(in srgb, #666D78 60%, transparent);
     --fx-accent-ink:#F08A5D;
     --fx-good:#7BC496;
@@ -2688,6 +2690,11 @@
   .fx-fig .fx-floor{ stroke:var(--line); stroke-width:2; stroke-linecap:round; }
   .fx-fig .fx-prop{ stroke:var(--fx-prop); stroke-width:4; fill:none; stroke-linecap:round; stroke-linejoin:round; }
   .fx-fig .fx-prop-fill{ fill:var(--fx-prop-fill); stroke-width:1.5; }
+  .fx-fig .fx-pad{ stroke-width:8; }
+  .fx-fig .fx-load{ stroke:var(--fx-load); stroke-linecap:round; fill:none; }
+  .fx-fig .fx-load-plate{ fill:color-mix(in srgb, var(--fx-load) 45%, transparent); }
+  .fx-fig .fx-load-hub{ fill:var(--fx-load); }
+  .fx-home-plan{ margin:12px 0 18px 0; }
   .fx-fig .fx-wall{ fill:var(--fx-prop-fill); }
   .fx-fig .fx-ghost{ opacity:.2; }
   .fx-fig .fx-ghost .fx-far{ stroke:var(--fx-body); }
@@ -2787,7 +2794,7 @@
   .fx-star.on{ color:var(--fx-accent); }
   .fx-star.on svg{ fill:currentColor; }
 
-  /* ---------- Start: drei große Glas-Knöpfe ---------- */
+  /* ---------- Start: drei große Glas-Bereiche zum Aufklappen ---------- */
   .fx-hero{ margin:6px 2px 16px 2px; }
   .fx-eyebrow{ font-size:11.5px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:var(--fx-accent-ink); }
   .fx-status{ font-size:15px; font-weight:650; color:var(--text); margin-top:4px; line-height:1.4; }
@@ -2830,6 +2837,38 @@
     width:36px; height:36px; border-radius:50%; flex:none; display:flex; align-items:center; justify-content:center;
     background:var(--fx-track); color:var(--text);
   }
+  /* Aufklappen: Kopf und Inhalt sind eine gemeinsame Glasfläche. Höhe und Scrollstand bewegt toggleAcc() in 80_ui.js. */
+  .fx-root{ overflow-anchor:none; }
+  .fx-acc{ --tint:var(--baustellenorange); position:relative; min-width:0; border-radius:30px; }
+  .fx-acc-webcams{ --tint:#3E5C76; }
+  .fx-acc-yoga{ --tint:#4C7A5D; }
+  body.dark .fx-acc-webcams{ --tint:#6F93B3; }
+  body.dark .fx-acc-yoga{ --tint:#76AE89; }
+  .fx-acc .fx-big{ transition:transform .2s cubic-bezier(.22,1,.36,1), box-shadow .2s ease, border-radius .4s cubic-bezier(.22,1,.36,1); }
+  .fx-acc.open-look .fx-big{ border-radius:30px 30px 0 0; border-bottom-color:transparent; box-shadow:inset 0 1px 1px rgba(255,255,255,.55); }
+  body.dark .fx-acc.open-look .fx-big{ box-shadow:inset 0 1px 1px rgba(255,255,255,.12); }
+  .fx-acc.moving .fx-acc-in *{ -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }   /* Unschärfe der inneren Karten pausiert während der Bewegung – bleibt auf dem Handy flüssig */
+  .fx-acc.open .fx-big:active{ transform:none; }
+  .fx-acc .fx-big-go svg{ transition:transform .5s cubic-bezier(.22,1,.36,1); }
+  .fx-acc.open-look .fx-big-go svg{ transform:rotate(180deg); }
+  .fx-acc-body{ display:none; }
+  .fx-acc.open .fx-acc-body{
+    display:block; overflow:hidden; border-radius:0 0 30px 30px;
+    border:1px solid var(--glass-border); border-top:none;
+    background:linear-gradient(180deg, color-mix(in srgb, var(--tint) 9%, transparent), transparent 260px), var(--glass-bg);
+    box-shadow:var(--glass-shadow);
+  }
+  body.glass-bg .fx-acc.open .fx-acc-body{ background:linear-gradient(180deg, color-mix(in srgb, var(--tint) 9%, transparent), transparent 260px), var(--glass-bg-solid-ish); }
+  .fx-acc-in{ padding:14px 14px 4px 14px; opacity:0; transform:translateY(-14px); transition:opacity .22s ease, transform .3s ease; }
+  .fx-acc.open-look .fx-acc-in{ opacity:1; transform:none; }
+  .fx-acc.open-look.moving .fx-acc-in{ animation:fxAccIn .6s cubic-bezier(.22,1,.36,1) both; }
+  @keyframes fxAccIn{ from{ opacity:0; transform:translateY(-18px); } to{ opacity:1; transform:none; } }
+  .fx-acc-close{
+    display:flex; align-items:center; justify-content:center; gap:6px; margin:10px auto 16px auto; min-height:44px; padding:8px 18px; cursor:pointer;
+    border-radius:999px; border:1px solid var(--glass-border); background:var(--glass-bg-strong); color:var(--text); font-size:13.5px; font-weight:700;
+  }
+  .fx-root .fx-acc-close{ font-size:13.5px; font-weight:700; }
+  .fx-acc-close svg{ transform:rotate(180deg); }
   @keyframes fxSheen{ 0%, 78%{ transform:skewX(-18deg) translateX(0); } 100%{ transform:skewX(-18deg) translateX(560%); } }
   .fx-mini-grid{ display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:12px; margin-bottom:6px; }
   .fx-tile{
@@ -2842,18 +2881,9 @@
   .fx-tile > svg{ color:var(--fx-accent-ink); margin-bottom:4px; }
   .fx-tile-t{ font-size:14.5px; font-weight:750; line-height:1.25; }
   .fx-tile-s2{ font-size:12px; color:var(--text-soft); line-height:1.35; }
-  .fx-cross{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin:22px 0 6px 0; }
-  .fx-tile-s > span{ max-width:100%; text-align:center; overflow-wrap:anywhere; -webkit-hyphens:auto; hyphens:auto; }
-  @media (max-width:359px){ .fx-tile-s{ font-size:11.5px; padding:10px 4px; } }
-  .fx-tile-s{
-    display:flex; flex-direction:column; align-items:center; gap:6px; padding:12px 6px; min-height:72px; cursor:pointer;
-    border-radius:20px; border:1px solid var(--glass-border); background:var(--glass-bg); color:var(--text); font-size:12.5px; font-weight:700;
-    -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
-  }
-  .fx-tile-s svg{ color:var(--fx-accent-ink); }
   .fx-anim .fx-big, .fx-anim .fx-tile, .fx-anim .fx-prog, .fx-anim .fx-banner{ animation:fxUp .5s cubic-bezier(.22,1,.36,1) both; }
-  .fx-anim .fx-big:nth-child(2){ animation-delay:.06s; }
-  .fx-anim .fx-big:nth-child(3){ animation-delay:.12s; }
+  .fx-anim .fx-acc:nth-child(2) .fx-big{ animation-delay:.06s; }
+  .fx-anim .fx-acc:nth-child(3) .fx-big{ animation-delay:.12s; }
   .fx-anim .fx-tile:nth-child(2){ animation-delay:.04s; }
   .fx-anim .fx-tile:nth-child(3){ animation-delay:.08s; }
   .fx-anim .fx-tile:nth-child(4){ animation-delay:.12s; }
@@ -8768,7 +8798,7 @@ ${escapeHtml(txt)}</textarea></div>
     { id:"winklern",    cat:"berg", bl:"Kärnten", slug:"winklern",         title:"Winklern im Mölltal",          sub:"Penzelberg, 1.370 m",            kw:"moelltal kaernten" },
     { id:"matrei2",     cat:"berg", bl:"Osttirol", slug:"strumerhof",       title:"Matrei – Strumerhof",          sub:"Blick nach Südosten",            kw:"osttirol" },
     { id:"moelltaler2", cat:"berg", bl:"Kärnten", slug:"gletscher-alteck", title:"Mölltaler Gletscher – Alteck", sub:"Bergstation Altecklift",         kw:"moelltal flattach kaernten gletscher ski" },
-    { id:"thurntaler",  cat:"berg", bl:"Osttirol", link:"https://www.bergfex.com/sillian/webcams/", title:"Thurntaler (Sillian)", sub:"Öffnet die externe Live-Seite", kw:"sillian hochpustertal osttirol ski" },
+    { id:"thurntaler",  cat:"berg", bl:"Osttirol", link:"https://www.bergfex.com/sillian/webcams/c10133/", title:"Thurntaler (Sillian)", sub:"Bergstation 6er-Sesselbahn, 2.408 m · öffnet bergfex", kw:"sillian hochpustertal osttirol ski sesselbahn bergfex" },
     // ---- Autobahn (öffnet die offizielle Live-Seite, kein Einbetten möglich) ----
     { id:"a1-salzburg",   cat:"autobahn", bl:"Salzburg", link:"https://auto-motor.at/Auto-Service/Autobahn-Webcams-Oesterreich/Webcams-A1-Westautobahn.html",
       title:"A1 Westautobahn · Salzburg", sub:"Wals, Knoten Salzburg, Walserberg", kw:"a1 west westautobahn salzburg wals walserberg knoten flughafen" },
@@ -17458,6 +17488,11 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
         url: "https://www.who.int/publications/i/item/9789240015128",
         used: "Erwachsene: 150–300 Min. mäßige Ausdauerbewegung pro Woche und an mindestens 2 Tagen Kräftigung aller großen Muskelgruppen; Sitzzeiten unterbrechen."
       },
+      "acsm-2026": {
+        title: "Resistance Training Guidelines, Update 2026", org: "ACSM – American College of Sports Medicine (USA)",
+        url: "https://acsm.org/resistance-training-guidelines-update-2026/",
+        used: "Alle großen Muskelgruppen mindestens zweimal pro Woche trainieren; Training bis zum völligen Muskelversagen bringt keinen verlässlichen Vorteil; Training zu Hause wirkt ebenfalls."
+      },
       "who-2020-bjsm": {
         title: "World Health Organization 2020 guidelines on physical activity and sedentary behaviour (Bull et al., Br J Sports Med 2020)", org: "PubMed Central",
         url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC7719906/",
@@ -17667,9 +17702,13 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
         return out;
       }
       function ground(J){ let low = -Infinity; pts(J).forEach(([p, r])=>{ low = Math.max(low, p[1] + r); }); shift(J, 0, -low); }
-      function bbox(frames, upperOnly){
+      function bbox(frames, upperOnly, load){
         let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
         frames.forEach((J)=> pts(J, upperOnly).forEach(([p, r])=>{
+          x0 = Math.min(x0, p[0] - r); x1 = Math.max(x1, p[0] + r); y0 = Math.min(y0, p[1] - r); y1 = Math.max(y1, p[1] + r);
+        }));
+        if(load) frames.forEach((J)=> [J.W1, J.W2].forEach((p)=>{
+          const r = LOAD_R[load] || 0;
           x0 = Math.min(x0, p[0] - r); x1 = Math.max(x1, p[0] + r); y0 = Math.min(y0, p[1] - r); y1 = Math.max(y1, p[1] + r);
         }));
         return { x0, y0, x1, y1, w: x1 - x0, h: y1 - y0 };
@@ -17683,7 +17722,24 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
       }
 
       // Formen eines Bildes – immer dieselbe Reihenfolge, damit sie sich animieren lassen
-      function shapes(J, hl){
+      // Gewicht in den Händen (fig.load): bar = Langhantel von der Seite, db = Kurzhantel je Hand, db1 = nur vordere Hand,
+      // goblet = eine Kurzhantel vor der Brust, pads = Polster der Butterfly-Maschine
+      const LOAD_R = { bar: 15, db: 10, db1: 7, goblet: 9, pads: 7 };
+      function loadShapes(J, load, list, line){
+        if(load === "bar"){
+          list.push({ tag: "circle", cls: "fx-load fx-load-plate", sw: 2.5, a: { cx: J.W1[0], cy: J.W1[1], r: 13.5 } });
+          list.push({ tag: "circle", cls: "fx-load-hub", a: { cx: J.W1[0], cy: J.W1[1], r: 3 } });
+        }else if(load === "pads"){
+          line(J.E1, J.W1, 8, "fx-load"); line(J.E2, J.W2, 8, "fx-load");
+        }else if(load === "goblet"){
+          const x = J.W1[0], y = J.W1[1];
+          line([x, y - 5], [x, y + 7], 3.5, "fx-load"); line([x - 4, y - 6], [x + 4, y - 6], 5, "fx-load"); line([x - 4, y + 8], [x + 4, y + 8], 5, "fx-load");
+        }else (load === "db1" ? [J.W1] : [J.W2, J.W1]).forEach((p)=>{
+          const x = p[0], y = p[1];
+          line([x - 7, y], [x + 7, y], 3.5, "fx-load"); line([x - 7, y - 4], [x - 7, y + 4], 5, "fx-load"); line([x + 7, y - 4], [x + 7, y + 4], 5, "fx-load");
+        });
+      }
+      function shapes(J, hl, load){
         const list = [];
         const line = (p, q, sw, cls)=> list.push({ tag: "line", cls, sw, a: { x1: p[0], y1: p[1], x2: q[0], y2: q[1] } });
         const P = J.P;
@@ -17703,6 +17759,7 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
         line(J.H1, J.K1, SW.thigh, "fx-b"); line(J.K1, J.A1, SW.shin, "fx-b"); line(J.A1, J.T1, SW.foot, "fx-b");
         line(J.S1, J.E1, SW.upper, "fx-b"); line(J.E1, J.W1, SW.fore, "fx-b");
         (hl || []).forEach((k)=> highlight(k, J, list));
+        if(load) loadShapes(J, load, list, line);
         return list;
       }
       function highlight(key, J, list){
@@ -17810,7 +17867,7 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
         const ak = fig.anchor || "hip";
         const ref = frames[0][ak];
         all.forEach((J)=>{ const dx = ref[0] - J[ak][0]; if(dx) shift(J, dx, 0); });
-        const box = bbox(frames.concat(extra), crop);
+        const box = bbox(frames.concat(extra), crop, fig.load);
         const pad = 7;
         let s, ox, oy;
         if(crop){
@@ -17834,15 +17891,27 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
           }else if(pr.k === "bench"){
             const sp = X(propPose.S1), ty = sp[1] + 8 * s, xl = sp[0] - 36 * s, xr = sp[0] + 7 * s;
             out.push('<rect class="fx-prop fx-prop-fill" x="' + r1(xl) + '" y="' + r1(ty) + '" width="' + r1(xr - xl) + '" height="' + r1(Math.max(4, FLOOR - ty)) + '" rx="3"/>');
+          }else if(pr.k === "pad"){
+            // Bankpolster unter dem Körper: von Gelenk a nach b, dazu zwei Beine; waagrecht (y/dy) oder entlang des Rumpfs
+            const n = pr.side > 0 ? propPose.fwd : propPose.back;
+            let a = propPose[pr.a], b = propPose[pr.b];
+            if(pr.y){ const y = propPose[pr.y][1] + SW.thigh / 2 + 3; a = [a[0], y]; b = [b[0], y]; }
+            else{ a = add(a, n, SW.torso / 2 + 3.5); b = add(b, n, SW.torso / 2 + 3.5); }
+            const p = X(a), q = X(b), leg = (f)=>{ const m = mix(p, q, f); return "M" + fp(m) + "L" + r1(m[0]) + " " + FLOOR; };
+            out.push('<path class="fx-prop" d="' + leg(0.18) + leg(0.85) + '"/><path class="fx-prop fx-pad" d="M' + fp(p) + "L" + fp(q) + '"/>');
+          }else if(pr.k === "back"){
+            // Rückenlehne hinter der Figur (Frontansicht)
+            const c = X(propPose.top), w2 = 15 * s;
+            out.push('<rect class="fx-prop fx-prop-fill" x="' + r1(c[0] - w2) + '" y="' + r1(c[1] - 8 * s) + '" width="' + r1(2 * w2) + '" height="' + r1(H - c[1] + 8 * s) + '" rx="8"/>');
           }else if(pr.k === "wall"){
             const jp = X(propPose[pr.j || "W1"]), x = jp[0] + (pr.dx || 0) * s, w = 7;
             out.push('<rect class="fx-wall" x="' + r1(pr.dx < 0 ? x - w : x) + '" y="6" width="' + w + '" height="' + (FLOOR - 5) + '" rx="2"/>');
           }
         });
         out.push('<g transform="translate(' + r1(ox) + " " + r1(oy) + ") scale(" + Math.round(s * 1000) / 1000 + ')">');
-        if(ghost) out.push('<g class="fx-ghost">' + shapes(extra[0], null).map((sh)=> shapeSvg(sh)).join("") + "</g>");
+        if(ghost) out.push('<g class="fx-ghost">' + shapes(extra[0], null, fig.load).map((sh)=> shapeSvg(sh)).join("") + "</g>");
         const hlKeys = opt.hl === false ? null : (Array.isArray(opt.hl) ? opt.hl : fig.hl);   // hervorgehobene Zielmuskeln
-        const lists = frames.map((J)=> shapes(J, hlKeys));
+        const lists = frames.map((J)=> shapes(J, hlKeys, fig.load));
         const base = lists[0];
         base.forEach((sh, i)=>{
           let anim = "";
@@ -18281,6 +18350,127 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
         fig: { v: "f", floor: "line", move: 1.6, hold: 0.6, poses: [pz(PZ.FSTAND, { a1: [270, 0], a2: [90, 0] }), pz(PZ.FSTAND, { a1: [332, 348], a2: [28, 12] })] }
       }
     ];
+
+    /* ─────────────────────────────────────────────────────────────────────────────────────────────
+       Fitness & Gesundheit 2.0 · 30_geraete.js – Übungen mit den Geräten zu Hause
+       (Butterfly-Maschine, Kurzhanteln, Langhantel, Flach- und Schrägbank). Felder wie in 30_exercises.js,
+       dazu equip (Schlüssel aus EQUIP, erscheint unter „Du brauchst“). fig.load zeichnet das Gewicht in die Hände.
+       ───────────────────────────────────────────────────────────────────────────────────────────── */
+    const EQUIP = { butterfly: "Butterfly-Maschine", kh: "Kurzhanteln", lh: "Langhantel", flach: "Flachbank", schraeg: "Schrägbank" };
+    const HOME_SRC = ["acsm-2026", "who-2020"];
+    const HOME_LIE = { t: 270, h: 272, l1: [104, 184, 90], l2: [106, 185, 90] };
+    const HOME_INCL = { t: 308, h: 312, l1: [97, 182, 90], l2: [99, 183, 90] };
+    EXERCISES.push(
+      {
+        id: "goblet-squat", name: "Kniebeuge mit Kurzhantel (Goblet Squat)", type: "kraft", areas: ["beine", "gesaess", "rumpf"], mt: ["quads", "glutes", "core"], equip: ["kh"],
+        muscles: ["Oberschenkel vorn", "Gesäß", "Rumpf"], level: 2, mode: "reps", sets: [2, 3], reps: [10, 12], rest: 75, tempo: 4,
+        desc: "Kniebeuge mit einer Kurzhantel vor der Brust. Das Gewicht vorn hilft, den Oberkörper aufrecht zu halten.",
+        start: "Etwas mehr als hüftbreit stehen, Füße leicht nach außen. Eine Kurzhantel senkrecht mit beiden Händen dicht vor der Brust halten.",
+        steps: ["Bauch anspannen, Hüfte nach hinten und unten schieben.", "So tief gehen, wie der Rücken gerade bleibt und die Fersen am Boden sind.", "Unten kurz halten.", "Über die ganze Fußsohle wieder aufrichten."],
+        form: "Brust offen, Rücken gerade, Knie zeigen in Richtung der Zehen. Die Hantel bleibt nah am Körper.",
+        breath: "Runter einatmen, hoch ausatmen.",
+        mistakes: ["Knie fallen nach innen.", "Fersen heben ab.", "Hantel wandert vom Körper weg."],
+        easier: "Ohne Gewicht oder nur halb so tief.", harder: "3 Sekunden absenken oder etwas mehr Gewicht.",
+        safety: "Bei Kniebeschwerden nur so tief, wie es schmerzfrei geht.",
+        src: HOME_SRC, srcNote: "general", cue: "Hantel nah an die Brust, Rücken gerade, Knie über den Zehen.",
+        fig: { v: "s", floor: "line", anchor: "A1", load: "goblet", move: 1.4, hold: 0.6, poses: [pz(PZ.STAND, { a1: [172, 22], a2: [173, 22] }), { t: 30, h: 20, a1: [168, 32], a2: [169, 32], l1: [118, 206, 90], l2: [120, 207, 90] }] }
+      },
+      {
+        id: "bench-press", name: "Bankdrücken mit Langhantel", type: "kraft", areas: ["ganz", "bws"], mt: ["chest", "shoulders", "arms"], equip: ["lh", "flach"],
+        muscles: ["Brust", "vordere Schulter", "Trizeps"], level: 2, mode: "reps", sets: [2, 3], reps: [8, 10], rest: 90, tempo: 4,
+        desc: "Grundübung für Brust, Schultern und Trizeps auf der flachen Bank.",
+        start: "Rücklings auf die Flachbank legen, Augen unter der Stange, Füße fest am Boden. Stange etwas breiter als schulterbreit fassen.",
+        steps: ["Schulterblätter nach hinten und unten ziehen, Stange aus der Ablage heben.", "Langsam zur unteren Brust absenken.", "Kurz über der Brust anhalten.", "Gleichmäßig nach oben drücken, bis die Arme fast gestreckt sind."],
+        form: "Daumen umschließt die Stange, Handgelenke gerade. Ellbogen etwa 45° vom Körper weg, nicht im rechten Winkel.",
+        breath: "Beim Absenken einatmen, beim Drücken ausatmen.",
+        mistakes: ["Stange auf der Brust abprallen lassen.", "Ellbogen weit nach außen.", "Gesäß hebt von der Bank ab."],
+        easier: "Nur die leere Stange oder zwei leichte Kurzhanteln.", harder: "3 Sekunden absenken oder etwas mehr Gewicht.",
+        safety: "Allein nie bis zum letzten Versuch drücken. Sicherheitsablagen unter Brusthöhe einstellen. Hast du keine, nimm zwei Kurzhanteln statt der Langhantel.",
+        src: HOME_SRC, srcNote: "general", cue: "Schulterblätter fest, langsam ab, gleichmäßig hoch.",
+        fig: { v: "s", floor: "line", anchor: "A1", load: "bar", move: 1.5, hold: 0.5, props: [{ k: "pad", a: "head", b: "hip" }], poses: [pz(HOME_LIE, { a1: [[128, 0.75], 0], a2: [[128, 0.75], 0] }), pz(HOME_LIE, { a1: [4, 2], a2: [4, 2] })] }
+      },
+      {
+        id: "db-row", name: "Rudern einarmig mit Kurzhantel", type: "kraft", areas: ["bws", "ruecken"], mt: ["upperback", "arms", "shoulders"], equip: ["kh", "flach"],
+        muscles: ["breiter Rückenmuskel", "Muskeln zwischen den Schulterblättern", "Bizeps"], level: 1, mode: "reps", sides: true, sets: [2, 3], reps: [10, 12], rest: 60, tempo: 3,
+        desc: "Zugübung für den oberen Rücken und Gegengewicht zum Bankdrücken. Der Rumpf ist auf der Bank abgestützt.",
+        start: "Ein Knie und die Hand derselben Seite auf die Flachbank, der andere Fuß steht am Boden. Rücken gerade, Hantel hängt am gestreckten Arm.",
+        steps: ["Bauch anspannen, Schulter vom Ohr wegziehen.", "Ellbogen dicht am Körper nach hinten Richtung Hüfte ziehen.", "Oben kurz halten.", "Langsam ablassen. Erst eine Seite fertig, dann wechseln."],
+        form: "Rücken bleibt gerade wie ein Tisch, der Oberkörper dreht sich nicht mit.",
+        breath: "Beim Ziehen ausatmen, beim Ablassen einatmen.",
+        mistakes: ["Mit Schwung reißen.", "Oberkörper aufdrehen.", "Schulter zum Ohr ziehen."],
+        easier: "Weniger Gewicht oder kleinerer Bewegungsweg.", harder: "Oben 2 Sekunden halten oder etwas mehr Gewicht.",
+        src: HOME_SRC, srcNote: "general", cue: "Ellbogen zur Hüfte ziehen, Rücken bleibt ruhig.",
+        fig: { v: "s", floor: "line", anchor: "A1", load: "db1", move: 1.2, hold: 0.5, props: [{ k: "pad", a: "A2", b: "W2", y: "K2", dy: 6 }], poses: [{ t: 76, h: 86, a1: [180, 180], a2: [168, 172], l1: [184, 180, 90], l2: [172, 270, 270] }, { t: 76, h: 86, a1: [282, 184], a2: [168, 172], l1: [184, 180, 90], l2: [172, 270, 270] }] }
+      },
+      {
+        id: "db-shoulder-press", name: "Schulterdrücken mit Kurzhanteln", type: "kraft", areas: ["nacken", "bws"], mt: ["shoulders", "arms"], equip: ["kh", "schraeg"],
+        muscles: ["Schultern", "Trizeps", "oberer Rücken"], level: 2, mode: "reps", sets: [2, 3], reps: [8, 10], rest: 75, tempo: 4,
+        desc: "Kräftigt die Schultern für Arbeiten über Kopf. Im Sitzen mit Lehne ist der untere Rücken entlastet.",
+        start: "Lehne der Schrägbank fast senkrecht stellen, mit dem Rücken anlehnen. Kurzhanteln neben den Schultern, Handflächen nach vorn.",
+        steps: ["Bauch anspannen, Rücken bleibt an der Lehne.", "Hanteln nach oben drücken, bis die Arme fast gestreckt sind.", "Oben kurz halten.", "Langsam bis auf Schulterhöhe absenken."],
+        form: "Unterarme bleiben senkrecht, Schultern weg von den Ohren, kein Hohlkreuz.",
+        breath: "Beim Drücken ausatmen, beim Absenken einatmen.",
+        mistakes: ["Ins Hohlkreuz ausweichen.", "Hanteln oben zusammenschlagen.", "Zu schnell absenken."],
+        easier: "Leichtere Hanteln oder ein Arm nach dem anderen.", harder: "3 Sekunden absenken oder etwas mehr Gewicht.",
+        safety: "Zwickt es in der Schulter: Bewegungsweg verkleinern oder die Übung auslassen.",
+        src: HOME_SRC, srcNote: "general", cue: "Senkrecht hochdrücken, Rücken bleibt an der Lehne.",
+        fig: { v: "f", crop: "upper", load: "db", move: 1.4, hold: 0.5, props: [{ k: "back" }], poses: [pz(PZ.FSTAND, { a1: [248, 0], a2: [112, 0] }), pz(PZ.FSTAND, { a1: [340, 8], a2: [20, 352] })] }
+      },
+      {
+        id: "deadlift", name: "Kreuzheben mit Langhantel", type: "kraft", areas: ["ruecken", "gesaess", "beine"], mt: ["hamstrings", "glutes", "lowback"], equip: ["lh"],
+        muscles: ["Beinrückseite", "Gesäß", "Rückenstrecker"], level: 2, mode: "reps", sets: [2, 3], reps: [8, 8], rest: 90, tempo: 4,
+        desc: "Heben mit geradem Rücken und Kraft aus der Hüfte. Dieselbe Bewegung wie beim richtigen Heben auf der Baustelle.",
+        start: "Hüftbreit an die Stange stellen, sie liegt über der Mitte der Füße. Knie beugen, Stange schulterbreit fassen, Rücken gerade, Arme lang.",
+        steps: ["Bauch fest anspannen, Brust leicht anheben.", "Füße in den Boden drücken, die Stange bleibt dicht an den Beinen.", "Oben gerade stehen, Gesäß anspannen.", "Hüfte nach hinten schieben und die Stange kontrolliert ablegen."],
+        form: "Der Rücken bleibt vom Anfang bis zum Ende gerade. Hüfte und Schultern kommen gleichzeitig hoch.",
+        breath: "Unten einatmen und Bauch anspannen, beim Aufrichten ausatmen.",
+        mistakes: ["Rundrücken.", "Stange weit weg vom Körper.", "Oben ins Hohlkreuz lehnen."],
+        easier: "Stange erhöht ablegen (zum Beispiel auf Scheiben) oder leichte Kurzhanteln.", harder: "Langsamer ablassen, erst danach etwas mehr Gewicht.",
+        safety: "Leicht anfangen und die Technik üben. Bei Rückenschmerzen auslassen und „Hüftbeuge-Technik“ ohne Gewicht machen.",
+        src: ["acsm-2026", "hse-mh"], srcNote: "general", cue: "Rücken gerade, Stange nah am Bein, Hüfte nach vorn.",
+        fig: { v: "s", floor: "line", anchor: "A1", load: "bar", move: 1.6, hold: 0.6, poses: [{ t: 68, h: 66, a1: [186, 186], a2: [186, 186], l1: [115, 205, 90], l2: [116, 206, 90] }, pz(PZ.STAND, { a1: [174, 176], a2: [174, 176] })] }
+      },
+      {
+        id: "incline-db-press", name: "Schrägbankdrücken mit Kurzhanteln", type: "kraft", areas: ["ganz", "bws"], mt: ["chest", "shoulders", "arms"], equip: ["kh", "schraeg"],
+        muscles: ["obere Brust", "vordere Schulter", "Trizeps"], level: 2, mode: "reps", sets: [2, 3], reps: [8, 10], rest: 75, tempo: 4,
+        desc: "Drücken auf der schrägen Bank: trainiert den oberen Teil der Brust und die Schultern.",
+        start: "Lehne auf etwa 30 bis 45° stellen, Füße fest am Boden. Kurzhanteln seitlich auf Brusthöhe halten.",
+        steps: ["Schulterblätter nach hinten und unten ziehen.", "Hanteln nach oben drücken, bis die Arme fast gestreckt sind.", "Oben kurz halten.", "Langsam bis auf Brusthöhe absenken."],
+        form: "Handgelenke gerade, Ellbogen etwa 45° vom Körper weg, unterer Rücken ohne starkes Hohlkreuz.",
+        breath: "Beim Drücken ausatmen, beim Absenken einatmen.",
+        mistakes: ["Lehne zu steil.", "Hanteln fallen lassen statt absenken.", "Schultern zu den Ohren ziehen."],
+        easier: "Leichtere Hanteln.", harder: "3 Sekunden absenken oder etwas mehr Gewicht.",
+        src: HOME_SRC, srcNote: "general", cue: "Schulterblätter fest, Hanteln ruhig nach oben.",
+        fig: { v: "s", floor: "line", anchor: "A1", load: "db", move: 1.5, hold: 0.5, props: [{ k: "pad", a: "head", b: "hip" }], poses: [pz(HOME_INCL, { a1: [[165, 0.8], 0], a2: [[165, 0.8], 0] }), pz(HOME_INCL, { a1: [6, 3], a2: [6, 3] })] }
+      },
+      {
+        id: "incline-db-row", name: "Rudern auf der Schrägbank", type: "kraft", areas: ["bws", "ruecken"], mt: ["upperback", "arms", "shoulders"], equip: ["kh", "schraeg"],
+        muscles: ["Muskeln zwischen den Schulterblättern", "breiter Rückenmuskel", "Bizeps"], level: 1, mode: "reps", sets: [2, 3], reps: [10, 12], rest: 60, tempo: 4,
+        desc: "Rudern mit der Brust auf der Lehne. Der untere Rücken muss dabei nicht halten, gut nach dem Kreuzheben.",
+        start: "Lehne auf etwa 45° stellen, mit der Brust darauf legen, Füße am Boden. Kurzhanteln hängen an gestreckten Armen.",
+        steps: ["Schultern von den Ohren wegziehen.", "Ellbogen nach hinten oben ziehen und die Schulterblätter zusammenführen.", "Oben kurz halten.", "Langsam ablassen, bis die Arme gestreckt sind."],
+        form: "Die Brust bleibt auf der Lehne, der Nacken ist lang.",
+        breath: "Beim Ziehen ausatmen, beim Ablassen einatmen.",
+        mistakes: ["Oberkörper von der Lehne abheben.", "Mit Schwung ziehen.", "Kopf in den Nacken legen."],
+        easier: "Leichtere Hanteln oder ein Arm nach dem anderen.", harder: "Oben 2 Sekunden halten oder etwas mehr Gewicht.",
+        src: HOME_SRC, srcNote: "general", cue: "Brust bleibt auf der Bank, Schulterblätter zusammen.",
+        fig: { v: "s", floor: "line", anchor: "A1", load: "db", move: 1.3, hold: 0.6, props: [{ k: "pad", a: "hip", b: "top", side: 1 }], poses: [{ t: 48, h: 55, a1: [180, 180], a2: [180, 180], l1: [205, 200, 90], l2: [207, 202, 90] }, { t: 48, h: 55, a1: [262, 176], a2: [260, 176], l1: [205, 200, 90], l2: [207, 202, 90] }] }
+      },
+      {
+        id: "butterfly", name: "Butterfly an der Maschine", type: "kraft", areas: ["ganz", "bws"], mt: ["chest", "shoulders"], equip: ["butterfly"],
+        muscles: ["Brust", "vordere Schulter"], level: 1, mode: "reps", sets: [2, 3], reps: [10, 12], rest: 60, tempo: 4,
+        desc: "Die Arme werden vor der Brust zusammengeführt. Die Maschine gibt den Weg vor, das macht die Übung einfach und sicher.",
+        start: "Sitz so einstellen, dass die Griffe oder Polster auf Brusthöhe sind. Rücken an die Lehne, Füße fest am Boden, Arme seitlich.",
+        steps: ["Schulterblätter leicht nach hinten ziehen.", "Arme gleichmäßig vor der Brust zusammenführen.", "Vorn 1 Sekunde halten und die Brust anspannen.", "Langsam öffnen, nur so weit, wie es in der Schulter angenehm ist."],
+        form: "Rücken bleibt an der Lehne, Schultern bleiben unten.",
+        breath: "Beim Zusammenführen ausatmen, beim Öffnen einatmen.",
+        mistakes: ["Arme zu weit nach hinten ziehen lassen.", "Gewicht zurückschnellen lassen.", "Schultern nach vorn rollen."],
+        easier: "Weniger Gewicht oder kleinerer Bewegungsweg.", harder: "Vorn 3 Sekunden halten oder eine Stufe mehr Gewicht.",
+        safety: "Zieht es vorn in der Schulter: Startposition der Arme weiter vorn einstellen.",
+        src: HOME_SRC, srcNote: "general", cue: "Arme ruhig zusammenführen, vorn kurz halten.",
+        fig: { v: "f", crop: "upper", load: "pads", thumb: 0, move: 1.5, hold: 0.7, props: [{ k: "back" }], poses: [pz(PZ.FSTAND, { a1: [262, [0, 0.7]], a2: [98, [0, 0.7]] }), pz(PZ.FSTAND, { a1: [[150, 0.5], [0, 0.7]], a2: [[210, 0.5], [0, 0.7]] })] }
+      }
+    );
 
     /* ─────────────────────────────────────────────────────────────────────────────────────────────
        Fitness & Gesundheit 2.0 · 31_exercises.js – Übungs-Datenbank, Teil 2:
@@ -18787,6 +18977,8 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
       "glute-bridge": "Brücke Gesäßbrücke Schulterbrücke Po heben", "single-leg-bridge": "Brücke einbeinig Gesäßbrücke", "hip-thrust-bench": "Brücke Bank Gesäß",
       "bird-dog": "Vierfüßlerstand Arm Bein diagonal", "dead-bug": "toter Käfer", "plank": "Brett Planke Stütz", "plank-knee": "Brett Planke Stütz",
       "side-plank": "seitlicher Unterarmstütz Side Plank", "side-plank-knee": "Seitplanke seitlicher Unterarmstütz", "squat": "Squat Hocke",
+      "goblet-squat": "Squat Hocke Hantel", "bench-press": "Bench Press Drückbank", "db-row": "Row Rudern Latissimus", "db-shoulder-press": "Shoulder Press Überkopfdrücken",
+      "deadlift": "Deadlift", "incline-db-press": "Incline Press Schrägbank", "incline-db-row": "Row Latissimus", "butterfly": "Pec Deck Fliegende Brustmaschine",
       "split-squat": "Lunge Ausfallschritt", "wall-sit": "Wandsitz Stuhl an der Wand", "wall-pushup": "Liegestütze Push-up", "knee-pushup": "Liegestütze Push-up",
       "calf-raise": "Zehenstand Calf Raise", "child-pose": "Kindeshaltung Päckchen", "down-dog": "Hund Downward Dog", "savasana": "Totenstellung Entspannung",
       "belly-breathing": "Atmung Bauchatmung Zwerchfell Atemübung", "hip-flexor-stretch": "Psoas Hüftbeuger", "hamstring-stretch-supine": "Oberschenkelrückseite Ischiocrurale",
@@ -18811,13 +19003,32 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
        Ein Programm ist eine Liste von Übungen mit Dosierung. compileSteps() macht daraus die genaue
        Schrittfolge (Vorbereitung, Übung, Seitenwechsel, Satz, Satzpause, Übergang). Die angezeigte Dauer
        wird immer aus dieser Schrittfolge berechnet – nie geschätzt oder fest eingetragen.
-       Felder: id, kind (yoga|training|site|quick|custom|single), name, short, desc, focus (Bereiche),
+       Felder: id, kind (home|yoga|training|site|quick|custom|single), name, short, desc, focus (Bereiche),
        level 1–3, intensity 1–3, range [min, max] Minuten (Zielkorridor Anfänger, wird getestet), rangeAdv (Fortgeschrittene),
        sets [Anfänger, Fortgeschritten] (Satzzahl für das ganze Programm, optional), prep, trans
        (Übergang zwischen Übungen, s), sw (Seitenwechsel, s), tags, safety, items [{ ex, sec | sets/reps/hold,
        rest, adv (Übung für Fortgeschrittene), note }].
        ───────────────────────────────────────────────────────────────────────────────────────────── */
+    const HOME_SAFETY = "Gewicht so wählen, dass am Satzende noch 2 bis 3 saubere Wiederholungen gehen würden. Schaffst du alle Sätze sauber, nimm beim nächsten Mal etwas mehr. Vor dem ersten Satz mit Hanteln einmal ganz leicht aufwärmen.";
     const PROGRAMS = [
+      /* ── WOCHENENDPLAN MIT DEN GERÄTEN ZU HAUSE (Freitag + Sonntag, Samstag frei) ─────────────── */
+      {
+        id: "home-fri", kind: "home", name: "Freitag: Ganzkörper A", short: "Kniebeuge, Bankdrücken, Rudern, Schultern",
+        desc: "Erster Ganzkörpertag nach der Arbeitswoche: Beine, Brust, Rücken, Schultern und Rumpf mit Kurzhanteln und Langhantel. Davor kurz aufwärmen, danach dehnen.",
+        focus: ["ganz", "beine", "bws"], level: 2, intensity: 3, range: [18, 26], rangeAdv: [28, 38], tags: ["kraft", "geraete"],
+        prep: 10, trans: 45, sw: 5, safety: HOME_SAFETY,
+        items: [{ ex: "march", sec: 90 }, { ex: "arm-circles", sec: 30 }, { ex: "goblet-squat" }, { ex: "bench-press" }, { ex: "db-row" }, { ex: "db-shoulder-press" },
+          { ex: "plank-knee", adv: "plank" }, { ex: "doorway-stretch", sec: 25 }, { ex: "hip-flexor-stretch", sec: 30 }]
+      },
+      {
+        id: "home-sun", kind: "home", name: "Sonntag: Ganzkörper B", short: "Kreuzheben, Schrägbank, Rudern, Butterfly",
+        desc: "Zweiter Ganzkörpertag mit anderen Übungen: Heben aus der Hüfte, Brust auf der Schrägbank und an der Butterfly-Maschine, oberer Rücken, Beine und Bauch.",
+        focus: ["ganz", "ruecken", "bws"], level: 2, intensity: 3, range: [20, 28], rangeAdv: [33, 43], tags: ["kraft", "geraete"],
+        prep: 10, trans: 45, sw: 5, safety: HOME_SAFETY,
+        items: [{ ex: "march", sec: 90 }, { ex: "hip-hinge", sec: 40, note: "Ohne Gewicht, als Vorbereitung auf das Kreuzheben." }, { ex: "deadlift" }, { ex: "incline-db-press" },
+          { ex: "incline-db-row" }, { ex: "butterfly" }, { ex: "split-squat" }, { ex: "dead-bug" }, { ex: "child-pose", sec: 45 }]
+      },
+
       /* ── YOGA (zeitgesteuert, Übergang 10 s, Seitenwechsel 5 s) ─────────────────────────────── */
       {
         id: "yoga-morning", kind: "yoga", name: "Morgenmobilisation", short: "Wach werden im Stehen – ohne Matte",
@@ -19002,7 +19213,7 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
     ];
     const PROG = {};
     PROGRAMS.forEach((p)=>{ PROG[p.id] = p; });
-    const KIND_LABEL = { yoga: "Yoga", training: "Training", site: "Baustellen-Modus", quick: "Schnelltraining", custom: "Eigenes Programm", single: "Einzelübung" };
+    const KIND_LABEL = { home: "Meine Geräte", yoga: "Yoga", training: "Training", site: "Baustellen-Modus", quick: "Schnelltraining", custom: "Eigenes Programm", single: "Einzelübung" };
 
     /* ── Dosierung je Übung (Anfänger/Fortgeschritten, Programm-Vorgaben, eigene Anpassung) ─────── */
     function pickLv(v, adv){ return Array.isArray(v) ? v[adv ? 1 : 0] : v; }
@@ -19078,13 +19289,14 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
     function programSec(p, opt){ return totalSec(compileSteps(p, opt)); }
     // Was braucht man? (aus den Illustrationen abgeleitet: Matte, Stuhl, Wand, Bank)
     function programEquip(p){
-      const set = {};
+      const set = {}, gear = {};
       (p.items || []).forEach((it)=>{
         const e = EX[it.ex]; if(!e || !e.fig) return;
+        (e.equip || []).forEach((k)=>{ gear[k] = 1; });
         if(e.fig.floor === "mat") set.mat = 1;
         (e.fig.props || []).forEach((pr)=>{ set[pr.k] = 1; });
       });
-      const out = [];
+      const out = Object.keys(EQUIP).filter((k)=> gear[k]).map((k)=> EQUIP[k]);
       if(set.mat) out.push("Matte oder Teppich");
       if(set.chair) out.push("stabiler Stuhl");
       if(set.wall) out.push("Wand");
@@ -19395,6 +19607,18 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
     function setPlanDay(idx, progId){
       plan().days[idx] = progId ? { prog: progId } : null;
       plan().updatedAt = nowIso();
+      save();
+    }
+    // Wochenendplan mit den eigenen Geräten: Freitag A, Sonntag B – alle anderen Tage bleiben, wie sie sind
+    const HOME_PLAN = { 4: "home-fri", 6: "home-sun" };
+    function homePlanOn(){ return Object.keys(HOME_PLAN).every((i)=>{ const d = plan().days[i]; return !!d && d.prog === HOME_PLAN[i]; }); }
+    function applyHomePlan(){
+      const p = plan();
+      Object.keys(HOME_PLAN).forEach((i)=>{ p.days[i] = { prog: HOME_PLAN[i] }; });
+      const list = p.days.filter(Boolean).map((d)=> getProgram(d.prog)).filter(Boolean);
+      p.goal.sessions = list.length;
+      p.goal.minutes = Math.round(list.reduce((a, x)=> a + programSec(x, compileOpts()), 0) / 60 / 5) * 5;
+      p.updatedAt = nowIso();
       save();
     }
     function setOverride(dateStr, val){
@@ -19893,39 +20117,111 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
 
     /* ─────────────────────────────────────────────────────────────────────────────────────────────
        Fitness & Gesundheit 2.0 · 80_ui.js – Seiten des Fitness-Bereichs
-       Start (Webcams · Training · Yoga), Training, Yoga, Webcams, Ernährung (bisherige Teile),
-       Wochenplan, Fortschritt. Ein Klick-Verteiler je Seite (data-a="…"), keine Inline-Handler (CSP).
+       Start mit den Bereichen Webcams · Training · Yoga zum Aufklappen (gleiche Seite, v0.8.10),
+       dazu eigene Seiten: Ernährung (bisherige Teile), Wochenplan, Fortschritt. Ein Klick-Verteiler je Seite (data-a="…"), keine Inline-Handler (CSP).
        ───────────────────────────────────────────────────────────────────────────────────────────── */
-    const UI = { page: "hub", stack: [], anim: false, seg: { training: "prog", yoga: "prog" },
-      lib: { q: "", type: "", area: "", muscle: "", level: 0, dur: "", fav: false }, planOff: 0, calCursor: null, hist: "all", table: false };
-    const PAGES = {}, AFTER = {};
-    const COVER = { "yoga-morning": "mountain-breath", "yoga-lowback": "knee-hug-double", "yoga-bws": "thread-needle", "yoga-neck": "neck-side-stretch",
+    const newLib = ()=>({ q: "", type: "", area: "", muscle: "", level: 0, dur: "", fav: false });
+    const UI = { page: "hub", stack: [], anim: false, hubScroll: 0, open: { webcams: false, training: false, yoga: false }, seg: { training: "prog", yoga: "prog" },
+      lib: { training: newLib(), yoga: newLib() }, planOff: 0, calCursor: null, hist: "all", table: false };
+    const PAGES = {}, AFTER = {};      // eigene Seiten
+    const PANELS = {}, BIND = {};      // aufklappbare Bereiche der Startseite
+    const COVER = { "home-fri": "bench-press", "home-sun": "butterfly", "yoga-morning": "mountain-breath", "yoga-lowback": "knee-hug-double", "yoga-bws": "thread-needle", "yoga-neck": "neck-side-stretch",
       "yoga-hips": "warrior-2", "yoga-regen": "child-pose", "yoga-full": "down-dog", "tr-back": "bird-dog", "tr-glutes": "glute-bridge", "tr-core": "side-plank",
       "tr-lift": "hip-hinge", "tr-full": "squat", "tr-posture": "wall-angel", "site-before": "arm-circles", "site-break": "standing-back-extension",
       "site-standing": "calf-stretch", "site-after": "knee-rolls", "site-heavy": "savasana", "site-freeday": "dead-bug", "quick-10": "plank-knee" };
-    const TITLES = { hub: "Fitness", webcams: "Webcams", training: "Training", yoga: "Yoga", plan: "Wochenplan", progress: "Fortschritt", food: "Ernährung" };
+    const TITLES = { hub: "Fitness", plan: "Wochenplan", progress: "Fortschritt", food: "Ernährung" };
 
     function stopWebcams(){ try{ if(webcamRefreshTimer){ clearInterval(webcamRefreshTimer); webcamRefreshTimer = null; } }catch(e){} }
-    function scrollTop(){ try{ const m = view.closest("main"); if(m) m.scrollTop = 0; view.scrollTop = 0; }catch(e){} }
+    function scroller(){ return view.closest("main") || view; }
+    function scrollTo(y){ try{ scroller().scrollTop = y; }catch(e){} }
     function nav(page){
       if(!PAGES[page] || page === UI.page) return;
+      if(UI.page === "hub") UI.hubScroll = scroller().scrollTop;
       if(page === "hub") UI.stack = []; else UI.stack.push(UI.page);
       UI.page = page; UI.anim = true;
       renderPage();
-      scrollTop();
+      scrollTo(0);
     }
-    function back(){ UI.page = UI.stack.pop() || "hub"; UI.anim = true; renderPage(); scrollTop(); }
+    function back(){ UI.page = UI.stack.pop() || "hub"; UI.anim = true; renderPage(); scrollTo(UI.page === "hub" ? UI.hubScroll : 0); }
+
+    /* ── Aufklappen: Höhe und Scrollstand laufen in einer gemeinsamen Bewegung ─────────────────── */
+    let accStop = null;                // beendet eine laufende Bewegung sofort (Endzustand)
+    function panelEl(key){ return view.querySelector('.fx-acc[data-key="' + key + '"]'); }
+    function camState(){ return JSON.stringify([WEBCAM_VISIBLE, WEBCAM_ORDER, WEBCAM_FAVORITES]); }
+    function bindPanel(key){
+      const el = panelEl(key);
+      if(!el || !UI.open[key] || !BIND[key]) return;
+      const box = el.querySelector(".fx-acc-in");
+      BIND[key](box);
+      if(key === "webcams") box.__camKey = camState();
+    }
+    function fillPanel(key){ const el = panelEl(key); if(el && UI.open[key]){ el.querySelector(".fx-acc-in").innerHTML = PANELS[key](); bindPanel(key); } }
+    // Kurve wie bei iOS-Blättern: schnell los, weich aus
+    function accEase(t){ return 1 - Math.pow(1 - t, 3); }
+    function toggleAcc(key){
+      const el = panelEl(key);
+      if(!el) return;
+      if(accStop) accStop();
+      const open = !UI.open[key], body = el.querySelector(".fx-acc-body"), m = scroller();
+      const btn = el.querySelector(".fx-big");
+      UI.open[key] = open;
+      if(open) fillPanel(key);
+      btn.setAttribute("aria-expanded", String(open));
+      const finish = ()=>{
+        accStop = null;
+        body.style.height = ""; el.classList.remove("moving");
+        if(!open){ el.classList.remove("open"); el.querySelector(".fx-acc-in").innerHTML = ""; if(key === "webcams") stopWebcams(); }
+      };
+      const s0 = m.scrollTop, mTop = m.getBoundingClientRect().top;
+      const pad = parseFloat(getComputedStyle(m).scrollPaddingTop) || 8;
+      const headY = Math.max(0, s0 + el.getBoundingClientRect().top - mTop - pad);     // Scrollstand, bei dem der Bereich oben anliegt
+      if(open) el.classList.add("open");
+      else el.classList.remove("open-look");
+      if(open) el.classList.add("open-look");
+      const full = body.scrollHeight, seen = m.clientHeight;
+      // Auf: Bereich nach oben holen, wenn er erst im unteren Teil des Bildschirms beginnt. Zu: zurück zur Kopfzeile, falls sie schon weggescrollt ist.
+      const s1 = open ? (headY - s0 > seen * .3 ? headY : s0) : Math.min(s0, headY);
+      const h0 = open ? 0 : (s1 < s0 ? full : Math.min(full, seen)), h1 = open ? Math.min(full, seen) : 0;   // unterhalb des Bildschirms muss nichts bewegt werden
+      if(reducedMotion()){ finish(); if(s1 !== s0) m.scrollTop = s1; return; }
+      el.classList.add("moving");
+      body.style.height = h0 + "px";
+      const ms = open ? 680 : 480;
+      let follow = s1 !== s0, raf = 0, t0 = null;
+      const letGo = ()=>{ follow = false; };                                            // Finger oder Mausrad hat Vorrang
+      const done = ()=>{ cancelAnimationFrame(raf); m.removeEventListener("touchmove", letGo); m.removeEventListener("wheel", letGo); finish(); };
+      m.addEventListener("touchmove", letGo, { passive: true }); m.addEventListener("wheel", letGo, { passive: true });
+      accStop = done;
+      const step = (now)=>{
+        if(!el.isConnected){ done(); return; }
+        if(t0 === null) t0 = now;
+        const t = clamp((now - t0) / ms, 0, 1), e = accEase(t);
+        body.style.height = (h0 + (h1 - h0) * e).toFixed(1) + "px";
+        if(follow) m.scrollTop = s0 + (s1 - s0) * e;
+        if(t < 1) raf = requestAnimationFrame(step); else done();
+      };
+      raf = requestAnimationFrame(step);
+    }
 
     // Einstieg vom Router der App (renderFitness)
     function renderPage(){
       if(!PAGES[UI.page]) UI.page = "hub";
-      if(UI.page !== "webcams") stopWebcams();
+      if(accStop) accStop();
+      const camOn = UI.page === "hub" && UI.open.webcams;
+      if(!camOn) stopWebcams();
+      // Offene Webcams beim Neuzeichnen behalten: sonst laden alle Bilder neu und flackern
+      const oldCam = camOn ? view.querySelector('.fx-acc[data-key="webcams"] .fx-acc-in') : null;
       try{ headerTitle.textContent = TITLES[UI.page] || "Fitness"; }catch(e){}
       view.innerHTML = '<div class="fx-root fx-pg-' + UI.page + (UI.anim && !reducedMotion() ? " fx-anim" : "") + '">' + PAGES[UI.page]() + "</div>";
       UI.anim = false;
       const root = view.querySelector(".fx-root");
       bindRoot(root, ACT);
       if(AFTER[UI.page]) AFTER[UI.page](root);
+      if(UI.page === "hub") Object.keys(UI.open).forEach((key)=>{
+        if(!UI.open[key]) return;
+        const cur = panelEl(key).querySelector(".fx-acc-in");
+        if(key === "webcams" && oldCam && oldCam.childElementCount && oldCam.__camKey === camState()) cur.replaceWith(oldCam);
+        else{ cur.innerHTML = PANELS[key](); bindPanel(key); }
+      });
       miniSync();
     }
     // Ein Klick-Verteiler für eine Seite oder ein Blatt
@@ -19988,11 +20284,6 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
       return '<div class="fx-banner' + (cls ? " " + cls : "") + '">' + '<span class="fx-banner-ic">' + icon(ic, 20) + "</span>" +
         '<div class="fx-banner-t">' + html + "</div>" + (actions ? '<div class="fx-banner-act">' + actions + "</div>" : "") + "</div>";
     }
-    function crossLinks(){
-      return '<div class="fx-cross"><button type="button" class="fx-tile-s" data-a="go" data-p="plan">' + icon("calendar", 20) + "<span>Wochenplan</span></button>" +
-        '<button type="button" class="fx-tile-s" data-a="go" data-p="progress">' + icon("chart", 20) + "<span>Fortschritt</span></button>" +
-        '<button type="button" class="fx-tile-s" data-a="settings">' + icon("gear", 20) + "<span>Einstellungen</span></button></div>";
-    }
     function safetyFoot(){
       return '<div class="fx-foot"><div class="fx-foot-links"><button type="button" class="fx-link" data-a="safety">' + icon("shield", 15) + " Sicherheit & Warnzeichen</button>" +
         '<button type="button" class="fx-link" data-a="sources">' + icon("book", 15) + " Quellen</button></div>" +
@@ -20034,9 +20325,15 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
         if(st.current >= 2) status += " · Serie: " + st.current + " Tage";
       }
       const goal = plan().goal.sessions;
-      const big = (p, ic, title, sub, cls)=> '<button type="button" class="fx-big ' + cls + '" data-a="go" data-p="' + p + '">' +
-        '<span class="fx-big-orb">' + icon(ic, 30) + '</span><span class="fx-big-t"><span class="fx-big-title">' + title + '</span><span class="fx-big-sub">' + sub + "</span></span>" +
-        '<span class="fx-big-go">' + icon("right", 20) + "</span></button>";
+      const big = (p, ic, title, sub, cls)=>{
+        const on = !!UI.open[p];
+        return '<section class="fx-acc fx-acc-' + p + " fx-pg-" + p + (on ? " open open-look" : "") + '" data-key="' + p + '">' +
+          '<button type="button" class="fx-big ' + cls + '" data-a="acc" data-p="' + p + '" aria-expanded="' + on + '" aria-controls="fx-acc-' + p + '">' +
+          '<span class="fx-big-orb">' + icon(ic, 30) + '</span><span class="fx-big-t"><span class="fx-big-title">' + title + '</span><span class="fx-big-sub">' + sub + "</span></span>" +
+          '<span class="fx-big-go">' + icon("down", 20) + "</span></button>" +
+          '<div class="fx-acc-body" id="fx-acc-' + p + '"><div class="fx-acc-in"></div>' +
+          '<button type="button" class="fx-acc-close" data-a="acc" data-p="' + p + '">' + icon("down", 16) + " " + title + " zuklappen</button></div></section>";
+      };
       return '<div class="fx-hero"><div class="fx-eyebrow">Fitness & Gesundheit</div><div class="fx-status">' + esc(status) + "</div></div>" +
         resumeBanner() + todayBanner() +
         '<div class="fx-big-list">' +
@@ -20053,9 +20350,8 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
         safetyFoot();
     };
 
-    /* ── Webcams (bisheriger Teil, unverändert) ────────────────────────────────────────────────── */
-    PAGES.webcams = ()=> pageHead("Webcams", "Berge und Autobahn, klar getrennt") +
-      '<div class="card"><div class="card-body">' +
+    /* ── Webcams (bisheriger Teil) ────────────────────────────────────────────────── */
+    PANELS.webcams = ()=>
       '<div style="font-size:11px; color:var(--text-soft); margin-bottom:12px; line-height:1.5;">★ = Favorit auf der Startseite · Karte gedrückt halten = Reihenfolge ändern.</div>' +
       '<div class="webcam-edit-bar" id="webcam-edit-bar"><span>Gedrückt halten und ziehen zum Sortieren</span><button type="button" class="webcam-done-btn">Fertig</button></div>' +
       '<div class="webcam-subhead">⛰️ Bergkameras</div><div id="webcam-grid" class="webcam-grid"></div>' +
@@ -20063,9 +20359,8 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
       '<button type="button" class="primary-btn webcam-search-btn" id="webcam-more-btn">🔍 Weitere Kameras suchen</button>' +
       '<div style="display:flex; align-items:center; justify-content:space-between; margin-top:14px;"><span id="webcam-updated" style="font-size:10px; color:var(--text-soft);"></span>' +
       '<button class="secondary-btn" id="webcam-refresh-btn" style="margin-top:0; padding:7px 14px; font-size:11.5px; width:auto;">↻ Aktualisieren</button></div>' +
-      '<div style="font-size:9.5px; color:var(--text-soft); margin-top:8px;">Bilder: <a href="https://www.foto-webcam.eu" target="_blank" rel="noopener" style="color:var(--text-soft);">foto-webcam.eu</a> · Antippen öffnet die Original-Webcam</div>' +
-      "</div></div>";
-    AFTER.webcams = ()=>{ try{ initWebcamGrid(); }catch(e){ console.error("Webcams konnten nicht geladen werden", e); } };
+      '<div style="font-size:9.5px; color:var(--text-soft); margin-top:8px;">Bilder: <a href="https://www.foto-webcam.eu" target="_blank" rel="noopener" style="color:var(--text-soft);">foto-webcam.eu</a> · Antippen öffnet die Original-Webcam</div>';
+    BIND.webcams = ()=>{ try{ initWebcamGrid(); }catch(e){ console.error("Webcams konnten nicht geladen werden", e); } };
 
     /* ── Ernährung & Rezepte (bisheriger Teil, unverändert) ────────────────────────────────────── */
     PAGES.food = ()=>{
@@ -20107,10 +20402,14 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
     };
 
     /* ── Training ────────────────────────────────────────────────────────────────────────────────── */
-    PAGES.training = ()=>{
+    PANELS.training = ()=>{
       const seg = UI.seg.training;
-      let h = pageHead("Training", "Rücken, Rumpf und Gesäß – Kraft & Stabilität") + segCtl("training", [["prog", "Programme"], ["ex", "Übungen"]], seg);
-      if(seg === "ex") return h + libraryHtml("training") + safetyFoot();
+      let h = segCtl("training", [["prog", "Programme"], ["ex", "Übungen"]], seg);
+      if(seg === "ex") return h + libraryHtml("training");
+      h += section("Dein Wochenende", "Freitag und Sonntag trainieren, Samstag frei. Abgestimmt auf deine Geräte zu Hause.");
+      h += progList(PROGRAMS.filter((p)=> p.kind === "home"));
+      h += homePlanOn() ? banner("check", "<b>Steht im Wochenplan:</b> jeden Freitag und Sonntag", '<button type="button" class="fx-pill fx-pill-ghost" data-a="go" data-p="plan">Ansehen</button>', "fx-banner-ok fx-home-plan")
+        : '<button type="button" class="primary-btn fx-home-plan" data-a="homePlan">' + icon("calendar", 16) + " In den Wochenplan übernehmen</button>";
       h += '<button type="button" class="fx-assist" data-a="assist"><span class="fx-assist-ic">' + icon("sparkle", 24) + '</span><span class="fx-assist-t"><b>Was passt heute?</b><span>Zeit, Bereich und Tagesform angeben – der Assistent wählt ein passendes Programm.</span></span>' + icon("right", 18) + "</button>";
       h += section("Baustellen-Modus", "Kurze Einheiten rund um den Arbeitstag – die meisten im Stehen, ohne Matte.");
       h += progList(PROGRAMS.filter((p)=> p.kind === "site"));
@@ -20122,11 +20421,9 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
       const own = ST.data.custom;
       h += own.length ? progList(own) : '<div class="fx-empty">Noch keine eigenen Programme.</div>';
       h += '<button type="button" class="secondary-btn fx-btn-add" data-a="newCustom">' + icon("plus", 16) + " Eigenes Programm erstellen</button>";
-      h += crossLinks();
-      h += legacyStudioHtml();
-      return h + safetyFoot();
+      return h + legacyStudioHtml();
     };
-    AFTER.training = (root)=>{ if(UI.seg.training === "ex") bindLibrary(root, "training"); else bindLegacyStudio(root); };
+    BIND.training = (root)=>{ if(UI.seg.training === "ex") bindLibrary(root, "training"); else bindLegacyStudio(root); };
     // Bisherige Studio-Pläne zum Abhaken und händisches Trainings-Log (unverändert weiterverwendet)
     function legacyStudioHtml(){
       try{
@@ -20159,16 +20456,15 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
     }
 
     /* ── Yoga ────────────────────────────────────────────────────────────────────────────────────── */
-    PAGES.yoga = ()=>{
+    PANELS.yoga = ()=>{
       const seg = UI.seg.yoga;
-      let h = pageHead("Yoga", "Mobilisation & Dehnung – geführt mit Timer") + segCtl("yoga", [["prog", "Programme"], ["ex", "Haltungen & Dehnungen"]], seg);
-      if(seg === "ex") return h + libraryHtml("yoga") + safetyFoot();
+      let h = segCtl("yoga", [["prog", "Programme"], ["ex", "Haltungen & Dehnungen"]], seg);
+      if(seg === "ex") return h + libraryHtml("yoga");
       h += '<div class="fx-intro">Jede Übung mit großem Bild, Countdown und Vorschau auf die nächste. Pausieren, überspringen oder wiederholen geht jederzeit. Sanft üben – nichts erzwingen.</div>';
       h += progList(PROGRAMS.filter((p)=> p.kind === "yoga"));
-      h += crossLinks();
-      return h + safetyFoot();
+      return h;
     };
-    AFTER.yoga = (root)=>{ if(UI.seg.yoga === "ex") bindLibrary(root, "yoga"); };
+    BIND.yoga = (root)=>{ if(UI.seg.yoga === "ex") bindLibrary(root, "yoga"); };
 
     /* ── Übungs-Bibliothek mit Suche, Filtern und Favoriten ────────────────────────────────────── */
     const DUR = { short: "bis 1 Min.", mid: "1–3 Min.", long: "über 3 Min." };
@@ -20180,7 +20476,7 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
     }
     function scopeTypes(scope){ return scope === "yoga" ? ["yoga", "mobil", "dehnung", "atmung"] : ["kraft", "mobil", "dehnung", "yoga", "atmung"]; }
     function libResults(scope){
-      const f = UI.lib, types = scopeTypes(scope);
+      const f = UI.lib[scope], types = scopeTypes(scope);
       const words = searchNorm(f.q).split(/\s+/).filter(Boolean);
       return EXERCISES.filter((e)=>{
         if(!types.includes(e.type)) return false;
@@ -20195,7 +20491,7 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
       });
     }
     function libraryHtml(scope){
-      const f = UI.lib, types = scopeTypes(scope);
+      const f = UI.lib[scope], types = scopeTypes(scope);
       const chip = (a, v, label, on)=> '<button type="button" class="fx-chip' + (on ? " on" : "") + '" data-a="' + a + '" data-v="' + v + '" aria-pressed="' + on + '">' + label + "</button>";
       const sel = (id, label, opts, val)=> '<label class="fx-sel"><span>' + label + '</span><select id="' + id + '"><option value="">Alle</option>' +
         opts.map(([v, l])=> '<option value="' + v + '"' + (String(val) === String(v) ? " selected" : "") + ">" + esc(l) + "</option>").join("") + "</select></label>";
@@ -20212,16 +20508,16 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
       const list = libResults(scope);
       const box = root.querySelector("#fx-lib-list");
       if(!box) return;
-      box.innerHTML = list.length ? list.map(exRow).join("") : '<div class="fx-empty">' + (UI.lib.fav ? "Keine Favoriten mit diesen Filtern. Tippe bei einer Übung auf den Stern." : "Keine Übung gefunden – Filter lockern?") + "</div>";
+      box.innerHTML = list.length ? list.map(exRow).join("") : '<div class="fx-empty">' + (UI.lib[scope].fav ? "Keine Favoriten mit diesen Filtern. Tippe bei einer Übung auf den Stern." : "Keine Übung gefunden – Filter lockern?") + "</div>";
       const c = root.querySelector("#fx-lib-count");
       if(c) c.textContent = plural(list.length, "Übung", "Übungen");
     }
     function bindLibrary(root, scope){
       const q = root.querySelector("#fx-q");
-      if(q) q.addEventListener("input", ()=>{ UI.lib.q = q.value; renderLibList(root, scope); });
+      if(q) q.addEventListener("input", ()=>{ UI.lib[scope].q = q.value; renderLibList(root, scope); });
       [["fx-f-area", "area"], ["fx-f-muscle", "muscle"], ["fx-f-level", "level"], ["fx-f-dur", "dur"]].forEach(([id, k])=>{
         const el = root.querySelector("#" + id);
-        if(el) el.addEventListener("change", ()=>{ UI.lib[k] = k === "level" ? Number(el.value) || 0 : el.value; renderLibList(root, scope); });
+        if(el) el.addEventListener("change", ()=>{ UI.lib[scope][k] = k === "level" ? Number(el.value) || 0 : el.value; renderLibList(root, scope); });
       });
       renderLibList(root, scope);
     }
@@ -20229,7 +20525,7 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
     /* ── Wochenplan ──────────────────────────────────────────────────────────────────────────────── */
     function progOptions(selected){
       const grp = (label, list)=> list.length ? '<optgroup label="' + esc(label) + '">' + list.map((p)=> '<option value="' + esc(p.id) + '"' + (p.id === selected ? " selected" : "") + ">" + esc(p.name) + "</option>").join("") + "</optgroup>" : "";
-      return '<option value="">Frei</option>' + grp("Yoga", PROGRAMS.filter((p)=> p.kind === "yoga")) + grp("Training", PROGRAMS.filter((p)=> p.kind === "training" || p.kind === "quick")) +
+      return '<option value="">Frei</option>' + grp("Meine Geräte", PROGRAMS.filter((p)=> p.kind === "home")) + grp("Yoga", PROGRAMS.filter((p)=> p.kind === "yoga")) + grp("Training", PROGRAMS.filter((p)=> p.kind === "training" || p.kind === "quick")) +
         grp("Baustellen-Modus", PROGRAMS.filter((p)=> p.kind === "site")) + grp("Eigene Programme", ST.data.custom);
     }
     function meter(value, max, label){
@@ -20424,10 +20720,13 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
     };
 
     /* ── Aktionen der Seiten ─────────────────────────────────────────────────────────────────────── */
+    // Zu welcher Übungsliste (Training oder Yoga) gehört das angetippte Element? Beide können gleichzeitig offen sein.
+    function libOf(t){ const p = t.closest(".fx-acc"); return p ? { root: p.querySelector(".fx-acc-in"), scope: p.dataset.key } : null; }
     const ACT = {
       go: (t)=> nav(t.dataset.p),
       back: ()=> back(),
-      seg: (t)=>{ UI.seg[t.dataset.k] = t.dataset.v; renderPage(); },
+      acc: (t)=> toggleAcc(t.dataset.p),
+      seg: (t)=>{ UI.seg[t.dataset.k] = t.dataset.v; fillPanel(t.dataset.k); },
       prog: (t)=> openProgram(t.dataset.id),
       ex: (t)=> openExercise(t.dataset.id),
       start: (t)=> startProgram(t.dataset.id),
@@ -20436,12 +20735,13 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
       safety: ()=> openSafety(),
       sources: ()=> openSources(),
       fav: (t)=>{ const on = toggleFav(t.dataset.k, t.dataset.id); t.classList.toggle("on", on); t.setAttribute("aria-pressed", String(on)); t.setAttribute("aria-label", on ? "Aus Favoriten entfernen" : "Zu Favoriten");
-        if(UI.lib.fav && t.dataset.k === "ex"){ const r = view.querySelector(".fx-root"); if(r) renderLibList(r, UI.page === "yoga" ? "yoga" : "training"); } },
+        const l = libOf(t); if(l && UI.lib[l.scope].fav && t.dataset.k === "ex") renderLibList(l.root, l.scope); },
       resume: ()=> resumeActive(),
       discard: ()=>{ clearActive(); renderPage(); showToast("Unterbrochene Einheit verworfen"); },
       newCustom: ()=> openEditor(null),
-      libType: (t)=>{ UI.lib.type = t.dataset.v; const r = view.querySelector(".fx-root"); r.querySelectorAll('[data-a="libType"]').forEach((c)=>{ const on = c.dataset.v === UI.lib.type; c.classList.toggle("on", on); c.setAttribute("aria-pressed", String(on)); }); renderLibList(r, UI.page === "yoga" ? "yoga" : "training"); },
-      libFav: (t)=>{ UI.lib.fav = !UI.lib.fav; t.classList.toggle("on", UI.lib.fav); t.setAttribute("aria-pressed", String(UI.lib.fav)); renderLibList(view.querySelector(".fx-root"), UI.page === "yoga" ? "yoga" : "training"); },
+      homePlan: ()=>{ applyHomePlan(); renderPage(); showToast("Freitag und Sonntag stehen im Wochenplan"); },
+      libType: (t)=>{ const l = libOf(t), f = UI.lib[l.scope]; f.type = t.dataset.v; l.root.querySelectorAll('[data-a="libType"]').forEach((c)=>{ const on = c.dataset.v === f.type; c.classList.toggle("on", on); c.setAttribute("aria-pressed", String(on)); }); renderLibList(l.root, l.scope); },
+      libFav: (t)=>{ const l = libOf(t), f = UI.lib[l.scope]; f.fav = !f.fav; t.classList.toggle("on", f.fav); t.setAttribute("aria-pressed", String(f.fav)); renderLibList(l.root, l.scope); },
       planWeek: (t)=>{ UI.planOff = clamp(UI.planOff + Number(t.dataset.v), -8, 8); renderPage(); },
       planDay: (t)=> openPlanDay(t.dataset.d),
       planWizard: ()=> openPlanWizard(),
@@ -20613,7 +20913,7 @@ road-s36|Steiermark|S36 Murtal Schnellstraße|Murtal · 6 Kameras|Webcams-S36-Mu
       };
       const sh = openSheet(e.name, draw(), {
         solo: ()=> startProgram("ex:" + e.id),
-        fav: ()=>{ toggleFav("ex", e.id); sh.set(draw()); if(UI.page === "training" || UI.page === "yoga") renderPage(); },
+        fav: ()=>{ toggleFav("ex", e.id); sh.set(draw()); if(UI.page === "hub" && (UI.open.training || UI.open.yoga)) renderPage(); },
         safety: ()=> openSafety()
       });
     }
